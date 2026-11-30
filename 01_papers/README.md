@@ -12,6 +12,9 @@
 | [research/TAM.pdf](research/TAM.pdf) | TAM（CoRL 2026），老师推荐，执行器适应 | 调研参考 | [选题汇报](../06_reports/topic_selection/report.CN.md) |
 | [research/ASID.pdf](research/ASID.pdf) | ASID，主动系统辨识 | 调研参考 | [04_research](../04_research/README.md) |
 | [research/SADL.pdf](research/SADL.pdf) | SADL | 调研参考 | [04_research](../04_research/README.md) |
+| [research/Fault_Joint_Detection_and_Adaptive_Fault-Tolerant_Control_of_Legged_Robots_Under_Joint_Partial_Failures.pdf](research/Fault_Joint_Detection_and_Adaptive_Fault-Tolerant_Control_of_Legged_Robots_Under_Joint_Partial_Failures.pdf) | Fault Joint Detection（RA-L 2025），关节部分失效检测与容错控制 | 已取得全文，待精读 | [定向检索记录](../04_research/reviews/fault_literature.md) |
+| [research/wheeled_leg_payload_identification_2025.pdf](research/wheeled_leg_payload_identification_2025.pdf) | 可适应复杂地形的轮足式机器腿运动控制研究（农业机械学报，2025） | 负载辨识相关；非故障诊断 | [定向检索记录](../04_research/reviews/fault_literature.md) |
+| [research/quadruped_unknown_payload_2026.pdf](research/quadruped_unknown_payload_2026.pdf) | 具有未知负载的四足机器人自适应运动控制（广东工业大学学报，2026） | 负载适应与传统控制对照 | [定向检索记录](../04_research/reviews/fault_literature.md) |
 | [locoformer/](locoformer/) | LocoFormer 正文、附录、视频 | 历史调研，已不在主线 | [学习手册](../02_learning/locoformer/README.md) |
 | [diffusion_policy/](diffusion_policy/) | Diffusion Policy 正文 | 历史调研，已不在主线 | [学习手册](../02_learning/diffusion_policy/README.md) |
 | [flair/](flair/) | FLAIR 正文与补充材料 | 历史调研，已不在主线 | [学习入口](../02_learning/flair/README.md) |

@@ -56,6 +56,10 @@
 
 重要判断改变时追加一行：日期、改变内容、原因、证据链接。被取代的文档在开头注明"已被取代"并链接到这里。
 
+- 2026-11-30：后续本地已取得 Fault Joint Detection（RA-L 2025）8 页全文，已核对题名、作者和卷期并加入论文索引；FT-CPG 全文仍未取得。同步上传现有文献、调研和兼容性记录，未开展新的实验或改变选题。获取状态见[定向检索记录](04_research/reviews/fault_literature.md)。
+
+- 2026-11-30：按指定主题开展中文故障文献定向检索，准确定位 Fault Joint Detection 与 FT-CPG（均为 RA-L 2025）。知网证书错误、万方检索页加载失败，尚未完成库内检索；IEEE PDF 访问被拦截，两篇目标全文尚未取得。核实 GRUFD-FTC 仓库仅公开 A1 数据集，不能称完整训练工程。下载两篇中文负载辨识/自适应控制论文，其均非“负载辨识与故障诊断联合研究”。来源、文件与获取状态见[容错文献定向检索](04_research/reviews/fault_literature.md)。本次不改变选题判断。
+
 - 2026-11-24：交接入口由 `02_learning/00_research_handoff.CN.md` 改为本文件；该文件的长期标准部分迁至 `04_research/00_goals_and_standards.CN.md`，研究范围按用户更新改写。
 - 2026-11-24：完成服务器只读盘点。GPU 为 Blackwell 架构（sm_120），据此把"能否在 PyTorch ≥2.7 / Isaac Sim 5.x 上运行"列为候选筛选门槛。
 - 2026-11-24：完成第二轮四方向粗筛，按 G1–G5 门槛选出 PACE、RWM-U、DSRL 精读。已核实：PACE 的 arXiv 元数据写 IJRR 2026，论文的运动训练环境未公开（issue #30），作者同事已在轮足上用过 PACE（issue #36）；RWM-U 无录用信息。依据见 [review §0](04_research/review.CN.md)。
