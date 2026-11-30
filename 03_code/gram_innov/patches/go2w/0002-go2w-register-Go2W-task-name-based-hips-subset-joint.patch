@@ -1,0 +1,301 @@
+From d698359dda47d93cb8ce7eca5c326859e8fb634e Mon Sep 17 00:00:00 2001
+From: lyy-innov <lyy-innov@localhost>
+Date: Fri, 27 Nov 2026 21:43:06 +0800
+Subject: [PATCH 2/2] go2w: register Go2W task; name-based hips, subset joint
+ limits, shared 16-actuator faults, friction/motor context for wheels
+
+---
+ source/envs/__init__.py               | 61 ++++++++++-----------
+ source/envs/context_env_wrapper.py    |  7 +++
+ source/envs/envs_utils.py             | 77 ++++++++++++++++++++++++++-
+ source/envs/unitree_go2_custom_env.py | 28 +++++++++-
+ 4 files changed, 139 insertions(+), 34 deletions(-)
+
+diff --git a/source/envs/__init__.py b/source/envs/__init__.py
+index 68310d0..d812a87 100644
+--- a/source/envs/__init__.py
++++ b/source/envs/__init__.py
+@@ -1,30 +1,31 @@
+-# Copyright (C) 2024-2025 Mitsubishi Electric Research Laboratories (MERL)
+-#
+-# SPDX-License-Identifier: BSD-3-Clause
+-
+-from source.envs.unitree_go2_cfg import get_unitree_go2_custom_env_config
+-from source.envs.unitree_go2_custom_env import create_unitree_go2_custom_env
+-
+-################################################################################
+-# Custom task loader
+-################################################################################
+-
+-CUSTOM_ENVS = [
+-    "Isaac-Velocity-Custom-Unitree-Go2-v0",
+-]
+-
+-
+-def get_custom_inputs_cfg(task, id_context):
+-    if task in CUSTOM_ENVS:
+-        cfg = get_unitree_go2_custom_env_config(id_context)
+-    else:
+-        raise ValueError("custom task %s not defined" % task)
+-
+-    return cfg
+-
+-
+-def create_custom_env(task, **kwargs):
+-    if task in CUSTOM_ENVS:
+-        create_unitree_go2_custom_env(task, **kwargs)
+-    else:
+-        raise ValueError("custom task %s not defined" % task)
++# Copyright (C) 2024-2025 Mitsubishi Electric Research Laboratories (MERL)
++#
++# SPDX-License-Identifier: BSD-3-Clause
++
++from source.envs.unitree_go2_cfg import get_unitree_go2_custom_env_config
++from source.envs.unitree_go2_custom_env import create_unitree_go2_custom_env
++
++################################################################################
++# Custom task loader
++################################################################################
++
++CUSTOM_ENVS = [
++    "Isaac-Velocity-Custom-Unitree-Go2-v0",
++    "Isaac-Velocity-Custom-Unitree-Go2W-v0",  # [go2w]
++]
++
++
++def get_custom_inputs_cfg(task, id_context):
++    if task in CUSTOM_ENVS:
++        cfg = get_unitree_go2_custom_env_config(id_context)
++    else:
++        raise ValueError("custom task %s not defined" % task)
++
++    return cfg
++
++
++def create_custom_env(task, **kwargs):
++    if task in CUSTOM_ENVS:
++        create_unitree_go2_custom_env(task, robot_variant=("go2w" if "Go2W" in task else "go2"), **kwargs)
++    else:
++        raise ValueError("custom task %s not defined" % task)
+diff --git a/source/envs/context_env_wrapper.py b/source/envs/context_env_wrapper.py
+index d235f17..a5bf2db 100644
+--- a/source/envs/context_env_wrapper.py
++++ b/source/envs/context_env_wrapper.py
+@@ -145,6 +145,9 @@ class ContextRslRlVecEnvWrapper(RslRlVecEnvWrapper):
+ 
+             if self.friction_mult_context_include and self.friction_mult_context_scale:
+                 friction_mult = friction / self.default_friction
++                if "wheels" in self.unwrapped.scene["robot"].actuators and hasattr(self.unwrapped, "_gram_friction_mult"):
++                    # [go2w] last material shape is not guaranteed to be a wheel; use the sampled multiplier
++                    friction_mult = self.unwrapped._gram_friction_mult.to(self.device).unsqueeze(-1)
+                 friction_shift_scale = (
+                     friction_mult - self.friction_mult_context_scale_min
+                 ) / self.friction_mult_context_scale_range
+@@ -186,6 +189,10 @@ class ContextRslRlVecEnvWrapper(RslRlVecEnvWrapper):
+         # Motor strength multiple
+         if self.motor_strength_mult_context_include:
+             motor_scale = self.unwrapped.scene["robot"].actuators["base_legs"].get_effort_scale()
++            if "wheels" in self.unwrapped.scene["robot"].actuators:
++                # [go2w] 12 legs + 4 wheels = 16 motor-strength dims
++                wheel_scale = self.unwrapped.scene["robot"].actuators["wheels"].get_effort_scale()
++                motor_scale = torch.cat([motor_scale, wheel_scale], dim=-1)
+ 
+             if self.motor_strength_mult_context_scale:
+                 motor_context_shift_scale = (
+diff --git a/source/envs/envs_utils.py b/source/envs/envs_utils.py
+index feff7a3..983f197 100644
+--- a/source/envs/envs_utils.py
++++ b/source/envs/envs_utils.py
+@@ -40,7 +40,12 @@ class ScaledJointPositionAction(mdp.JointPositionAction):
+ 
+         # scale with hip mult
+         scale_vec = torch.ones_like(self._offset) * self.cfg.scale
+-        scale_vec[:, :4] *= self.cfg.hip_scale_mult
++        if self.cfg.hip_by_name:
++            # [go2w] select hips by name instead of assuming the first 4 entries are hips
++            hip_ids = [i for i, name in enumerate(self._joint_names) if "hip" in name]
++            scale_vec[:, hip_ids] *= self.cfg.hip_scale_mult
++        else:
++            scale_vec[:, :4] *= self.cfg.hip_scale_mult
+         self._scale = scale_vec
+ 
+         # default action scale
+@@ -113,6 +118,7 @@ class ScaledJointPositionActionCfg(mdp.JointPositionActionCfg):
+     class_type: type[ActionTerm] = ScaledJointPositionAction
+ 
+     hip_scale_mult: float = 1.0
++    hip_by_name: bool = False
+     action_mult_indices: list = None
+     action_mult_min: float = 1.0
+     action_mult_max: float = 1.0
+@@ -142,6 +148,10 @@ class ShiftScaleClampJointPositionAction(ScaledJointPositionAction):
+         # action limits
+         self.joint_pos_min = self._asset.data.default_joint_limits[..., 0]
+         self.joint_pos_max = self._asset.data.default_joint_limits[..., 1]
++        if not isinstance(self._joint_ids, slice):
++            # [go2w] action term covers a subset of the articulation joints
++            self.joint_pos_min = self.joint_pos_min[:, self._joint_ids]
++            self.joint_pos_max = self.joint_pos_max[:, self._joint_ids]
+ 
+     def _set_action_shift(self):
+         if self.cfg.joint_bias_min < self.cfg.joint_bias_max:
+@@ -262,6 +272,8 @@ def randomize_friction(
+ 
+     # apply to simulation
+     asset.root_physx_view.set_material_properties(materials, env_ids)
++    # [go2w] keep the sampled multiplier for the context wrapper
++    env._gram_friction_mult = friction_mult.clone()
+ 
+ 
+ # ------------------------------------------------------------------------------#
+@@ -342,6 +354,9 @@ def reset_joints_train(
+ ################################################################################
+ 
+ 
++_GLOBAL_FAULT_CHOICE = {}  # [go2w] shared fault draw across actuator groups
++
++
+ class ScaledDCMotor(DCMotor):
+     """Scaled version of DCMotor."""
+ 
+@@ -360,11 +375,24 @@ class ScaledDCMotor(DCMotor):
+         if self.cfg.motor_fault_indices is not None:
+             motor_fault_mask_options = np.ones((len(self.cfg.motor_fault_indices), self._effort_scale.shape[-1]))
+             for row_idx, action_idx in enumerate(self.cfg.motor_fault_indices):
+-                if not (action_idx == [-1]):
++                if (not (action_idx == [-1])) and self.cfg.fault_global_dim is None:
+                     motor_fault_mask_options[row_idx, action_idx] = 0.0
+ 
+             mask_indices = np.random.choice(len(self.cfg.motor_fault_indices), self._effort_scale.shape[0])
+             motor_fault_mask = motor_fault_mask_options[mask_indices]
++            if self.cfg.fault_global_dim is not None:
++                # [go2w] indices refer to all actuators (legs then wheels); draw once, share across groups
++                n_opt = len(self.cfg.motor_fault_indices)
++                options = np.ones((n_opt, self.cfg.fault_global_dim))
++                for row_idx, idx in enumerate(self.cfg.motor_fault_indices):
++                    if not (idx == [-1]):
++                        options[row_idx, idx] = 0.0
++                key = (self._effort_scale.shape[0], str(self.cfg.motor_fault_indices))
++                if key not in _GLOBAL_FAULT_CHOICE:
++                    _GLOBAL_FAULT_CHOICE[key] = np.random.choice(n_opt, self._effort_scale.shape[0])
++                full = options[_GLOBAL_FAULT_CHOICE[key]]
++                off = self.cfg.fault_index_offset
++                motor_fault_mask = full[:, off : off + self._effort_scale.shape[-1]]
+ 
+             motor_fault_mask = torch.tensor(motor_fault_mask, dtype=torch.float32, device=self._effort_scale.device)
+ 
+@@ -393,6 +421,51 @@ class ScaledDCMotorCfg(DCMotorCfg):
+     motor_strength_mult_min: float = 1.0
+     motor_strength_mult_max: float = 1.0
+     motor_fault_indices: list = None
++    fault_global_dim: int = None
++    fault_index_offset: int = 0
+ 
+ 
+ # ------------------------------------------------------------------------------#
++
++
++# ------------------------------------------------------------------------------#
++
++
++def reset_joints_train_by_name(
++    env: ManagerBasedEnv,
++    env_ids: torch.Tensor,
++    stand_range: tuple[float, float],
++    position_delta_range: tuple[float, float],
++    asset_cfg: SceneEntityCfg = SceneEntityCfg("robot"),
++):
++    """[go2w] Same as reset_joints_train, but builds the crouch pose from joint names (legs only; wheels keep default)."""
++    asset: Articulation = env.scene[asset_cfg.name]
++    default_joint_pos = asset.data.default_joint_pos[env_ids].clone()
++    joint_vel = asset.data.default_joint_vel[env_ids].clone()
++
++    down = default_joint_pos[:1].clone()
++    leg_mask = torch.zeros_like(down)
++    for i, name in enumerate(asset.joint_names):
++        if "hip" in name:
++            down[0, i] = 0.10 if "L_" in name else -0.10
++            leg_mask[0, i] = 1.0
++        elif "thigh" in name:
++            down[0, i] = 1.36
++            leg_mask[0, i] = 1.0
++        elif "calf" in name:
++            down[0, i] = -2.65
++            leg_mask[0, i] = 1.0
++
++    low, high = stand_range
++    stand_weight = torch.rand(*(default_joint_pos.shape[0], 1), device=default_joint_pos.device) * (high - low) + low
++    low, high = position_delta_range
++    add_joint_pos = torch.rand(*default_joint_pos.shape, device=default_joint_pos.device) * (high - low) + low
++
++    joint_pos = down + stand_weight * (default_joint_pos - down)
++    joint_pos += add_joint_pos * leg_mask
++
++    joint_pos_limits = asset.data.soft_joint_pos_limits[env_ids]
++    joint_pos = joint_pos.clamp_(joint_pos_limits[..., 0], joint_pos_limits[..., 1])
++    joint_vel_limits = asset.data.soft_joint_vel_limits[env_ids]
++    joint_vel = joint_vel.clamp_(-joint_vel_limits, joint_vel_limits)
++    asset.write_joint_state_to_sim(joint_pos, joint_vel, env_ids=env_ids)
+diff --git a/source/envs/unitree_go2_custom_env.py b/source/envs/unitree_go2_custom_env.py
+index 69f0f21..523c640 100644
+--- a/source/envs/unitree_go2_custom_env.py
++++ b/source/envs/unitree_go2_custom_env.py
+@@ -75,6 +75,7 @@ def create_unitree_go2_custom_env(
+     display_mode,
+     display_type,
+     display_resolution,
++    robot_variant="go2",
+     **kwargs
+ ):
+ 
+@@ -85,7 +86,7 @@ def create_unitree_go2_custom_env(
+ 
+             self.max_iterations = 10000
+             self.save_interval = 5000
+-            self.experiment_name = "unitree_go2_custom"
++            self.experiment_name = "unitree_go2w_custom" if robot_variant == "go2w" else "unitree_go2_custom"
+             self.neptune_project = "gram"
+             self.wandb_project = "gram"
+ 
+@@ -255,7 +256,7 @@ def create_unitree_go2_custom_env(
+             if disable_obs_noise:
+                 self.observations.policy.enable_corruption = False
+ 
+-            if task == "Isaac-Velocity-Custom-Unitree-Go2-v0":
++            if task in ("Isaac-Velocity-Custom-Unitree-Go2-v0", "Isaac-Velocity-Custom-Unitree-Go2W-v0"):
+                 # rewards (coefficients updated to match Margolis 2024)
+                 self.rewards.track_lin_vel_xy_exp.weight = 1.0
+                 self.rewards.track_ang_vel_z_exp.weight = 0.5
+@@ -283,6 +284,29 @@ def create_unitree_go2_custom_env(
+             else:
+                 raise ValueError("custom task %s not defined" % task)
+ 
++            # [go2w] wheel-legged variant: swap robot, actuators, actions, obs and a few rewards
++            if robot_variant == "go2w":
++                from source.envs.go2w_assets import apply_go2w_overrides
++
++                apply_go2w_overrides(
++                    self,
++                    activate_self_collisions=activate_self_collisions,
++                    motor_Kp=motor_Kp,
++                    motor_Kd=motor_Kd,
++                    motor_strength_mult_min=motor_strength_mult_min,
++                    motor_strength_mult_max=motor_strength_mult_max,
++                    motor_fault_indices=motor_fault_indices,
++                    hip_scale_mult=hip_scale_mult,
++                    action_mult_indices=action_mult_indices,
++                    action_mult_min=action_mult_min,
++                    action_mult_max=action_mult_max,
++                    action_mult_count=action_mult_count,
++                    joint_bias_min=joint_bias_min,
++                    joint_bias_max=joint_bias_max,
++                    joint_pos_clamp=joint_pos_clamp,
++                    eval_mode=eval_mode,
++                )
++
+             # Eval mode
+             if eval_mode:
+                 # Keep tracking rewards only
+-- 
+2.34.1
+

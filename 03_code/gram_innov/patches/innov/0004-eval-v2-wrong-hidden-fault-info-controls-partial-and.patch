@@ -1,0 +1,227 @@
+From b4e6438e6cd0f438ab971f899a5a0554466245a1 Mon Sep 17 00:00:00 2001
+From: lyy-innov <lyy-innov@localhost>
+Date: Fri, 27 Nov 2026 21:52:57 +0800
+Subject: [PATCH 4/6] eval v2: wrong/hidden fault info controls, partial and
+ mid-run faults, per-env outputs
+
+---
+ source/screen_eval_v2.py | 207 +++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 207 insertions(+)
+ create mode 100644 source/screen_eval_v2.py
+
+diff --git a/source/screen_eval_v2.py b/source/screen_eval_v2.py
+new file mode 100644
+index 0000000..4644bad
+--- /dev/null
++++ b/source/screen_eval_v2.py
+@@ -0,0 +1,207 @@
++# Evaluation script for the innovation experiments (gram_innov only; no algorithm file is modified).
++#
++# Ways of forming the latent / acting (SCREEN_MODES, comma list):
++#   full           : teacher with the true 26-dim context
++#   selective      : teacher, context of SCREEN_FAULT_GROUP set to 0 (middle of training range)
++#   nominal        : teacher, whole context set to 0
++#   zero           : latent z = 0 (GRAM robust point)
++#   motor_hidden   : teacher, the 12 motor-strength dims set to 0 (fault information removed at test time)
++#   motor_shuffled : teacher, motor-strength dims rolled by one joint (wrong fault identification)
++#   gram           : deployed policy (GRAM: history encoder + alpha; contextual RL: student)
++# Context layout: [mass(1), friction(1), joint_bias(12) = dims 2..13, motor_strength(12) = dims 14..25].
++#
++# Fault options (applied after the env is built, by editing the actuator's effort scale):
++#   SCREEN_FAULT_SEVERITY = s   static faults created by --motor_fault_indices get strength s instead of 0
++#   SCREEN_MIDRUN_STEP   = k    at step k every env loses one random motor (strength = severity, default 0);
++#                               teacher modes receive the updated context immediately (oracle identification)
++# Output (SCREEN_OUT): JSON with per-mode summary and per-env arrays (returns, faulty motor, survival).
++
++import json
++import os
++import random
++
++
++def main():
++    from source.launcher import args_cli, simulation_app
++
++    import gymnasium as gym
++    import isaaclab_tasks  # noqa: F401
++    import numpy as np
++    import torch
++    from isaaclab_tasks.utils import get_checkpoint_path, parse_env_cfg
++
++    from source.algs import GRAMOnPolicyRunner
++    from source.compat.runner_config import legacy_runner_cfg
++    from source.envs import create_custom_env
++    from source.envs.context_env_wrapper import ContextRslRlVecEnvWrapper
++    from source.utils.cli_utils import parse_agent_cfg, parse_custom_inputs_cfg
++
++    groups = {"none": [], "env": [0, 1], "act": list(range(2, 26))}
++    motor_dims = list(range(14, 26))
++    fault_group = os.environ.get("SCREEN_FAULT_GROUP", "none")
++    out_path = os.environ["SCREEN_OUT"]
++    modes = os.environ.get("SCREEN_MODES", "full,selective,nominal,zero,gram").split(",")
++    severity = float(os.environ.get("SCREEN_FAULT_SEVERITY", "0"))
++    midrun_step = int(os.environ.get("SCREEN_MIDRUN_STEP", "-1"))
++
++    eval_inputs_cfg = parse_custom_inputs_cfg(args_cli.task, args_cli.id_context, args_cli, eval_mode=True)
++    eval_inputs_dict = eval_inputs_cfg.to_dict()
++    create_custom_env(args_cli.task, **eval_inputs_dict)
++    env_cfg = parse_env_cfg(
++        args_cli.task, device=args_cli.device, num_envs=args_cli.num_envs, use_fabric=not args_cli.disable_fabric
++    )
++    agent_cfg = parse_agent_cfg(args_cli.task, args_cli, eval_mode=True)
++    seed = agent_cfg.seed
++
++    log_root = os.path.abspath(os.path.join("logs", agent_cfg.experiment_name))
++    env = gym.make(args_cli.task, cfg=env_cfg)
++    env = ContextRslRlVecEnvWrapper(env, eval_inputs_cfg)
++    scratch_dir = os.path.join(os.path.dirname(os.path.abspath(out_path)), "_runner_tmp")
++    runner = GRAMOnPolicyRunner(env, legacy_runner_cfg(agent_cfg.to_dict()), log_dir=scratch_dir, device=agent_cfg.device)
++    ckpt = get_checkpoint_path(log_root, agent_cfg.load_run, agent_cfg.load_checkpoint)
++    print(f"[SCREEN] checkpoint: {ckpt}")
++    runner.load(ckpt)
++    env.seed(seed)
++    runner.eval_mode()
++
++    ac = runner.alg.actor_critic
++    dev = runner.device
++    n = env.num_envs
++    T = env.unwrapped.max_episode_length
++    zero_mask = torch.zeros((n, 1), device=dev)
++    actuator = env.unwrapped.scene["robot"].actuators["base_legs"]
++    base_scale = actuator._effort_scale.clone()
++
++    # static fault severity: replace the zeroed motor by the requested strength
++    static_fault = (base_scale == 0).any(dim=-1)
++    static_motor = torch.where(static_fault, (base_scale == 0).float().argmax(dim=-1), torch.full((n,), -1, device=dev))
++    if severity > 0:
++        base_scale = torch.where(base_scale == 0, torch.full_like(base_scale, severity), base_scale)
++
++    def apply_scale(scale):
++        actuator._effort_scale[:] = scale
++        env._set_context()
++        return env.get_context().to(dev).clone()
++
++    # mid-run fault: one random motor per env (fixed by seed, same for every mode)
++    gen = torch.Generator(device="cpu").manual_seed(1234)
++    midrun_motor = torch.randint(0, 12, (n,), generator=gen).to(dev)
++    midrun_scale = base_scale.clone()
++    if midrun_step >= 0:
++        midrun_scale[torch.arange(n, device=dev), midrun_motor] = severity
++
++    results = {
++        "fault_group": fault_group,
++        "severity": severity,
++        "midrun_step": midrun_step,
++        "checkpoint": ckpt,
++        "num_envs": n,
++        "params": {k: str(v) for k, v in eval_inputs_dict.items()},
++        "static_faulty_motor": static_motor.tolist(),
++        "midrun_faulty_motor": midrun_motor.tolist() if midrun_step >= 0 else None,
++        "modes": {},
++    }
++
++    def transform(ctx, mode):
++        c = ctx.clone()
++        if mode == "selective" and groups[fault_group]:
++            c[:, groups[fault_group]] = 0.0
++        elif mode == "nominal":
++            c[:] = 0.0
++        elif mode == "motor_hidden":
++            c[:, motor_dims] = 0.0
++        elif mode == "motor_shuffled":
++            c[:, motor_dims] = torch.roll(c[:, motor_dims], shifts=1, dims=1)
++        return c
++
++    def run_mode(mode):
++        random.seed(seed)
++        np.random.seed(seed)
++        torch.manual_seed(seed)
++        torch.cuda.manual_seed(seed)
++        ctx = apply_scale(base_scale)
++
++        alive = torch.ones(n, device=dev)
++        total_rewards = torch.zeros(n, device=dev)
++        post_rewards = torch.zeros(n, device=dev)
++        alpha_sum = torch.zeros(n, device=dev)
++        var_sum = torch.zeros((n, ac.history_encoder[-1].out_features), device=dev)
++        steps = torch.zeros(n, device=dev)
++        alive_at_fault = torch.ones(n, device=dev)
++
++        obs, _ = env.reset()
++        obs = runner.obs_normalizer(obs).to(dev)
++        obs_history = torch.zeros((n, runner.obs_history_length, obs.shape[1]), device=dev)
++        obs_history = runner._update_observation_history(obs_history, obs, torch.arange(n, device=dev))
++        unc = ac.calculate_uncertainty_metric(obs_history)
++
++        for t in range(T):
++            if t == midrun_step:
++                ctx = apply_scale(midrun_scale)
++                alive_at_fault = alive.clone()
++            latent_all, _, _ = ac.encode_history_epinet(obs_history)
++            var_sum += latent_all.var(dim=0) * alive.unsqueeze(-1)
++            _, _, _, alpha_t = ac.calculate_epinet_metrics(obs_history)
++            alpha_sum += alpha_t * alive
++            steps += alive
++
++            if mode == "gram":
++                actions = ac.act_inference(obs, ctx, obs_history, unc, deterministic=True)
++            else:
++                if mode == "zero":
++                    latent = torch.zeros_like(ac.encode_context(ctx))
++                else:
++                    latent = ac.encode_context(transform(ctx, mode))
++                ac.update_distribution(obs, latent, zero_mask)
++                actions = ac.action_mean
++
++            obs, rewards, dones, _ = env.step(actions)
++            obs = runner.obs_normalizer(obs).to(dev)
++            reset_ids = env.unwrapped.reset_buf.nonzero(as_tuple=False).squeeze(-1)
++            obs_history = runner._update_observation_history(obs_history, obs, reset_ids)
++            unc = ac.calculate_uncertainty_metric(obs_history)
++
++            total_rewards += rewards * alive
++            if midrun_step >= 0 and t >= midrun_step:
++                post_rewards += rewards * alive
++            alive = alive * (1 - dones.float())
++
++        norm = total_rewards / 30.0
++        steps_c = steps.clamp(min=1)
++        survived = (steps >= T - 1).float()
++        res = {
++            "norm_return_mean": norm.mean().item(),
++            "norm_return_sem": (norm.std() / n**0.5).item(),
++            "survival_rate": survived.mean().item(),
++            "alpha_mean": (alpha_sum / steps_c).mean().item(),
++            "epinet_var_per_dim": (var_sum / steps_c.unsqueeze(-1)).mean(dim=0).tolist(),
++            "per_env_return": [round(x, 4) for x in norm.tolist()],
++            "per_env_survived": survived.tolist(),
++        }
++        if midrun_step >= 0:
++            post_norm = post_rewards / (0.03 * (T - midrun_step))
++            res["post_fault_return_mean"] = post_norm.mean().item()
++            res["alive_at_fault_rate"] = alive_at_fault.mean().item()
++            res["survive_given_alive_at_fault"] = (
++                (survived * alive_at_fault).sum() / alive_at_fault.sum().clamp(min=1)
++            ).item()
++        results["modes"][mode] = res
++        extra = f" post={res['post_fault_return_mean']:.3f}" if midrun_step >= 0 else ""
++        print(f"[SCREEN] {mode:14s} return={res['norm_return_mean']:.3f} survive={res['survival_rate']:.3f} "
++              f"alpha={res['alpha_mean']:.3f}{extra}", flush=True)
++
++    for mode in modes:
++        with torch.inference_mode():
++            run_mode(mode)
++
++    os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
++    with open(out_path, "w") as f:
++        json.dump(results, f)
++    print(f"[SCREEN] saved {out_path}", flush=True)
++
++    env.close()
++    simulation_app.close()
++
++
++if __name__ == "__main__":
++    main()
+-- 
+2.34.1
+

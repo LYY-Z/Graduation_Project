@@ -1,0 +1,3222 @@
+From 556c5be594f4d8a5991acdd92560bc73523be474 Mon Sep 17 00:00:00 2001
+From: lyy-innov <lyy-innov@localhost>
+Date: Mon, 30 Nov 2026 13:50:24 +0800
+Subject: [PATCH 1/3] gram_group: grouped context encoder, grouped epinet
+ uncertainty, partial-trust group masks (new alg, others unchanged)
+
+---
+ source/algs/gram/gram_actor_critic.py     | 1569 ++++++++++----------
+ source/algs/gram/gram_on_policy_runner.py | 1601 +++++++++++----------
+ source/utils/cli_utils.py                 |    9 +
+ 3 files changed, 1662 insertions(+), 1517 deletions(-)
+
+diff --git a/source/algs/gram/gram_actor_critic.py b/source/algs/gram/gram_actor_critic.py
+index 337066f..3fe420e 100644
+--- a/source/algs/gram/gram_actor_critic.py
++++ b/source/algs/gram/gram_actor_critic.py
+@@ -1,741 +1,828 @@
+-# Copyright (C) 2024-2025 Mitsubishi Electric Research Laboratories (MERL)
+-# Copyright (C) 2021 ETH Zurich, NVIDIA CORPORATION
+-#
+-# SPDX-License-Identifier: BSD-3-Clause
+-
+-"""GRAM actor-critic."""
+-
+-
+-from __future__ import annotations
+-
+-import itertools
+-import math
+-
+-import torch
+-import torch.nn as nn
+-from rsl_rl.modules.actor_critic import get_activation
+-from torch.distributions import Normal
+-
+-from source.utils.torch_utils import weight_init
+-
+-
+-class GRAMActorCritic(nn.Module):
+-
+-    def __init__(
+-        self,
+-        num_actor_obs,
+-        num_critic_obs,
+-        num_actions,
+-        num_context,
+-        num_latent,
+-        obs_history_length,
+-        actor_hidden_dims=[512, 256, 128],
+-        critic_hidden_dims=[512, 256, 128],
+-        context_hidden_dims=[64, 64],
+-        use_log_std=True,
+-        history_epinet=True,
+-        history_epinet_apply_bias=False,
+-        history_epinet_output_type="base",
+-        history_epinet_finetune_scale=True,
+-        history_epinet_finetune_shift=True,
+-        history_epinet_finetune_min_quantile=0.90,
+-        history_epinet_finetune_max_quantile=0.99,
+-        history_epinet_finetune_target=0.01,
+-        history_epinet_type="mlp_dot",
+-        history_epinet_input_type="concat",
+-        history_epinet_gain=1e-4,
+-        history_epinet_prior_gain=1.0,
+-        history_epinet_hidden_dims=[16, 16],
+-        history_epinet_dim=8,
+-        history_epinet_num_samples=8,
+-        history_epinet_coef=1.0,
+-        context_encoder_clamp=False,
+-        context_encoder_clamp_value=1.0,
+-        context_encoder_stochastic=False,
+-        context_encoder_noise_std=0.25,
+-        history_encoder_hidden_dims=[512, 256, 128],
+-        activation="elu",
+-        init_noise_std=1.0,
+-        init_nn_weights=True,
+-        actor_gain=1e-4,
+-        critic_gain=1e-4,
+-        context_gain=1e-4,
+-        history_gain=1e-4,
+-        no_context_critic=False,
+-        latent_detach_actor=False,
+-        latent_detach_critic=False,
+-        robust_as_zeros=True,
+-        act_from_context=True,
+-        act_inference_adapt=False,
+-        act_inference_robust=False,
+-        robust_use_latent_actor=False,
+-        robust_use_latent_critic=True,
+-        **kwargs,
+-    ):
+-        super().__init__()
+-        activation = get_activation(activation)
+-
+-        if num_context == 0:
+-            raise ValueError("Algorithm requires context definition.")
+-
+-        self.no_context_critic = no_context_critic
+-        if self.no_context_critic:
+-            num_latent_critic = 0
+-        else:
+-            num_latent_critic = num_latent
+-
+-        # -------------------------------------------------------------------- #
+-        # Adaptive components
+-        # -------------------------------------------------------------------- #
+-
+-        mlp_input_dim_a = num_actor_obs + num_latent
+-        mlp_input_dim_c = num_critic_obs + num_latent_critic
+-
+-        # Adaptive policy
+-        actor_layers = []
+-        actor_layers.append(nn.Linear(mlp_input_dim_a, actor_hidden_dims[0]))
+-        actor_layers.append(activation)
+-        for layer_index in range(len(actor_hidden_dims)):
+-            if layer_index == len(actor_hidden_dims) - 1:
+-                actor_layers.append(nn.Linear(actor_hidden_dims[layer_index], num_actions))
+-            else:
+-                actor_layers.append(nn.Linear(actor_hidden_dims[layer_index], actor_hidden_dims[layer_index + 1]))
+-                actor_layers.append(activation)
+-        self.actor = nn.Sequential(*actor_layers)
+-
+-        # Adaptive value function
+-        critic_layers = []
+-        critic_layers.append(nn.Linear(mlp_input_dim_c, critic_hidden_dims[0]))
+-        critic_layers.append(activation)
+-        for layer_index in range(len(critic_hidden_dims)):
+-            if layer_index == len(critic_hidden_dims) - 1:
+-                critic_layers.append(nn.Linear(critic_hidden_dims[layer_index], 1))
+-            else:
+-                critic_layers.append(nn.Linear(critic_hidden_dims[layer_index], critic_hidden_dims[layer_index + 1]))
+-                critic_layers.append(activation)
+-        self.critic = nn.Sequential(*critic_layers)
+-
+-        print(f"Context Actor MLP: {self.actor}")
+-        print(f"Context Critic MLP: {self.critic}")
+-
+-        # Action noise
+-        self.use_log_std = use_log_std
+-        if self.use_log_std:
+-            self.log_std = nn.Parameter(torch.log(init_noise_std * torch.ones(num_actions)))
+-        else:
+-            self.std = nn.Parameter(init_noise_std * torch.ones(num_actions))
+-
+-        # Context encoder
+-        context_layers = []
+-        context_layers.append(nn.Linear(num_context, context_hidden_dims[0]))
+-        context_layers.append(activation)
+-        for layer_index in range(len(context_hidden_dims)):
+-            if layer_index == len(context_hidden_dims) - 1:
+-                context_layers.append(nn.Linear(context_hidden_dims[layer_index], num_latent))
+-            else:
+-                context_layers.append(nn.Linear(context_hidden_dims[layer_index], context_hidden_dims[layer_index + 1]))
+-                context_layers.append(activation)
+-        self.context_encoder = nn.Sequential(*context_layers)
+-
+-        print(f"Context Encoder MLP: {self.context_encoder}")
+-
+-        self.context_encoder_stochastic = context_encoder_stochastic
+-        self.context_encoder_noise_std = context_encoder_noise_std
+-
+-        # History encoder
+-        self.obs_history_length = obs_history_length
+-
+-        self.history_epinet = history_epinet
+-        self.history_epinet_apply_bias = history_epinet_apply_bias
+-        self.history_epinet_output_type = history_epinet_output_type
+-        self.history_epinet_finetune_scale = history_epinet_finetune_scale
+-        self.history_epinet_finetune_shift = history_epinet_finetune_shift
+-        self.history_epinet_finetune_min_quantile = history_epinet_finetune_min_quantile
+-        self.history_epinet_finetune_max_quantile = history_epinet_finetune_max_quantile
+-        self.history_epinet_finetune_target = history_epinet_finetune_target
+-
+-        self.validation_quantiles_q = nn.Parameter(torch.linspace(0, 1, 101), requires_grad=False)
+-        self.validation_quantiles_value = nn.Parameter(torch.zeros(101), requires_grad=False)
+-        self.validation_quantiles_saved = nn.Parameter(torch.tensor(False), requires_grad=False)
+-        self.set_uncertainty_params()
+-
+-        self.history_epinet_type = history_epinet_type
+-        self.history_epinet_input_type = history_epinet_input_type
+-        self.history_epinet_dim = history_epinet_dim
+-        self.history_epinet_num_samples = history_epinet_num_samples
+-        self.history_epinet_coef = history_epinet_coef
+-        self.history_epinet_coef_active = history_epinet_coef
+-
+-        encode_layers = []
+-        encode_layers.append(nn.Flatten())
+-        encode_layers.append(nn.Linear(num_actor_obs * self.obs_history_length, history_encoder_hidden_dims[0]))
+-        encode_layers.append(activation)
+-        for layer_index in range(len(history_encoder_hidden_dims)):
+-            if layer_index == len(history_encoder_hidden_dims) - 1:
+-                encode_layers.append(nn.Linear(history_encoder_hidden_dims[layer_index], num_latent))
+-            else:
+-                encode_layers.append(
+-                    nn.Linear(history_encoder_hidden_dims[layer_index], history_encoder_hidden_dims[layer_index + 1])
+-                )
+-                encode_layers.append(activation)
+-        self.history_encoder = nn.Sequential(*encode_layers)
+-
+-        print(f"History Encoder: {self.history_encoder}")
+-
+-        if self.history_epinet:
+-            self.input_flattener = nn.Flatten()
+-
+-            if self.history_epinet_input_type == "full":
+-                epinet_in_dim = num_actor_obs * self.obs_history_length + self.history_epinet_dim
+-            elif self.history_epinet_input_type == "concat":
+-                epinet_in_dim = (
+-                    num_actor_obs * self.obs_history_length + history_encoder_hidden_dims[-1] + self.history_epinet_dim
+-                )
+-            else:
+-                epinet_in_dim = history_encoder_hidden_dims[-1] + self.history_epinet_dim
+-
+-            if self.history_epinet_type == "mlp":
+-                epinet_layers = []
+-                epinet_layers.append(nn.Linear(epinet_in_dim, history_epinet_hidden_dims[0]))
+-                epinet_layers.append(activation)
+-                for layer_index in range(len(history_epinet_hidden_dims)):
+-                    if layer_index == len(history_epinet_hidden_dims) - 1:
+-                        epinet_layers.append(nn.Linear(history_epinet_hidden_dims[layer_index], num_latent))
+-                    else:
+-                        epinet_layers.append(
+-                            nn.Linear(
+-                                history_epinet_hidden_dims[layer_index], history_epinet_hidden_dims[layer_index + 1]
+-                            )
+-                        )
+-                        epinet_layers.append(activation)
+-                self.history_epinet_trainable = nn.Sequential(*epinet_layers)
+-
+-                epinet_layers = []
+-                epinet_layers.append(nn.Linear(epinet_in_dim, history_epinet_hidden_dims[0]))
+-                epinet_layers.append(activation)
+-                for layer_index in range(len(history_epinet_hidden_dims)):
+-                    if layer_index == len(history_epinet_hidden_dims) - 1:
+-                        epinet_layers.append(nn.Linear(history_epinet_hidden_dims[layer_index], num_latent))
+-                    else:
+-                        epinet_layers.append(
+-                            nn.Linear(
+-                                history_epinet_hidden_dims[layer_index], history_epinet_hidden_dims[layer_index + 1]
+-                            )
+-                        )
+-                        epinet_layers.append(activation)
+-                self.history_epinet_prior = nn.Sequential(*epinet_layers)
+-                self.history_epinet_prior.requires_grad_(requires_grad=False)
+-
+-            elif self.history_epinet_type == "mlp_dot":
+-                epinet_layers = []
+-                epinet_layers.append(nn.Linear(epinet_in_dim, history_epinet_hidden_dims[0]))
+-                epinet_layers.append(activation)
+-                for layer_index in range(len(history_epinet_hidden_dims)):
+-                    if layer_index == len(history_epinet_hidden_dims) - 1:
+-                        epinet_layers.append(
+-                            nn.Linear(history_epinet_hidden_dims[layer_index], num_latent * self.history_epinet_dim)
+-                        )
+-                    else:
+-                        epinet_layers.append(
+-                            nn.Linear(
+-                                history_epinet_hidden_dims[layer_index], history_epinet_hidden_dims[layer_index + 1]
+-                            )
+-                        )
+-                        epinet_layers.append(activation)
+-                self.history_epinet_trainable = nn.Sequential(*epinet_layers)
+-
+-                epinet_layers = []
+-                epinet_layers.append(nn.Linear(epinet_in_dim, history_epinet_hidden_dims[0]))
+-                epinet_layers.append(activation)
+-                for layer_index in range(len(history_epinet_hidden_dims)):
+-                    if layer_index == len(history_epinet_hidden_dims) - 1:
+-                        epinet_layers.append(
+-                            nn.Linear(history_epinet_hidden_dims[layer_index], num_latent * self.history_epinet_dim)
+-                        )
+-                    else:
+-                        epinet_layers.append(
+-                            nn.Linear(
+-                                history_epinet_hidden_dims[layer_index], history_epinet_hidden_dims[layer_index + 1]
+-                            )
+-                        )
+-                        epinet_layers.append(activation)
+-                self.history_epinet_prior = nn.Sequential(*epinet_layers)
+-                self.history_epinet_prior.requires_grad_(requires_grad=False)
+-
+-        # -------------------------------------------------------------------- #
+-        # Robust components
+-        # -------------------------------------------------------------------- #
+-
+-        self.robust_as_zeros = robust_as_zeros
+-        self.robust_use_latent_actor = robust_use_latent_actor
+-        self.robust_use_latent_critic = robust_use_latent_critic
+-
+-        if self.robust_as_zeros:
+-            self.robust_actor = self.actor
+-            self.robust_critic = self.critic
+-            if self.use_log_std:
+-                self.robust_log_std = self.log_std
+-            else:
+-                self.robust_std = self.std
+-        else:
+-            if self.robust_use_latent_actor:
+-                mlp_input_dim_a_robust = num_actor_obs + num_latent
+-            else:
+-                mlp_input_dim_a_robust = num_actor_obs
+-            if self.robust_use_latent_critic:
+-                mlp_input_dim_c_robust = num_critic_obs + num_latent_critic
+-            else:
+-                mlp_input_dim_c_robust = num_critic_obs
+-
+-            # Robust policy
+-            robust_actor_layers = []
+-            robust_actor_layers.append(nn.Linear(mlp_input_dim_a_robust, actor_hidden_dims[0]))
+-            robust_actor_layers.append(activation)
+-            for layer_index in range(len(actor_hidden_dims)):
+-                if layer_index == len(actor_hidden_dims) - 1:
+-                    robust_actor_layers.append(nn.Linear(actor_hidden_dims[layer_index], num_actions))
+-                else:
+-                    robust_actor_layers.append(
+-                        nn.Linear(actor_hidden_dims[layer_index], actor_hidden_dims[layer_index + 1])
+-                    )
+-                    robust_actor_layers.append(activation)
+-            self.robust_actor = nn.Sequential(*robust_actor_layers)
+-
+-            # Robust value function
+-            robust_critic_layers = []
+-            robust_critic_layers.append(nn.Linear(mlp_input_dim_c_robust, critic_hidden_dims[0]))
+-            robust_critic_layers.append(activation)
+-            for layer_index in range(len(critic_hidden_dims)):
+-                if layer_index == len(critic_hidden_dims) - 1:
+-                    robust_critic_layers.append(nn.Linear(critic_hidden_dims[layer_index], 1))
+-                else:
+-                    robust_critic_layers.append(
+-                        nn.Linear(critic_hidden_dims[layer_index], critic_hidden_dims[layer_index + 1])
+-                    )
+-                    robust_critic_layers.append(activation)
+-            self.robust_critic = nn.Sequential(*robust_critic_layers)
+-
+-            print(f"Robust Actor MLP: {self.robust_actor}")
+-            print(f"Robust Critic MLP: {self.robust_critic}")
+-
+-            # Action noise
+-            if self.use_log_std:
+-                self.robust_log_std = nn.Parameter(torch.log(init_noise_std * torch.ones(num_actions)))
+-            else:
+-                self.robust_std = nn.Parameter(init_noise_std * torch.ones(num_actions))
+-
+-        # -------------------------------------------------------------------- #
+-
+-        # Distribution
+-        self.distribution = None
+-        # disable args validation for speedup
+-        Normal.set_default_validate_args = False
+-
+-        # Action options
+-        self.act_from_context = act_from_context
+-        self.act_inference_adapt = act_inference_adapt
+-        self.act_inference_robust = act_inference_robust
+-
+-        # Context training arguments
+-        self.latent_detach_actor = latent_detach_actor
+-        self.latent_detach_critic = latent_detach_critic
+-        self.context_encoder_clamp = context_encoder_clamp
+-        self.context_encoder_clamp_value = context_encoder_clamp_value
+-
+-        # Initialize NN weights
+-        if init_nn_weights:
+-            self.apply(weight_init)
+-            nn.init.xavier_normal_(self.actor[-1].weight, gain=actor_gain)
+-            nn.init.xavier_normal_(self.critic[-1].weight, gain=critic_gain)
+-            nn.init.xavier_normal_(self.context_encoder[-1].weight, gain=context_gain)
+-            nn.init.xavier_normal_(self.history_encoder[-1].weight, gain=history_gain)
+-
+-            if not self.robust_as_zeros:
+-                nn.init.xavier_normal_(self.robust_actor[-1].weight, gain=actor_gain)
+-                nn.init.xavier_normal_(self.robust_critic[-1].weight, gain=critic_gain)
+-
+-        if self.history_epinet:
+-            nn.init.xavier_normal_(self.history_epinet_trainable[-1].weight, gain=history_epinet_gain)
+-            nn.init.xavier_normal_(self.history_epinet_prior[-1].weight, gain=history_epinet_prior_gain)
+-
+-        # Actor / critic parameters
+-        if self.use_log_std:
+-            std_params = [self.log_std]
+-            robust_std_params = [self.robust_log_std]
+-        else:
+-            std_params = [self.std]
+-            robust_std_params = [self.robust_std]
+-
+-        if self.robust_as_zeros:
+-            self.ac_params = itertools.chain(
+-                self.actor.parameters(),
+-                std_params,
+-                self.critic.parameters(),
+-                self.context_encoder.parameters(),
+-            )
+-
+-            self.ac_adapt_params = itertools.chain(
+-                self.actor.parameters(),
+-                std_params,
+-                self.critic.parameters(),
+-            )
+-        else:
+-            self.ac_params = itertools.chain(
+-                self.actor.parameters(),
+-                std_params,
+-                self.critic.parameters(),
+-                self.context_encoder.parameters(),
+-                self.robust_actor.parameters(),
+-                robust_std_params,
+-                self.robust_critic.parameters(),
+-            )
+-
+-            self.ac_robust_params = itertools.chain(
+-                self.robust_actor.parameters(),
+-                robust_std_params,
+-                self.robust_critic.parameters(),
+-            )
+-
+-            self.ac_adapt_params = itertools.chain(
+-                self.actor.parameters(),
+-                std_params,
+-                self.critic.parameters(),
+-            )
+-
+-        self.context_params = self.context_encoder.parameters()
+-        self.opt_params = self.ac_params
+-
+-        if self.history_epinet:
+-            self.history_params = itertools.chain(
+-                self.history_encoder.parameters(),
+-                self.history_epinet_trainable.parameters(),
+-            )
+-        else:
+-            self.history_params = self.history_encoder.parameters()
+-
+-    def reset(self, dones=None):
+-        pass
+-
+-    def forward(self):
+-        raise NotImplementedError
+-
+-    @property
+-    def action_mean(self):
+-        return self.distribution.mean
+-
+-    @property
+-    def action_std(self):
+-        return self.distribution.stddev
+-
+-    @property
+-    def entropy(self):
+-        return self.distribution.entropy().sum(dim=-1)
+-
+-    def get_std(self):
+-        if self.use_log_std:
+-            return torch.exp(self.log_std)
+-        else:
+-            return self.std
+-
+-    def get_robust_std(self):
+-        if self.use_log_std:
+-            return torch.exp(self.robust_log_std)
+-        else:
+-            return self.robust_std
+-
+-    def get_actions_log_prob(self, actions):
+-        return self.distribution.log_prob(actions).sum(dim=-1)
+-
+-    def update_distribution(self, observations, latent, robust_masks):
+-        actor_input = torch.cat([observations, latent], dim=-1)
+-        if self.robust_as_zeros:
+-            robust_latent = torch.zeros_like(latent.detach())
+-            robust_actor_input = torch.cat([observations, robust_latent], dim=-1)
+-        else:
+-            if self.robust_use_latent_actor:
+-                robust_actor_input = actor_input
+-            else:
+-                robust_actor_input = observations
+-
+-        robust_mean = self.robust_actor(robust_actor_input)
+-        adapt_mean = self.actor(actor_input)
+-
+-        mean = robust_masks * robust_mean + (1 - robust_masks) * adapt_mean
+-        mean_clamp = mean.clamp(min=-20.0, max=20.0)
+-
+-        if self.use_log_std:
+-            log_std = robust_masks * self.robust_log_std + (1 - robust_masks) * self.log_std
+-            std = torch.exp(log_std)
+-        else:
+-            std = robust_masks * self.robust_std + (1 - robust_masks) * self.std
+-
+-        self.distribution = Normal(mean_clamp, mean_clamp * 0.0 + std)
+-
+-    def act(self, observations, context, observations_history, robust_masks, **kwargs):
+-        latent = self.calculate_latent(context, observations_history, from_context=self.act_from_context)
+-
+-        if self.latent_detach_actor:
+-            self.update_distribution(observations, latent.detach(), robust_masks)
+-        else:
+-            self.update_distribution(observations, latent, robust_masks)
+-
+-        return self.distribution.sample()
+-
+-    def act_inference_from_mask(
+-        self, observations, context, observations_history, robust_masks=None, deterministic=False
+-    ):
+-        latent = self.calculate_latent(context, observations_history, from_context=self.act_from_context)
+-
+-        if self.act_inference_robust:
+-            robust_masks = torch.ones((observations.shape[0], 1), device=observations.device)
+-        elif self.act_inference_adapt or (robust_masks is None):
+-            robust_masks = torch.zeros((observations.shape[0], 1), device=observations.device)
+-
+-        self.update_distribution(observations, latent, robust_masks)
+-
+-        if deterministic:
+-            actions = self.action_mean
+-        else:
+-            actions = self.distribution.sample()
+-
+-        return actions
+-
+-    def act_inference(self, observations, context, observations_history, uncertainty_metric, deterministic=False):
+-        latent = self.calculate_latent(context, observations_history, from_context=self.act_from_context)
+-
+-        robust_masks = self.calculate_uncertainty_mask(uncertainty_metric)
+-
+-        if self.act_inference_robust:
+-            robust_masks = torch.ones_like(robust_masks)
+-        elif self.act_inference_adapt:
+-            robust_masks = torch.zeros_like(robust_masks)
+-
+-        self.update_distribution(observations, latent, robust_masks)
+-
+-        if deterministic:
+-            actions = self.action_mean
+-        else:
+-            actions = self.distribution.sample()
+-
+-        return actions
+-
+-    def evaluate(self, critic_observations, context, observations_history, robust_masks, **kwargs):
+-        if self.no_context_critic:
+-            critic_input = critic_observations
+-            robust_critic_input = critic_input
+-        else:
+-            latent = self.calculate_latent(context, observations_history, from_context=self.act_from_context)
+-            if self.latent_detach_critic:
+-                critic_input = torch.cat([critic_observations, latent.detach()], dim=-1)
+-            else:
+-                critic_input = torch.cat([critic_observations, latent], dim=-1)
+-
+-            if self.robust_as_zeros:
+-                robust_latent = torch.zeros_like(latent.detach())
+-                robust_critic_input = torch.cat([critic_observations, robust_latent], dim=-1)
+-            else:
+-                if self.robust_use_latent_critic:
+-                    robust_critic_input = critic_input
+-                else:
+-                    robust_critic_input = critic_observations
+-
+-        robust_value = self.robust_critic(robust_critic_input)
+-        adapt_value = self.critic(critic_input)
+-        value = robust_masks * robust_value + (1 - robust_masks) * adapt_value
+-
+-        return value
+-
+-    def calculate_latent(self, context, observations_history, from_context=True):
+-        if from_context:
+-            latent = self.encode_context(context)
+-        else:
+-            latent = self.encode_history(observations_history)
+-
+-        return latent
+-
+-    def encode_context(self, context):
+-        latent = self.context_encoder(context)
+-        if self.context_encoder_clamp:
+-            latent = latent.clamp(min=self.context_encoder_clamp_value * -1, max=self.context_encoder_clamp_value)
+-
+-        if self.context_encoder_stochastic:
+-            latent_noise = torch.randn_like(latent.detach()) * self.context_encoder_noise_std
+-            latent = latent + latent_noise
+-
+-        return latent
+-
+-    def encode_history(self, observations_history):
+-        latent = self.history_encoder(observations_history)
+-        if self.history_epinet:
+-            if self.history_epinet_input_type == "full":
+-                encoder_feature = self.input_flattener(observations_history).detach()
+-            elif self.history_epinet_input_type == "concat":
+-                full_feature = self.input_flattener(observations_history).detach()
+-                encoder_feature = self.history_encoder[:-1](observations_history).detach()
+-                encoder_feature = torch.cat([full_feature, encoder_feature], dim=-1)
+-            else:
+-                encoder_feature = self.history_encoder[:-1](observations_history).detach()
+-
+-            encoder_feature_repeat = encoder_feature.unsqueeze(dim=0).repeat((self.history_epinet_num_samples, 1, 1))
+-
+-            epinet_samples = torch.randn(
+-                (self.history_epinet_num_samples, self.history_epinet_dim), device=encoder_feature.device
+-            )
+-            epinet_samples_repeat = epinet_samples.unsqueeze(dim=1).repeat((1, encoder_feature.shape[0], 1))
+-
+-            # shape: (epinet_samples, batch_size, total_epinet_input_size)  # noqa: E800
+-            epinet_input = torch.cat([encoder_feature_repeat, epinet_samples_repeat], dim=-1)
+-
+-            # shape: (epinet_samples, batch_size, total_epinet_output_size)  # noqa: E800
+-            epinet_output_trainable = self.history_epinet_trainable(epinet_input)
+-            epinet_output_prior = self.history_epinet_prior(epinet_input)
+-            epinet_output_difference = epinet_output_trainable - epinet_output_prior
+-
+-            # shape: (epinet_samples, batch_size, latent_size)  # noqa: E800
+-            if self.history_epinet_type == "mlp":
+-                epinet_term_all = epinet_output_difference
+-            elif self.history_epinet_type == "mlp_dot":
+-                epinet_output_difference = epinet_output_difference.reshape(
+-                    (epinet_output_difference.shape[0], epinet_output_difference.shape[1], -1, self.history_epinet_dim)
+-                )
+-                epinet_term_all = (epinet_output_difference * epinet_samples_repeat.unsqueeze(dim=-2)).sum(dim=-1)
+-
+-            latent_all = latent + self.history_epinet_coef_active * epinet_term_all
+-            latent_mean = latent_all.mean(dim=0)
+-
+-            if self.history_epinet_apply_bias:
+-                latent_std_l2 = latent_all.var(dim=0).sum(dim=-1)
+-                uncertainty = (latent_std_l2 - self.history_epinet_shift_param).clamp(min=0)
+-                alpha = torch.exp(self.history_epinet_scale_param * uncertainty * -1)
+-
+-                if self.history_epinet_output_type == "mean":
+-                    latent = alpha.unsqueeze(dim=-1) * latent_mean
+-                else:
+-                    latent = alpha.unsqueeze(dim=-1) * latent
+-
+-            else:
+-                if self.history_epinet_output_type == "mean":
+-                    latent = latent_mean
+-
+-        return latent
+-
+-    def encode_history_epinet(self, observations_history):
+-        latent = self.history_encoder(observations_history)
+-        if self.history_epinet:
+-            if self.history_epinet_input_type == "full":
+-                encoder_feature = self.input_flattener(observations_history).detach()
+-            elif self.history_epinet_input_type == "concat":
+-                full_feature = self.input_flattener(observations_history).detach()
+-                encoder_feature = self.history_encoder[:-1](observations_history).detach()
+-                encoder_feature = torch.cat([full_feature, encoder_feature], dim=-1)
+-            else:
+-                encoder_feature = self.history_encoder[:-1](observations_history).detach()
+-
+-            encoder_feature_repeat = encoder_feature.unsqueeze(dim=0).repeat((self.history_epinet_num_samples, 1, 1))
+-
+-            epinet_samples = torch.randn(
+-                (self.history_epinet_num_samples, self.history_epinet_dim), device=encoder_feature.device
+-            )
+-            epinet_samples_repeat = epinet_samples.unsqueeze(dim=1).repeat((1, encoder_feature.shape[0], 1))
+-
+-            # shape: (epinet_samples, batch_size, total_epinet_input_size)  # noqa: E800
+-            epinet_input = torch.cat([encoder_feature_repeat, epinet_samples_repeat], dim=-1)
+-
+-            # shape: (epinet_samples, batch_size, total_epinet_output_size)  # noqa: E800
+-            epinet_output_trainable = self.history_epinet_trainable(epinet_input)
+-            epinet_output_prior = self.history_epinet_prior(epinet_input)
+-            epinet_output_difference = epinet_output_trainable - epinet_output_prior
+-
+-            # shape: (epinet_samples, batch_size, latent_size)  # noqa: E800
+-            if self.history_epinet_type == "mlp":
+-                epinet_term_all = epinet_output_difference
+-            elif self.history_epinet_type == "mlp_dot":
+-                epinet_output_difference = epinet_output_difference.reshape(
+-                    (epinet_output_difference.shape[0], epinet_output_difference.shape[1], -1, self.history_epinet_dim)
+-                )
+-                epinet_term_all = (epinet_output_difference * epinet_samples_repeat.unsqueeze(dim=-2)).sum(dim=-1)
+-
+-            latent_all = latent + self.history_epinet_coef_active * epinet_term_all
+-        else:
+-            latent_all = latent
+-
+-        return latent_all, latent, epinet_term_all
+-
+-    def enforce_minimum_std(self):
+-        if self.use_log_std:
+-            self.log_std.data.clamp_(min=math.log(1e-2), max=math.log(10.0))
+-            if not self.robust_as_zeros:
+-                self.robust_log_std.data.clamp_(min=math.log(1e-2), max=math.log(10.0))
+-        else:
+-            self.std.data.clamp_(min=1e-2, max=10.0)
+-            if not self.robust_as_zeros:
+-                self.robust_std.data.clamp_(min=1e-2, max=10.0)
+-
+-    def calculate_uncertainty_metric(self, obs_history):
+-        if self.history_epinet:
+-            latent_all, _, _ = self.encode_history_epinet(obs_history)
+-            metric = latent_all.var(dim=0).sum(dim=-1)
+-
+-        else:
+-            metric = torch.zeros((obs_history.shape[0]), dtype=torch.float32, device=obs_history.device)
+-
+-        return metric
+-
+-    def calculate_epinet_metrics(self, obs_history):
+-        if self.history_epinet:
+-            latent_all, latent_base, _ = self.encode_history_epinet(obs_history)
+-            latent_mean = latent_all.mean(dim=0)
+-
+-            latent_base_l2 = latent_base.pow(2).sum(dim=-1)
+-            latent_mean_l2 = latent_mean.pow(2).sum(dim=-1)
+-            latent_std_l2 = latent_all.var(dim=0).sum(dim=-1)
+-
+-            latent_std_l2 = latent_all.var(dim=0).sum(dim=-1)
+-            uncertainty = (latent_std_l2 - self.history_epinet_shift_param).clamp(min=0)
+-            alpha = torch.exp(self.history_epinet_scale_param * uncertainty * -1)
+-
+-        else:
+-            raise ValueError("can only be called when using history epinet")
+-
+-        return latent_base_l2, latent_mean_l2, latent_std_l2, alpha
+-
+-    def store_validation(self, validation_quantiles_value):
+-        self.validation_quantiles_value.data = validation_quantiles_value
+-        self.validation_quantiles_saved.data = torch.tensor(True, device=self.validation_quantiles_saved.device)
+-
+-    def set_uncertainty_params(self):
+-        # shift / scale parameters for GRAM alpha calculation
+-        if self.history_epinet_finetune_shift and self.validation_quantiles_saved:
+-            self.history_epinet_shift_param = self.validation_quantiles_value.quantile(
+-                q=self.history_epinet_finetune_min_quantile
+-            )
+-        else:
+-            self.history_epinet_shift_param = torch.tensor(0.0, device=self.validation_quantiles_value.device)
+-
+-        if self.history_epinet_finetune_scale and self.validation_quantiles_saved:
+-            latent_std_l2_quantile = self.validation_quantiles_value.quantile(
+-                q=self.history_epinet_finetune_max_quantile
+-            )
+-            self.history_epinet_scale_param = (
+-                math.log(self.history_epinet_finetune_target)
+-                * -1
+-                / (latent_std_l2_quantile - self.history_epinet_shift_param)
+-            )
+-        else:
+-            self.history_epinet_scale_param = torch.tensor(1.0, device=self.validation_quantiles_value.device)
+-
+-        # Threshold for GRAM modular ablation
+-        self.uncertainty_max_threshold = self.validation_quantiles_value.quantile(
+-            q=self.history_epinet_finetune_max_quantile
+-        )
+-
+-    def get_uncertainty_params(self):
+-        return self.history_epinet_shift_param, self.history_epinet_scale_param, self.uncertainty_max_threshold
+-
+-    def calculate_uncertainty_mask(self, uncertainty_metric):
+-        uncertainty_mask_bool = uncertainty_metric > self.uncertainty_max_threshold
+-        uncertainty_mask_bool[torch.isnan(uncertainty_metric)] = False
+-
+-        uncertainty_mask = uncertainty_mask_bool.to(dtype=torch.float32).unsqueeze(dim=-1)
+-
+-        return uncertainty_mask
++# Copyright (C) 2024-2025 Mitsubishi Electric Research Laboratories (MERL)
++# Copyright (C) 2021 ETH Zurich, NVIDIA CORPORATION
++#
++# SPDX-License-Identifier: BSD-3-Clause
++
++"""GRAM actor-critic."""
++
++
++from __future__ import annotations
++
++import itertools
++import math
++
++import torch
++import torch.nn as nn
++from rsl_rl.modules.actor_critic import get_activation
++from torch.distributions import Normal
++
++from source.utils.torch_utils import weight_init
++
++
++class GRAMActorCritic(nn.Module):
++
++    def __init__(
++        self,
++        num_actor_obs,
++        num_critic_obs,
++        num_actions,
++        num_context,
++        num_latent,
++        obs_history_length,
++        actor_hidden_dims=[512, 256, 128],
++        critic_hidden_dims=[512, 256, 128],
++        context_hidden_dims=[64, 64],
++        use_log_std=True,
++        history_epinet=True,
++        history_epinet_apply_bias=False,
++        history_epinet_output_type="base",
++        history_epinet_finetune_scale=True,
++        history_epinet_finetune_shift=True,
++        history_epinet_finetune_min_quantile=0.90,
++        history_epinet_finetune_max_quantile=0.99,
++        history_epinet_finetune_target=0.01,
++        history_epinet_type="mlp_dot",
++        history_epinet_input_type="concat",
++        history_epinet_gain=1e-4,
++        history_epinet_prior_gain=1.0,
++        history_epinet_hidden_dims=[16, 16],
++        history_epinet_dim=8,
++        history_epinet_num_samples=8,
++        history_epinet_coef=1.0,
++        context_encoder_clamp=False,
++        context_encoder_clamp_value=1.0,
++        context_encoder_stochastic=False,
++        context_encoder_noise_std=0.25,
++        history_encoder_hidden_dims=[512, 256, 128],
++        activation="elu",
++        init_noise_std=1.0,
++        init_nn_weights=True,
++        actor_gain=1e-4,
++        critic_gain=1e-4,
++        context_gain=1e-4,
++        history_gain=1e-4,
++        no_context_critic=False,
++        latent_detach_actor=False,
++        latent_detach_critic=False,
++        robust_as_zeros=True,
++        act_from_context=True,
++        act_inference_adapt=False,
++        act_inference_robust=False,
++        robust_use_latent_actor=False,
++        robust_use_latent_critic=True,
++        group_uncertainty=False,
++        **kwargs,
++    ):
++        super().__init__()
++        self.group_uncertainty = group_uncertainty
++        activation = get_activation(activation)
++
++        if num_context == 0:
++            raise ValueError("Algorithm requires context definition.")
++
++        self.no_context_critic = no_context_critic
++        if self.no_context_critic:
++            num_latent_critic = 0
++        else:
++            num_latent_critic = num_latent
++
++        # -------------------------------------------------------------------- #
++        # Adaptive components
++        # -------------------------------------------------------------------- #
++
++        mlp_input_dim_a = num_actor_obs + num_latent
++        mlp_input_dim_c = num_critic_obs + num_latent_critic
++
++        # Adaptive policy
++        actor_layers = []
++        actor_layers.append(nn.Linear(mlp_input_dim_a, actor_hidden_dims[0]))
++        actor_layers.append(activation)
++        for layer_index in range(len(actor_hidden_dims)):
++            if layer_index == len(actor_hidden_dims) - 1:
++                actor_layers.append(nn.Linear(actor_hidden_dims[layer_index], num_actions))
++            else:
++                actor_layers.append(nn.Linear(actor_hidden_dims[layer_index], actor_hidden_dims[layer_index + 1]))
++                actor_layers.append(activation)
++        self.actor = nn.Sequential(*actor_layers)
++
++        # Adaptive value function
++        critic_layers = []
++        critic_layers.append(nn.Linear(mlp_input_dim_c, critic_hidden_dims[0]))
++        critic_layers.append(activation)
++        for layer_index in range(len(critic_hidden_dims)):
++            if layer_index == len(critic_hidden_dims) - 1:
++                critic_layers.append(nn.Linear(critic_hidden_dims[layer_index], 1))
++            else:
++                critic_layers.append(nn.Linear(critic_hidden_dims[layer_index], critic_hidden_dims[layer_index + 1]))
++                critic_layers.append(activation)
++        self.critic = nn.Sequential(*critic_layers)
++
++        print(f"Context Actor MLP: {self.actor}")
++        print(f"Context Critic MLP: {self.critic}")
++
++        # Action noise
++        self.use_log_std = use_log_std
++        if self.use_log_std:
++            self.log_std = nn.Parameter(torch.log(init_noise_std * torch.ones(num_actions)))
++        else:
++            self.std = nn.Parameter(init_noise_std * torch.ones(num_actions))
++
++        # Context encoder
++        context_layers = []
++        context_layers.append(nn.Linear(num_context, context_hidden_dims[0]))
++        context_layers.append(activation)
++        for layer_index in range(len(context_hidden_dims)):
++            if layer_index == len(context_hidden_dims) - 1:
++                context_layers.append(nn.Linear(context_hidden_dims[layer_index], num_latent))
++            else:
++                context_layers.append(nn.Linear(context_hidden_dims[layer_index], context_hidden_dims[layer_index + 1]))
++                context_layers.append(activation)
++        self.context_encoder = nn.Sequential(*context_layers)
++        if self.group_uncertainty:
++            assert num_latent % 2 == 0, "group mode needs an even latent size"
++            self.context_encoder = GroupContextEncoder(context_hidden_dims, num_latent // 2, activation)
++
++        print(f"Context Encoder MLP: {self.context_encoder}")
++
++        self.context_encoder_stochastic = context_encoder_stochastic
++        self.context_encoder_noise_std = context_encoder_noise_std
++
++        # History encoder
++        self.obs_history_length = obs_history_length
++
++        self.history_epinet = history_epinet
++        self.history_epinet_apply_bias = history_epinet_apply_bias
++        self.history_epinet_output_type = history_epinet_output_type
++        self.history_epinet_finetune_scale = history_epinet_finetune_scale
++        self.history_epinet_finetune_shift = history_epinet_finetune_shift
++        self.history_epinet_finetune_min_quantile = history_epinet_finetune_min_quantile
++        self.history_epinet_finetune_max_quantile = history_epinet_finetune_max_quantile
++        self.history_epinet_finetune_target = history_epinet_finetune_target
++
++        self.validation_quantiles_q = nn.Parameter(torch.linspace(0, 1, 101), requires_grad=False)
++        self.validation_quantiles_value = nn.Parameter(torch.zeros(101), requires_grad=False)
++        self.validation_quantiles_saved = nn.Parameter(torch.tensor(False), requires_grad=False)
++        if self.group_uncertainty:
++            self.validation_quantiles_value_env = nn.Parameter(torch.zeros(101), requires_grad=False)
++            self.validation_quantiles_value_act = nn.Parameter(torch.zeros(101), requires_grad=False)
++            self.validation_group_saved = nn.Parameter(torch.tensor(False), requires_grad=False)
++        self.set_uncertainty_params()
++
++        self.history_epinet_type = history_epinet_type
++        self.history_epinet_input_type = history_epinet_input_type
++        self.history_epinet_dim = history_epinet_dim
++        self.history_epinet_num_samples = history_epinet_num_samples
++        self.history_epinet_coef = history_epinet_coef
++        self.history_epinet_coef_active = history_epinet_coef
++
++        encode_layers = []
++        encode_layers.append(nn.Flatten())
++        encode_layers.append(nn.Linear(num_actor_obs * self.obs_history_length, history_encoder_hidden_dims[0]))
++        encode_layers.append(activation)
++        for layer_index in range(len(history_encoder_hidden_dims)):
++            if layer_index == len(history_encoder_hidden_dims) - 1:
++                encode_layers.append(nn.Linear(history_encoder_hidden_dims[layer_index], num_latent))
++            else:
++                encode_layers.append(
++                    nn.Linear(history_encoder_hidden_dims[layer_index], history_encoder_hidden_dims[layer_index + 1])
++                )
++                encode_layers.append(activation)
++        self.history_encoder = nn.Sequential(*encode_layers)
++
++        print(f"History Encoder: {self.history_encoder}")
++
++        if self.history_epinet:
++            self.input_flattener = nn.Flatten()
++
++            if self.history_epinet_input_type == "full":
++                epinet_in_dim = num_actor_obs * self.obs_history_length + self.history_epinet_dim
++            elif self.history_epinet_input_type == "concat":
++                epinet_in_dim = (
++                    num_actor_obs * self.obs_history_length + history_encoder_hidden_dims[-1] + self.history_epinet_dim
++                )
++            else:
++                epinet_in_dim = history_encoder_hidden_dims[-1] + self.history_epinet_dim
++
++            if self.history_epinet_type == "mlp":
++                epinet_layers = []
++                epinet_layers.append(nn.Linear(epinet_in_dim, history_epinet_hidden_dims[0]))
++                epinet_layers.append(activation)
++                for layer_index in range(len(history_epinet_hidden_dims)):
++                    if layer_index == len(history_epinet_hidden_dims) - 1:
++                        epinet_layers.append(nn.Linear(history_epinet_hidden_dims[layer_index], num_latent))
++                    else:
++                        epinet_layers.append(
++                            nn.Linear(
++                                history_epinet_hidden_dims[layer_index], history_epinet_hidden_dims[layer_index + 1]
++                            )
++                        )
++                        epinet_layers.append(activation)
++                self.history_epinet_trainable = nn.Sequential(*epinet_layers)
++
++                epinet_layers = []
++                epinet_layers.append(nn.Linear(epinet_in_dim, history_epinet_hidden_dims[0]))
++                epinet_layers.append(activation)
++                for layer_index in range(len(history_epinet_hidden_dims)):
++                    if layer_index == len(history_epinet_hidden_dims) - 1:
++                        epinet_layers.append(nn.Linear(history_epinet_hidden_dims[layer_index], num_latent))
++                    else:
++                        epinet_layers.append(
++                            nn.Linear(
++                                history_epinet_hidden_dims[layer_index], history_epinet_hidden_dims[layer_index + 1]
++                            )
++                        )
++                        epinet_layers.append(activation)
++                self.history_epinet_prior = nn.Sequential(*epinet_layers)
++                self.history_epinet_prior.requires_grad_(requires_grad=False)
++
++            elif self.history_epinet_type == "mlp_dot":
++                epinet_layers = []
++                epinet_layers.append(nn.Linear(epinet_in_dim, history_epinet_hidden_dims[0]))
++                epinet_layers.append(activation)
++                for layer_index in range(len(history_epinet_hidden_dims)):
++                    if layer_index == len(history_epinet_hidden_dims) - 1:
++                        epinet_layers.append(
++                            nn.Linear(history_epinet_hidden_dims[layer_index], num_latent * self.history_epinet_dim)
++                        )
++                    else:
++                        epinet_layers.append(
++                            nn.Linear(
++                                history_epinet_hidden_dims[layer_index], history_epinet_hidden_dims[layer_index + 1]
++                            )
++                        )
++                        epinet_layers.append(activation)
++                self.history_epinet_trainable = nn.Sequential(*epinet_layers)
++
++                epinet_layers = []
++                epinet_layers.append(nn.Linear(epinet_in_dim, history_epinet_hidden_dims[0]))
++                epinet_layers.append(activation)
++                for layer_index in range(len(history_epinet_hidden_dims)):
++                    if layer_index == len(history_epinet_hidden_dims) - 1:
++                        epinet_layers.append(
++                            nn.Linear(history_epinet_hidden_dims[layer_index], num_latent * self.history_epinet_dim)
++                        )
++                    else:
++                        epinet_layers.append(
++                            nn.Linear(
++                                history_epinet_hidden_dims[layer_index], history_epinet_hidden_dims[layer_index + 1]
++                            )
++                        )
++                        epinet_layers.append(activation)
++                self.history_epinet_prior = nn.Sequential(*epinet_layers)
++                self.history_epinet_prior.requires_grad_(requires_grad=False)
++
++        # -------------------------------------------------------------------- #
++        # Robust components
++        # -------------------------------------------------------------------- #
++
++        self.robust_as_zeros = robust_as_zeros
++        self.robust_use_latent_actor = robust_use_latent_actor
++        self.robust_use_latent_critic = robust_use_latent_critic
++
++        if self.robust_as_zeros:
++            self.robust_actor = self.actor
++            self.robust_critic = self.critic
++            if self.use_log_std:
++                self.robust_log_std = self.log_std
++            else:
++                self.robust_std = self.std
++        else:
++            if self.robust_use_latent_actor:
++                mlp_input_dim_a_robust = num_actor_obs + num_latent
++            else:
++                mlp_input_dim_a_robust = num_actor_obs
++            if self.robust_use_latent_critic:
++                mlp_input_dim_c_robust = num_critic_obs + num_latent_critic
++            else:
++                mlp_input_dim_c_robust = num_critic_obs
++
++            # Robust policy
++            robust_actor_layers = []
++            robust_actor_layers.append(nn.Linear(mlp_input_dim_a_robust, actor_hidden_dims[0]))
++            robust_actor_layers.append(activation)
++            for layer_index in range(len(actor_hidden_dims)):
++                if layer_index == len(actor_hidden_dims) - 1:
++                    robust_actor_layers.append(nn.Linear(actor_hidden_dims[layer_index], num_actions))
++                else:
++                    robust_actor_layers.append(
++                        nn.Linear(actor_hidden_dims[layer_index], actor_hidden_dims[layer_index + 1])
++                    )
++                    robust_actor_layers.append(activation)
++            self.robust_actor = nn.Sequential(*robust_actor_layers)
++
++            # Robust value function
++            robust_critic_layers = []
++            robust_critic_layers.append(nn.Linear(mlp_input_dim_c_robust, critic_hidden_dims[0]))
++            robust_critic_layers.append(activation)
++            for layer_index in range(len(critic_hidden_dims)):
++                if layer_index == len(critic_hidden_dims) - 1:
++                    robust_critic_layers.append(nn.Linear(critic_hidden_dims[layer_index], 1))
++                else:
++                    robust_critic_layers.append(
++                        nn.Linear(critic_hidden_dims[layer_index], critic_hidden_dims[layer_index + 1])
++                    )
++                    robust_critic_layers.append(activation)
++            self.robust_critic = nn.Sequential(*robust_critic_layers)
++
++            print(f"Robust Actor MLP: {self.robust_actor}")
++            print(f"Robust Critic MLP: {self.robust_critic}")
++
++            # Action noise
++            if self.use_log_std:
++                self.robust_log_std = nn.Parameter(torch.log(init_noise_std * torch.ones(num_actions)))
++            else:
++                self.robust_std = nn.Parameter(init_noise_std * torch.ones(num_actions))
++
++        # -------------------------------------------------------------------- #
++
++        # Distribution
++        self.distribution = None
++        # disable args validation for speedup
++        Normal.set_default_validate_args = False
++
++        # Action options
++        self.act_from_context = act_from_context
++        self.act_inference_adapt = act_inference_adapt
++        self.act_inference_robust = act_inference_robust
++
++        # Context training arguments
++        self.latent_detach_actor = latent_detach_actor
++        self.latent_detach_critic = latent_detach_critic
++        self.context_encoder_clamp = context_encoder_clamp
++        self.context_encoder_clamp_value = context_encoder_clamp_value
++
++        # Initialize NN weights
++        if init_nn_weights:
++            self.apply(weight_init)
++            nn.init.xavier_normal_(self.actor[-1].weight, gain=actor_gain)
++            nn.init.xavier_normal_(self.critic[-1].weight, gain=critic_gain)
++            if self.group_uncertainty:
++                nn.init.xavier_normal_(self.context_encoder.env[-1].weight, gain=context_gain)
++                nn.init.xavier_normal_(self.context_encoder.act[-1].weight, gain=context_gain)
++            else:
++                nn.init.xavier_normal_(self.context_encoder[-1].weight, gain=context_gain)
++            nn.init.xavier_normal_(self.history_encoder[-1].weight, gain=history_gain)
++
++            if not self.robust_as_zeros:
++                nn.init.xavier_normal_(self.robust_actor[-1].weight, gain=actor_gain)
++                nn.init.xavier_normal_(self.robust_critic[-1].weight, gain=critic_gain)
++
++        if self.history_epinet:
++            nn.init.xavier_normal_(self.history_epinet_trainable[-1].weight, gain=history_epinet_gain)
++            nn.init.xavier_normal_(self.history_epinet_prior[-1].weight, gain=history_epinet_prior_gain)
++
++        # Actor / critic parameters
++        if self.use_log_std:
++            std_params = [self.log_std]
++            robust_std_params = [self.robust_log_std]
++        else:
++            std_params = [self.std]
++            robust_std_params = [self.robust_std]
++
++        if self.robust_as_zeros:
++            self.ac_params = itertools.chain(
++                self.actor.parameters(),
++                std_params,
++                self.critic.parameters(),
++                self.context_encoder.parameters(),
++            )
++
++            self.ac_adapt_params = itertools.chain(
++                self.actor.parameters(),
++                std_params,
++                self.critic.parameters(),
++            )
++        else:
++            self.ac_params = itertools.chain(
++                self.actor.parameters(),
++                std_params,
++                self.critic.parameters(),
++                self.context_encoder.parameters(),
++                self.robust_actor.parameters(),
++                robust_std_params,
++                self.robust_critic.parameters(),
++            )
++
++            self.ac_robust_params = itertools.chain(
++                self.robust_actor.parameters(),
++                robust_std_params,
++                self.robust_critic.parameters(),
++            )
++
++            self.ac_adapt_params = itertools.chain(
++                self.actor.parameters(),
++                std_params,
++                self.critic.parameters(),
++            )
++
++        self.context_params = self.context_encoder.parameters()
++        self.opt_params = self.ac_params
++
++        if self.history_epinet:
++            self.history_params = itertools.chain(
++                self.history_encoder.parameters(),
++                self.history_epinet_trainable.parameters(),
++            )
++        else:
++            self.history_params = self.history_encoder.parameters()
++
++    def reset(self, dones=None):
++        pass
++
++    def forward(self):
++        raise NotImplementedError
++
++    @property
++    def action_mean(self):
++        return self.distribution.mean
++
++    @property
++    def action_std(self):
++        return self.distribution.stddev
++
++    @property
++    def entropy(self):
++        return self.distribution.entropy().sum(dim=-1)
++
++    def get_std(self):
++        if self.use_log_std:
++            return torch.exp(self.log_std)
++        else:
++            return self.std
++
++    def get_robust_std(self):
++        if self.use_log_std:
++            return torch.exp(self.robust_log_std)
++        else:
++            return self.robust_std
++
++    def get_actions_log_prob(self, actions):
++        return self.distribution.log_prob(actions).sum(dim=-1)
++
++    def update_distribution(self, observations, latent, robust_masks):
++        actor_input = torch.cat([observations, latent], dim=-1)
++        if self.group_uncertainty:
++            robust_actor_input = actor_input
++        elif self.robust_as_zeros:
++            robust_latent = torch.zeros_like(latent.detach())
++            robust_actor_input = torch.cat([observations, robust_latent], dim=-1)
++        else:
++            if self.robust_use_latent_actor:
++                robust_actor_input = actor_input
++            else:
++                robust_actor_input = observations
++
++        robust_mean = self.robust_actor(robust_actor_input)
++        adapt_mean = self.actor(actor_input)
++
++        mean = robust_masks * robust_mean + (1 - robust_masks) * adapt_mean
++        mean_clamp = mean.clamp(min=-20.0, max=20.0)
++
++        if self.use_log_std:
++            log_std = robust_masks * self.robust_log_std + (1 - robust_masks) * self.log_std
++            std = torch.exp(log_std)
++        else:
++            std = robust_masks * self.robust_std + (1 - robust_masks) * self.std
++
++        self.distribution = Normal(mean_clamp, mean_clamp * 0.0 + std)
++
++    def act(self, observations, context, observations_history, robust_masks, **kwargs):
++        latent = self.calculate_latent(context, observations_history, from_context=self.act_from_context)
++
++        if self.latent_detach_actor:
++            self.update_distribution(observations, latent.detach(), robust_masks)
++        else:
++            self.update_distribution(observations, latent, robust_masks)
++
++        return self.distribution.sample()
++
++    def act_inference_from_mask(
++        self, observations, context, observations_history, robust_masks=None, deterministic=False
++    ):
++        latent = self.calculate_latent(context, observations_history, from_context=self.act_from_context)
++
++        if self.act_inference_robust:
++            robust_masks = torch.ones((observations.shape[0], 1), device=observations.device)
++        elif self.act_inference_adapt or (robust_masks is None):
++            robust_masks = torch.zeros((observations.shape[0], 1), device=observations.device)
++
++        self.update_distribution(observations, latent, robust_masks)
++
++        if deterministic:
++            actions = self.action_mean
++        else:
++            actions = self.distribution.sample()
++
++        return actions
++
++    def act_inference(self, observations, context, observations_history, uncertainty_metric, deterministic=False):
++        latent = self.calculate_latent(context, observations_history, from_context=self.act_from_context)
++
++        robust_masks = self.calculate_uncertainty_mask(uncertainty_metric)
++
++        if self.act_inference_robust:
++            robust_masks = torch.ones_like(robust_masks)
++        elif self.act_inference_adapt:
++            robust_masks = torch.zeros_like(robust_masks)
++
++        self.update_distribution(observations, latent, robust_masks)
++
++        if deterministic:
++            actions = self.action_mean
++        else:
++            actions = self.distribution.sample()
++
++        return actions
++
++    def evaluate(self, critic_observations, context, observations_history, robust_masks, **kwargs):
++        if self.no_context_critic:
++            critic_input = critic_observations
++            robust_critic_input = critic_input
++        else:
++            latent = self.calculate_latent(context, observations_history, from_context=self.act_from_context)
++            if self.latent_detach_critic:
++                critic_input = torch.cat([critic_observations, latent.detach()], dim=-1)
++            else:
++                critic_input = torch.cat([critic_observations, latent], dim=-1)
++
++            if self.group_uncertainty:
++                robust_critic_input = critic_input
++            elif self.robust_as_zeros:
++                robust_latent = torch.zeros_like(latent.detach())
++                robust_critic_input = torch.cat([critic_observations, robust_latent], dim=-1)
++            else:
++                if self.robust_use_latent_critic:
++                    robust_critic_input = critic_input
++                else:
++                    robust_critic_input = critic_observations
++
++        robust_value = self.robust_critic(robust_critic_input)
++        adapt_value = self.critic(critic_input)
++        value = robust_masks * robust_value + (1 - robust_masks) * adapt_value
++
++        return value
++
++    def calculate_latent(self, context, observations_history, from_context=True):
++        if from_context:
++            latent = self.encode_context(context)
++        else:
++            latent = self.encode_history(observations_history)
++
++        if self.group_uncertainty and context is not None and context.shape[-1] >= 28:
++            h = latent.shape[-1] // 2
++            m = context[..., 26:28]
++            latent = torch.cat([latent[..., :h] * (1 - m[..., :1]), latent[..., h:] * (1 - m[..., 1:2])], dim=-1)
++        return latent
++
++    def encode_context(self, context):
++        latent = self.context_encoder(context)
++        if self.context_encoder_clamp:
++            latent = latent.clamp(min=self.context_encoder_clamp_value * -1, max=self.context_encoder_clamp_value)
++
++        if self.context_encoder_stochastic:
++            latent_noise = torch.randn_like(latent.detach()) * self.context_encoder_noise_std
++            latent = latent + latent_noise
++
++        return latent
++
++    def encode_history(self, observations_history):
++        latent = self.history_encoder(observations_history)
++        if self.history_epinet:
++            if self.history_epinet_input_type == "full":
++                encoder_feature = self.input_flattener(observations_history).detach()
++            elif self.history_epinet_input_type == "concat":
++                full_feature = self.input_flattener(observations_history).detach()
++                encoder_feature = self.history_encoder[:-1](observations_history).detach()
++                encoder_feature = torch.cat([full_feature, encoder_feature], dim=-1)
++            else:
++                encoder_feature = self.history_encoder[:-1](observations_history).detach()
++
++            encoder_feature_repeat = encoder_feature.unsqueeze(dim=0).repeat((self.history_epinet_num_samples, 1, 1))
++
++            epinet_samples = torch.randn(
++                (self.history_epinet_num_samples, self.history_epinet_dim), device=encoder_feature.device
++            )
++            epinet_samples_repeat = epinet_samples.unsqueeze(dim=1).repeat((1, encoder_feature.shape[0], 1))
++
++            # shape: (epinet_samples, batch_size, total_epinet_input_size)  # noqa: E800
++            epinet_input = torch.cat([encoder_feature_repeat, epinet_samples_repeat], dim=-1)
++
++            # shape: (epinet_samples, batch_size, total_epinet_output_size)  # noqa: E800
++            epinet_output_trainable = self.history_epinet_trainable(epinet_input)
++            epinet_output_prior = self.history_epinet_prior(epinet_input)
++            epinet_output_difference = epinet_output_trainable - epinet_output_prior
++
++            # shape: (epinet_samples, batch_size, latent_size)  # noqa: E800
++            if self.history_epinet_type == "mlp":
++                epinet_term_all = epinet_output_difference
++            elif self.history_epinet_type == "mlp_dot":
++                epinet_output_difference = epinet_output_difference.reshape(
++                    (epinet_output_difference.shape[0], epinet_output_difference.shape[1], -1, self.history_epinet_dim)
++                )
++                epinet_term_all = (epinet_output_difference * epinet_samples_repeat.unsqueeze(dim=-2)).sum(dim=-1)
++
++            latent_all = latent + self.history_epinet_coef_active * epinet_term_all
++            latent_mean = latent_all.mean(dim=0)
++
++            if self.history_epinet_apply_bias and self.group_uncertainty:
++                alpha_env, alpha_act = self._group_alphas(latent_all)
++                base = latent_mean if self.history_epinet_output_type == "mean" else latent
++                h = base.shape[-1] // 2
++                latent = torch.cat([alpha_env.unsqueeze(-1) * base[..., :h], alpha_act.unsqueeze(-1) * base[..., h:]], dim=-1)
++
++            elif self.history_epinet_apply_bias:
++                latent_std_l2 = latent_all.var(dim=0).sum(dim=-1)
++                uncertainty = (latent_std_l2 - self.history_epinet_shift_param).clamp(min=0)
++                alpha = torch.exp(self.history_epinet_scale_param * uncertainty * -1)
++
++                if self.history_epinet_output_type == "mean":
++                    latent = alpha.unsqueeze(dim=-1) * latent_mean
++                else:
++                    latent = alpha.unsqueeze(dim=-1) * latent
++
++            else:
++                if self.history_epinet_output_type == "mean":
++                    latent = latent_mean
++
++        return latent
++
++    def encode_history_epinet(self, observations_history):
++        latent = self.history_encoder(observations_history)
++        if self.history_epinet:
++            if self.history_epinet_input_type == "full":
++                encoder_feature = self.input_flattener(observations_history).detach()
++            elif self.history_epinet_input_type == "concat":
++                full_feature = self.input_flattener(observations_history).detach()
++                encoder_feature = self.history_encoder[:-1](observations_history).detach()
++                encoder_feature = torch.cat([full_feature, encoder_feature], dim=-1)
++            else:
++                encoder_feature = self.history_encoder[:-1](observations_history).detach()
++
++            encoder_feature_repeat = encoder_feature.unsqueeze(dim=0).repeat((self.history_epinet_num_samples, 1, 1))
++
++            epinet_samples = torch.randn(
++                (self.history_epinet_num_samples, self.history_epinet_dim), device=encoder_feature.device
++            )
++            epinet_samples_repeat = epinet_samples.unsqueeze(dim=1).repeat((1, encoder_feature.shape[0], 1))
++
++            # shape: (epinet_samples, batch_size, total_epinet_input_size)  # noqa: E800
++            epinet_input = torch.cat([encoder_feature_repeat, epinet_samples_repeat], dim=-1)
++
++            # shape: (epinet_samples, batch_size, total_epinet_output_size)  # noqa: E800
++            epinet_output_trainable = self.history_epinet_trainable(epinet_input)
++            epinet_output_prior = self.history_epinet_prior(epinet_input)
++            epinet_output_difference = epinet_output_trainable - epinet_output_prior
++
++            # shape: (epinet_samples, batch_size, latent_size)  # noqa: E800
++            if self.history_epinet_type == "mlp":
++                epinet_term_all = epinet_output_difference
++            elif self.history_epinet_type == "mlp_dot":
++                epinet_output_difference = epinet_output_difference.reshape(
++                    (epinet_output_difference.shape[0], epinet_output_difference.shape[1], -1, self.history_epinet_dim)
++                )
++                epinet_term_all = (epinet_output_difference * epinet_samples_repeat.unsqueeze(dim=-2)).sum(dim=-1)
++
++            latent_all = latent + self.history_epinet_coef_active * epinet_term_all
++        else:
++            latent_all = latent
++
++        return latent_all, latent, epinet_term_all
++
++    def enforce_minimum_std(self):
++        if self.use_log_std:
++            self.log_std.data.clamp_(min=math.log(1e-2), max=math.log(10.0))
++            if not self.robust_as_zeros:
++                self.robust_log_std.data.clamp_(min=math.log(1e-2), max=math.log(10.0))
++        else:
++            self.std.data.clamp_(min=1e-2, max=10.0)
++            if not self.robust_as_zeros:
++                self.robust_std.data.clamp_(min=1e-2, max=10.0)
++
++    def calculate_uncertainty_metric(self, obs_history):
++        if self.history_epinet:
++            latent_all, _, _ = self.encode_history_epinet(obs_history)
++            metric = latent_all.var(dim=0).sum(dim=-1)
++
++        else:
++            metric = torch.zeros((obs_history.shape[0]), dtype=torch.float32, device=obs_history.device)
++
++        return metric
++
++    def _group_vars(self, latent_all):
++        var = latent_all.var(dim=0)
++        h = var.shape[-1] // 2
++        return var[..., :h].sum(dim=-1), var[..., h:].sum(dim=-1)
++
++    def _group_alphas(self, latent_all):
++        var_env, var_act = self._group_vars(latent_all)
++        a_env = torch.exp(-self.group_scale_env * (var_env - self.group_shift_env).clamp(min=0))
++        a_act = torch.exp(-self.group_scale_act * (var_act - self.group_shift_act).clamp(min=0))
++        return a_env, a_act
++
++    def calculate_group_uncertainty_metric(self, obs_history):
++        latent_all, _, _ = self.encode_history_epinet(obs_history)
++        var_env, var_act = self._group_vars(latent_all)
++        return torch.stack([var_env, var_act], dim=-1)
++
++    def calculate_group_alphas(self, obs_history):
++        latent_all, _, _ = self.encode_history_epinet(obs_history)
++        return self._group_alphas(latent_all)
++
++    def store_group_validation(self, q_env, q_act):
++        self.validation_quantiles_value_env.data = q_env
++        self.validation_quantiles_value_act.data = q_act
++        self.validation_group_saved.data = torch.tensor(True, device=self.validation_group_saved.device)
++        self.set_uncertainty_params()
++
++    def calculate_epinet_metrics(self, obs_history):
++        if self.history_epinet:
++            latent_all, latent_base, _ = self.encode_history_epinet(obs_history)
++            latent_mean = latent_all.mean(dim=0)
++
++            latent_base_l2 = latent_base.pow(2).sum(dim=-1)
++            latent_mean_l2 = latent_mean.pow(2).sum(dim=-1)
++            latent_std_l2 = latent_all.var(dim=0).sum(dim=-1)
++
++            latent_std_l2 = latent_all.var(dim=0).sum(dim=-1)
++            uncertainty = (latent_std_l2 - self.history_epinet_shift_param).clamp(min=0)
++            alpha = torch.exp(self.history_epinet_scale_param * uncertainty * -1)
++
++        else:
++            raise ValueError("can only be called when using history epinet")
++
++        return latent_base_l2, latent_mean_l2, latent_std_l2, alpha
++
++    def store_validation(self, validation_quantiles_value):
++        self.validation_quantiles_value.data = validation_quantiles_value
++        self.validation_quantiles_saved.data = torch.tensor(True, device=self.validation_quantiles_saved.device)
++
++    def set_uncertainty_params(self):
++        # shift / scale parameters for GRAM alpha calculation
++        if self.history_epinet_finetune_shift and self.validation_quantiles_saved:
++            self.history_epinet_shift_param = self.validation_quantiles_value.quantile(
++                q=self.history_epinet_finetune_min_quantile
++            )
++        else:
++            self.history_epinet_shift_param = torch.tensor(0.0, device=self.validation_quantiles_value.device)
++
++        if self.history_epinet_finetune_scale and self.validation_quantiles_saved:
++            latent_std_l2_quantile = self.validation_quantiles_value.quantile(
++                q=self.history_epinet_finetune_max_quantile
++            )
++            self.history_epinet_scale_param = (
++                math.log(self.history_epinet_finetune_target)
++                * -1
++                / (latent_std_l2_quantile - self.history_epinet_shift_param)
++            )
++        else:
++            self.history_epinet_scale_param = torch.tensor(1.0, device=self.validation_quantiles_value.device)
++
++        # grouped shift / scale (gram_group)
++        if getattr(self, "group_uncertainty", False):
++            for g in ("env", "act"):
++                q = getattr(self, f"validation_quantiles_value_{g}")
++                if bool(self.validation_group_saved):
++                    lo = q.quantile(q=self.history_epinet_finetune_min_quantile)
++                    hi = q.quantile(q=self.history_epinet_finetune_max_quantile)
++                    sc = math.log(self.history_epinet_finetune_target) * -1 / (hi - lo).clamp(min=1e-8)
++                else:
++                    lo = torch.tensor(0.0, device=q.device)
++                    sc = torch.tensor(1.0, device=q.device)
++                setattr(self, f"group_shift_{g}", lo)
++                setattr(self, f"group_scale_{g}", sc)
++
++        # Threshold for GRAM modular ablation
++        self.uncertainty_max_threshold = self.validation_quantiles_value.quantile(
++            q=self.history_epinet_finetune_max_quantile
++        )
++
++    def get_uncertainty_params(self):
++        return self.history_epinet_shift_param, self.history_epinet_scale_param, self.uncertainty_max_threshold
++
++    def calculate_uncertainty_mask(self, uncertainty_metric):
++        uncertainty_mask_bool = uncertainty_metric > self.uncertainty_max_threshold
++        uncertainty_mask_bool[torch.isnan(uncertainty_metric)] = False
++
++        uncertainty_mask = uncertainty_mask_bool.to(dtype=torch.float32).unsqueeze(dim=-1)
++
++        return uncertainty_mask
++
++
++class GroupContextEncoder(nn.Module):
++    """[gram_group] Two context encoders: env (mass, friction = dims 0-1) and actuator (joint bias + motor = dims 2-25)."""
++
++    def __init__(self, hidden_dims, out_dim, activation):
++        super().__init__()
++
++        def mlp(inp):
++            layers = [nn.Linear(inp, hidden_dims[0]), activation]
++            for i in range(len(hidden_dims) - 1):
++                layers += [nn.Linear(hidden_dims[i], hidden_dims[i + 1]), activation]
++            layers.append(nn.Linear(hidden_dims[-1], out_dim))
++            return nn.Sequential(*layers)
++
++        self.env = mlp(2)
++        self.act = mlp(24)
++
++    def forward(self, context):
++        return torch.cat([self.env(context[..., 0:2]), self.act(context[..., 2:26])], dim=-1)
+diff --git a/source/algs/gram/gram_on_policy_runner.py b/source/algs/gram/gram_on_policy_runner.py
+index 4e5de55..8feb5ee 100644
+--- a/source/algs/gram/gram_on_policy_runner.py
++++ b/source/algs/gram/gram_on_policy_runner.py
+@@ -1,776 +1,825 @@
+-# Copyright (C) 2024-2025 Mitsubishi Electric Research Laboratories (MERL)
+-# Copyright (C) 2021 ETH Zurich, NVIDIA CORPORATION
+-#
+-# SPDX-License-Identifier: BSD-3-Clause
+-
+-"""GRAM on-policy runner."""
+-
+-
+-from __future__ import annotations
+-
+-import copy
+-import os
+-import statistics
+-import time
+-from collections import deque
+-
+-import torch
+-from rsl_rl.env import VecEnv
+-from rsl_rl.modules import EmpiricalNormalization
+-from rsl_rl.runners import OnPolicyRunner
+-from rsl_rl.utils import store_code_state
+-from torch.utils.tensorboard import SummaryWriter as TensorboardSummaryWriter
+-
+-from source.algs.gram.gram_actor_critic import GRAMActorCritic
+-from source.algs.gram.gram_adversary import GRAMAdversary
+-from source.algs.gram.gram_ppo import GRAMPPO
+-
+-
+-class GRAMOnPolicyRunner(OnPolicyRunner):
+-    """GRAM on-policy runner for training and evaluation."""
+-
+-    def __init__(self, env: VecEnv, train_cfg, log_dir=None, device="cpu"):
+-        self.cfg = train_cfg
+-        self.alg_cfg = train_cfg["algorithm"]
+-        self.policy_cfg = train_cfg["policy"]
+-        self.device = device
+-        self.env = env
+-
+-        # context
+-        context = self.env.get_context()
+-        num_context = context.shape[1]
+-
+-        obs, extras = self.env.get_observations()
+-        num_obs = obs.shape[1]
+-        if "critic" in extras["observations"]:
+-            num_critic_obs = extras["observations"]["critic"].shape[1]
+-        else:
+-            num_critic_obs = num_obs
+-        num_adversary_actions = 1
+-        self.obs_history_length = self.policy_cfg["obs_history_length"]
+-        actor_critic_class = eval(self.policy_cfg.pop("class_name"))  # GRAMActorCritic
+-        actor_critic: GRAMActorCritic = actor_critic_class(
+-            num_obs, num_critic_obs, self.env.num_actions, num_context, **self.policy_cfg
+-        ).to(self.device)
+-        alg_class = eval(self.alg_cfg.pop("class_name"))  # GRAMPPO
+-        self.alg: GRAMPPO = alg_class(actor_critic, device=self.device, **self.alg_cfg)
+-        self.num_steps_per_env = self.cfg["num_steps_per_env"]
+-        self.save_interval = self.cfg["save_interval"]
+-        self.empirical_normalization = self.cfg["empirical_normalization"]
+-        if self.empirical_normalization:
+-            self.obs_normalizer = EmpiricalNormalization(shape=[num_obs], until=None).to(self.device)
+-            self.critic_obs_normalizer = EmpiricalNormalization(shape=[num_critic_obs], until=None).to(self.device)
+-        else:
+-            self.obs_normalizer = torch.nn.Identity()  # no normalization
+-            self.critic_obs_normalizer = torch.nn.Identity()  # no normalization
+-
+-        # settings
+-        self.robust_mask_update_every = self.cfg["robust_mask_update_every"]
+-        self.robust_mask_reset_update = self.cfg["robust_mask_reset_update"]
+-
+-        self.collect_data_from_context = self.cfg["collect_data_from_context"]
+-        self.collect_data_deterministic = self.cfg["collect_data_deterministic"]
+-        self.collect_data_mix = self.cfg["collect_data_mix"]
+-        self.uncertainty_metric_full_only = self.cfg["uncertainty_metric_full_only"]
+-        self.uncertainty_metric_adapt_only = self.cfg["uncertainty_metric_adapt_only"]
+-
+-        self.robust_train_only = self.cfg["robust_train_only"]
+-        self.adapt_train_only = self.cfg["adapt_train_only"]
+-
+-        self.finetune_iterations = self.cfg["finetune_iterations"]
+-        self.finetune_fresh_start = self.cfg["finetune_fresh_start"]
+-        self.finetune_w_adversary = self.cfg["finetune_w_adversary"]
+-
+-        self.print_stats = self.cfg["print_stats"]
+-        self.save_eval_detailed = self.cfg["save_eval_detailed"]
+-
+-        # init storage and model
+-        self.alg.init_storage(
+-            self.env.num_envs,
+-            self.num_steps_per_env,
+-            self.obs_history_length,
+-            [num_obs],
+-            [num_critic_obs],
+-            [self.env.num_actions],
+-            [num_adversary_actions],
+-        )
+-
+-        # load extras into alg
+-        adversary_policy = GRAMAdversary(num_obs, num_adversary_actions, **self.policy_cfg).to(self.device)
+-        self.alg.init_extras(
+-            context,
+-            adversary_policy,
+-            env,
+-            self.cfg["train_and_finetune"],
+-            self.cfg["num_learning_epochs_finetune"],
+-            self.cfg["history_loss_actions"],
+-            self.cfg["history_loss_robust_as_zeros"],
+-            self.cfg["history_loss_adapt_only"],
+-            self.cfg["history_loss_epinet_separate"],
+-            self.cfg["history_lr"],
+-            self.cfg["adversary_update_every"],
+-        )
+-
+-        # Log
+-        self.log_dir = log_dir
+-        self.writer = None
+-        self.tot_timesteps = 0
+-        self.tot_time = 0
+-        self.current_learning_iteration = 0
+-        self.git_status_repos = list()
+-
+-        # Actor critic config for saving
+-        self.actor_critic_cfg = copy.deepcopy(self.policy_cfg)
+-        self.actor_critic_cfg["num_actor_obs"] = num_obs
+-        self.actor_critic_cfg["num_critic_obs"] = num_critic_obs
+-        self.actor_critic_cfg["num_actions"] = self.env.num_actions
+-        self.actor_critic_cfg["num_context"] = num_context
+-
+-        # Hardware config for saving
+-        self.hardware_cfg = dict()
+-        self.hardware_cfg["joint_pos_clamp"] = self.cfg["joint_pos_clamp"]
+-        self.hardware_cfg["hip_scale_mult"] = self.cfg["hip_scale_mult"]
+-
+-    def load(self, path, load_optimizer=True):
+-        loaded_dict = torch.load(path)
+-
+-        if self.finetune_fresh_start:
+-            pop_keys = []
+-            for key in loaded_dict["model_state_dict"].keys():
+-                if key.startswith("history_encoder") or key.startswith("history_epinet"):
+-                    pop_keys.append(key)
+-
+-            for key in pop_keys:
+-                loaded_dict["model_state_dict"].pop(key)
+-
+-        self.alg.actor_critic.load_state_dict(loaded_dict["model_state_dict"], strict=False)
+-        self.alg.actor_critic.set_uncertainty_params()
+-
+-        if self.empirical_normalization:
+-            self.obs_normalizer.load_state_dict(loaded_dict["obs_norm_state_dict"])
+-            self.critic_obs_normalizer.load_state_dict(loaded_dict["critic_obs_norm_state_dict"])
+-            self.obs_normalizer.eval()
+-            self.critic_obs_normalizer.eval()
+-        if load_optimizer:
+-            self.alg.optimizer.load_state_dict(loaded_dict["optimizer_state_dict"])
+-        self.current_learning_iteration = loaded_dict["iter"]
+-        return loaded_dict["infos"]
+-
+-    def save(self, path, infos=None):
+-        saved_dict = {
+-            "model_state_dict": self.alg.actor_critic.state_dict(),
+-            "optimizer_state_dict": self.alg.optimizer.state_dict(),
+-            "iter": self.current_learning_iteration,
+-            "infos": infos,
+-            "alg_name": self.cfg["alg_name"],
+-            "hardware_cfg": self.hardware_cfg,
+-            "actor_critic_cfg": self.actor_critic_cfg,
+-            "empirical_normalization": self.empirical_normalization,
+-        }
+-        if self.empirical_normalization:
+-            saved_dict["obs_norm_state_dict"] = self.obs_normalizer.state_dict()
+-            saved_dict["critic_obs_norm_state_dict"] = self.critic_obs_normalizer.state_dict()
+-
+-        torch.save(saved_dict, path)
+-
+-        # Upload model to external logging service
+-        if self.logger_type in ["neptune", "wandb"]:
+-            self.writer.save_model(path, self.current_learning_iteration)
+-
+-    def train_mode(self):
+-        self.alg.actor_critic.train()
+-        if self.empirical_normalization:
+-            self.obs_normalizer.train()
+-            self.critic_obs_normalizer.train()
+-
+-    def eval_mode(self):
+-        self.alg.actor_critic.eval()
+-        if self.empirical_normalization:
+-            self.obs_normalizer.eval()
+-            self.critic_obs_normalizer.eval()
+-
+-    def _update_observation_history(self, obs_history, obs, reset_env_ids):
+-        if len(reset_env_ids) > 0:
+-            obs_history[reset_env_ids] = 0.0
+-
+-        return torch.cat((obs_history[:, 1:], obs.unsqueeze(dim=1)), dim=1)
+-
+-    def _update_robust_masks(self, robust_masks):
+-        robust_masks += 1.0
+-        robust_masks %= 2
+-
+-        if self.robust_train_only:
+-            robust_masks[:] = 1.0
+-        elif self.adapt_train_only:
+-            robust_masks[:] = 0.0
+-
+-        return robust_masks
+-
+-    def _update_robust_masks_on_reset(self, robust_masks, reset_env_ids):
+-        if len(reset_env_ids) > 0:
+-            robust_masks[reset_env_ids] += 1.0
+-            robust_masks %= 2
+-
+-        if self.robust_train_only:
+-            robust_masks[:] = 1.0
+-        elif self.adapt_train_only:
+-            robust_masks[:] = 0.0
+-
+-        return robust_masks
+-
+-    def learn(self, num_learning_iterations: int, init_at_random_ep_len: bool = False):
+-        # initialize writer
+-        if self.log_dir is not None and self.writer is None:
+-            # Launch either Tensorboard or Neptune & Tensorboard summary writer(s), default: Tensorboard.
+-            self.logger_type = self.cfg.get("logger", "tensorboard")
+-            self.logger_type = self.logger_type.lower()
+-
+-            if self.logger_type == "neptune":
+-                from rsl_rl.utils.neptune_utils import NeptuneSummaryWriter
+-
+-                self.writer = NeptuneSummaryWriter(log_dir=self.log_dir, flush_secs=10, cfg=self.cfg)
+-                self.writer.log_config(self.env.cfg, self.cfg, self.alg_cfg, self.policy_cfg)
+-            elif self.logger_type == "wandb":
+-                from rsl_rl.utils.wandb_utils import WandbSummaryWriter
+-
+-                self.writer = WandbSummaryWriter(log_dir=self.log_dir, flush_secs=10, cfg=self.cfg)
+-                self.writer.log_config(self.env.cfg, self.cfg, self.alg_cfg, self.policy_cfg)
+-            elif self.logger_type == "tensorboard":
+-                self.writer = TensorboardSummaryWriter(log_dir=self.log_dir, flush_secs=10)
+-            else:
+-                raise AssertionError("logger type not found")
+-
+-        if init_at_random_ep_len:
+-            self.env.episode_length_buf = torch.randint_like(
+-                self.env.episode_length_buf, high=int(self.env.max_episode_length)
+-            )
+-        obs, extras = self.env.get_observations()
+-        obs = self.obs_normalizer(obs)
+-        if "critic" in extras["observations"]:
+-            critic_obs = self.critic_obs_normalizer(extras["observations"]["critic"])
+-        else:
+-            critic_obs = obs
+-        obs, critic_obs = obs.to(self.device), critic_obs.to(self.device)
+-
+-        obs_history = torch.zeros(
+-            (self.env.num_envs, self.obs_history_length, obs.shape[1]), dtype=torch.float32, device=self.device
+-        )
+-        reset_env_ids = torch.arange(self.env.num_envs, dtype=torch.int64, device=self.device)
+-        obs_history = self._update_observation_history(obs_history, obs, reset_env_ids)
+-        obs_history = obs_history.to(self.device)
+-
+-        robust_mask_update_counter = 0
+-        robust_masks = torch.zeros((self.env.num_envs, 1), dtype=torch.float32, device=self.device)
+-        robust_masks[int(self.env.num_envs / 2) :] = 1
+-
+-        # ----------------------------------------------------------------------
+-        self.train_mode()  # switch to train mode (for dropout for example)
+-
+-        ep_infos = []
+-        rewbuffer = deque(maxlen=100)
+-        lenbuffer = deque(maxlen=100)
+-        cur_reward_sum = torch.zeros(self.env.num_envs, dtype=torch.float, device=self.device)
+-        cur_episode_length = torch.zeros(self.env.num_envs, dtype=torch.float, device=self.device)
+-
+-        start_iter = self.current_learning_iteration
+-        tot_iter = start_iter + num_learning_iterations + self.finetune_iterations
+-        finetune_start_iter = tot_iter - self.finetune_iterations
+-        for it in range(start_iter, tot_iter):
+-            start = time.time()
+-            # Rollout
+-            with torch.inference_mode():
+-                if it == finetune_start_iter:
+-                    title_string = "BEGIN FINETUNE PHASE"
+-                    log_string = f"""{'#' * 80}\n""" f"""{title_string.center(80, ' ')}\n\n""" f"""{'#' * 80}\n"""
+-                    print(log_string)
+-
+-                    self.alg.actor_critic.act_from_context = False
+-
+-                    # turn off adversary
+-                    if not self.finetune_w_adversary:
+-                        self.alg.adversary_policy.adversary_prob = 0.0
+-                        adversary_actions = self.alg.adversary_policy.act(obs).detach()
+-                        adversary_masks = self.alg.adversary_policy.generate_adversary_masks(obs).detach()
+-                        self.alg.adversary_update_sim(adversary_actions, torch.zeros_like(adversary_masks))
+-
+-                    # switch normalizers to eval mode
+-                    if self.empirical_normalization:
+-                        self.obs_normalizer.eval()
+-                        self.critic_obs_normalizer.eval()
+-
+-                    # save pre-finetune checkpoint
+-                    self.save(os.path.join(self.log_dir, f"model_{it}.pt"))
+-
+-                if (robust_mask_update_counter % self.robust_mask_update_every == 0) and (
+-                    not self.robust_mask_reset_update
+-                ):
+-                    robust_masks = self._update_robust_masks(robust_masks)
+-                    robust_masks = robust_masks.to(self.device)
+-                robust_mask_update_counter += 1
+-
+-                for i in range(self.num_steps_per_env):
+-                    if self.robust_mask_reset_update:
+-                        robust_masks = self._update_robust_masks_on_reset(robust_masks, reset_env_ids)
+-                        robust_masks = robust_masks.to(self.device)
+-
+-                    actions = self.alg.act(obs, critic_obs, obs_history, robust_masks)
+-                    obs, rewards, dones, infos = self.env.step(actions)
+-                    obs = self.obs_normalizer(obs)
+-                    if "critic" in infos["observations"]:
+-                        critic_obs = self.critic_obs_normalizer(infos["observations"]["critic"])
+-                    else:
+-                        critic_obs = obs
+-
+-                    reset_env_ids = self.env.unwrapped.reset_buf.nonzero(as_tuple=False).squeeze(-1)
+-                    obs_history = self._update_observation_history(obs_history, obs, reset_env_ids)
+-                    obs_history = obs_history.to(self.device)
+-
+-                    obs, critic_obs, rewards, dones = (
+-                        obs.to(self.device),
+-                        critic_obs.to(self.device),
+-                        rewards.to(self.device),
+-                        dones.to(self.device),
+-                    )
+-                    self.alg.process_env_step(rewards, dones, infos)
+-
+-                    if self.log_dir is not None:
+-                        if "episode" in infos:
+-                            ep_infos.append(infos["episode"])
+-                        elif "log" in infos:
+-                            ep_infos.append(infos["log"])
+-                        cur_reward_sum += rewards
+-                        cur_episode_length += 1
+-                        new_ids = (dones > 0).nonzero(as_tuple=False)
+-                        rewbuffer.extend(cur_reward_sum[new_ids][:, 0].cpu().numpy().tolist())
+-                        lenbuffer.extend(cur_episode_length[new_ids][:, 0].cpu().numpy().tolist())
+-                        cur_reward_sum[new_ids] = 0
+-                        cur_episode_length[new_ids] = 0
+-
+-                stop = time.time()
+-                collection_time = stop - start
+-
+-                # Learning step
+-                start = stop
+-                self.alg.compute_returns(critic_obs, obs_history, robust_masks)
+-
+-            if it >= finetune_start_iter:
+-                loss_stats, update_stats = self.alg.finetune()
+-            else:
+-                loss_stats, update_stats = self.alg.update()
+-                self.alg.adversary_policy.update_magnitude((it - start_iter + 1) / (finetune_start_iter - start_iter))
+-            stop = time.time()
+-            learn_time = stop - start
+-            self.current_learning_iteration = it
+-            if self.log_dir is not None:
+-                self.log(locals())
+-            if it % self.save_interval == 0:
+-                self.save(os.path.join(self.log_dir, f"model_{it}.pt"))
+-            ep_infos.clear()
+-            if it == start_iter:
+-                # obtain all the diff files
+-                git_file_paths = store_code_state(self.log_dir, self.git_status_repos)
+-                # if possible store them to wandb
+-                if self.logger_type in ["wandb", "neptune"] and git_file_paths:
+-                    for path in git_file_paths:
+-                        self.writer.save_file(path)
+-
+-        # Calculate and save validation metrics
+-        self.collect_validation_data()
+-
+-        self.save(os.path.join(self.log_dir, f"model_{self.current_learning_iteration}.pt"))
+-
+-    def log(self, locs: dict, width: int = 80, pad: int = 35):
+-        self.tot_timesteps += self.num_steps_per_env * self.env.num_envs
+-        self.tot_time += locs["collection_time"] + locs["learn_time"]
+-        iteration_time = locs["collection_time"] + locs["learn_time"]
+-
+-        ep_string = ""
+-        if locs["ep_infos"]:
+-            for key in locs["ep_infos"][0]:
+-                infotensor = torch.tensor([], device=self.device)
+-                for ep_info in locs["ep_infos"]:
+-                    # handle scalar and zero dimensional tensor infos
+-                    if key not in ep_info:
+-                        continue
+-                    if not isinstance(ep_info[key], torch.Tensor):
+-                        ep_info[key] = torch.Tensor([ep_info[key]])
+-                    if len(ep_info[key].shape) == 0:
+-                        ep_info[key] = ep_info[key].unsqueeze(0)
+-                    infotensor = torch.cat((infotensor, ep_info[key].to(self.device)))
+-                value = torch.mean(infotensor)
+-                # log to logger and terminal
+-                if "/" in key:
+-                    self.writer.add_scalar(key, value, locs["it"])
+-                    ep_string += f"""{f'{key}:':>{pad}} {value:.4f}\n"""
+-                else:
+-                    self.writer.add_scalar("Episode/" + key, value, locs["it"])
+-                    ep_string += f"""{f'Mean episode {key}:':>{pad}} {value:.4f}\n"""
+-        mean_std = self.alg.actor_critic.get_std().mean()
+-        fps = int(self.num_steps_per_env * self.env.num_envs / (locs["collection_time"] + locs["learn_time"]))
+-
+-        self.writer.add_scalar("Loss/value_function", locs["loss_stats"]["mean_value_loss"], locs["it"])
+-        self.writer.add_scalar("Loss/surrogate", locs["loss_stats"]["mean_surrogate_loss"], locs["it"])
+-        if "mean_history_loss" in locs["loss_stats"]:
+-            self.writer.add_scalar("Loss/history", locs["loss_stats"]["mean_history_loss"], locs["it"])
+-        self.writer.add_scalar("Loss/learning_rate", self.alg.learning_rate, locs["it"])
+-
+-        for key, value in locs["update_stats"].items():
+-            self.writer.add_scalar("Update/%s" % key, value, locs["it"])
+-
+-        self.writer.add_scalar("Policy/mean_noise_std", mean_std.item(), locs["it"])
+-        self.writer.add_scalar("Perf/total_fps", fps, locs["it"])
+-        self.writer.add_scalar("Perf/collection time", locs["collection_time"], locs["it"])
+-        self.writer.add_scalar("Perf/learning_time", locs["learn_time"], locs["it"])
+-        if len(locs["rewbuffer"]) > 0:
+-            self.writer.add_scalar("Train/mean_reward", statistics.mean(locs["rewbuffer"]), locs["it"])
+-            self.writer.add_scalar("Train/mean_episode_length", statistics.mean(locs["lenbuffer"]), locs["it"])
+-            if self.logger_type != "wandb":  # wandb does not support non-integer x-axis logging
+-                self.writer.add_scalar("Train/mean_reward/time", statistics.mean(locs["rewbuffer"]), self.tot_time)
+-                self.writer.add_scalar(
+-                    "Train/mean_episode_length/time", statistics.mean(locs["lenbuffer"]), self.tot_time
+-                )
+-
+-        str = f" \033[1m Learning iteration {locs['it']}/{locs['tot_iter']} \033[0m "
+-
+-        if len(locs["rewbuffer"]) > 0:
+-            log_string = (
+-                f"""{'#' * width}\n"""
+-                f"""{str.center(width, ' ')}\n\n"""
+-                f"""{'Computation:':>{pad}} {fps:.0f} steps/s (collection: {locs[
+-                            'collection_time']:.3f}s, learning {locs['learn_time']:.3f}s)\n"""
+-                f"""{'Value function loss:':>{pad}} {locs["loss_stats"]['mean_value_loss']:.4f}\n"""
+-                f"""{'Surrogate loss:':>{pad}} {locs["loss_stats"]['mean_surrogate_loss']:.4f}\n"""
+-                f"""{'History loss:':>{pad}} {locs["loss_stats"].get('mean_history_loss', 0.0):.4f}\n"""
+-                f"""{'Mean action noise std:':>{pad}} {mean_std.item():.2f}\n"""
+-                f"""{'Mean reward:':>{pad}} {statistics.mean(locs['rewbuffer']):.2f}\n"""
+-                f"""{'Mean episode length:':>{pad}} {statistics.mean(locs['lenbuffer']):.2f}\n"""
+-            )
+-        else:
+-            log_string = (
+-                f"""{'#' * width}\n"""
+-                f"""{str.center(width, ' ')}\n\n"""
+-                f"""{'Computation:':>{pad}} {fps:.0f} steps/s (collection: {locs[
+-                            'collection_time']:.3f}s, learning {locs['learn_time']:.3f}s)\n"""
+-                f"""{'Value function loss:':>{pad}} {locs["loss_stats"]['mean_value_loss']:.4f}\n"""
+-                f"""{'Surrogate loss:':>{pad}} {locs["loss_stats"]['mean_surrogate_loss']:.4f}\n"""
+-                f"""{'History loss:':>{pad}} {locs["loss_stats"].get('mean_history_loss', 0.0):.4f}\n"""
+-                f"""{'Mean action noise std:':>{pad}} {mean_std.item():.2f}\n"""
+-            )
+-
+-        log_string += ep_string
+-        log_string += (
+-            f"""{'-' * width}\n"""
+-            f"""{'Total timesteps:':>{pad}} {self.tot_timesteps}\n"""
+-            f"""{'Iteration time:':>{pad}} {iteration_time:.2f}s\n"""
+-            f"""{'Total time:':>{pad}} {self.tot_time:.2f}s\n"""
+-            f"""{'ETA:':>{pad}} {self.tot_time / (locs['it'] + 1) * (
+-                               locs['num_learning_iterations'] - locs['it']):.1f}s\n"""
+-        )
+-        print(log_string)
+-
+-    def calculate_and_save_validation_metrics(self):
+-        # initialize writer
+-        if self.log_dir is not None and self.writer is None:
+-            # Launch either Tensorboard or Neptune & Tensorboard summary writer(s), default: Tensorboard.
+-            self.logger_type = self.cfg.get("logger", "tensorboard")
+-            self.logger_type = self.logger_type.lower()
+-
+-            if self.logger_type == "neptune":
+-                from rsl_rl.utils.neptune_utils import NeptuneSummaryWriter
+-
+-                self.writer = NeptuneSummaryWriter(log_dir=self.log_dir, flush_secs=10, cfg=self.cfg)
+-                self.writer.log_config(self.env.cfg, self.cfg, self.alg_cfg, self.policy_cfg)
+-            elif self.logger_type == "wandb":
+-                from rsl_rl.utils.wandb_utils import WandbSummaryWriter
+-
+-                self.writer = WandbSummaryWriter(log_dir=self.log_dir, flush_secs=10, cfg=self.cfg)
+-                self.writer.log_config(self.env.cfg, self.cfg, self.alg_cfg, self.policy_cfg)
+-            elif self.logger_type == "tensorboard":
+-                self.writer = TensorboardSummaryWriter(log_dir=self.log_dir, flush_secs=10)
+-            else:
+-                raise AssertionError("logger type not found")
+-
+-        # Calculate and save validation metrics
+-        self.collect_validation_data()
+-        self.save(os.path.join(self.log_dir, f"model_{self.current_learning_iteration}.pt"))
+-
+-    def collect_validation_data(self):
+-        title_string = "Collecting validation data"
+-        log_string = f"""{'#' * 80}\n""" f"""{title_string.center(80, ' ')}\n\n"""
+-        print(log_string)
+-
+-        self.eval_mode()
+-
+-        # turn off adversary
+-        obs, _ = self.env.get_observations()
+-        obs = self.obs_normalizer(obs)
+-        self.alg.adversary_policy.adversary_prob = 0.0
+-        adversary_actions = self.alg.adversary_policy.act(obs).detach()
+-        adversary_masks = self.alg.adversary_policy.generate_adversary_masks(obs).detach()
+-        self.alg.adversary_update_sim(adversary_actions, torch.zeros_like(adversary_masks))
+-
+-        if self.collect_data_from_context:
+-            self.alg.actor_critic.act_from_context = True
+-        else:
+-            self.alg.actor_critic.act_from_context = False
+-
+-        with torch.inference_mode():
+-
+-            uncertainty_metrics = torch.zeros(
+-                (2, self.env.num_envs, self.env.unwrapped.max_episode_length), device=self.device
+-            )
+-            alive_mask = torch.zeros((2, self.env.num_envs, self.env.unwrapped.max_episode_length), device=self.device)
+-
+-            for robust_mask_value in [0, 1]:
+-
+-                alive = torch.ones(self.env.num_envs, device=self.device)
+-
+-                obs, extras = self.env.reset()
+-                obs = self.obs_normalizer(obs)
+-                if "critic" in extras["observations"]:
+-                    critic_obs = self.critic_obs_normalizer(extras["observations"]["critic"])
+-                else:
+-                    critic_obs = obs
+-                obs, critic_obs = obs.to(self.device), critic_obs.to(self.device)
+-
+-                obs_history = torch.zeros(
+-                    (self.env.num_envs, self.obs_history_length, obs.shape[1]), dtype=torch.float32, device=self.device
+-                )
+-                reset_env_ids = torch.arange(self.env.num_envs, dtype=torch.int64, device=self.device)
+-                obs_history = self._update_observation_history(obs_history, obs, reset_env_ids)
+-                obs_history = obs_history.to(self.device)
+-
+-                if self.collect_data_mix:
+-                    robust_masks = torch.zeros((self.env.num_envs, 1), dtype=torch.float32, device=self.device)
+-                    robust_masks[int(self.env.num_envs / 2) :] = 1
+-                else:
+-                    robust_masks = (
+-                        torch.ones((self.env.num_envs, 1), dtype=torch.float32, device=self.device) * robust_mask_value
+-                    )
+-                robust_masks = robust_masks.to(self.device)
+-
+-                # ---------------------------------------------------------------- #
+-                for t in range(self.env.unwrapped.max_episode_length):
+-                    if self.collect_data_mix and (t % self.num_steps_per_env == 0):
+-                        robust_masks = self._update_robust_masks(robust_masks)
+-                        robust_masks = robust_masks.to(self.device)
+-
+-                    actions = self.alg.actor_critic.act_inference_from_mask(
+-                        obs, self.alg.context, obs_history, robust_masks, deterministic=self.collect_data_deterministic
+-                    )
+-                    obs, rewards, dones, infos = self.env.step(actions)
+-                    obs = self.obs_normalizer(obs)
+-
+-                    if "critic" in infos["observations"]:
+-                        critic_obs = self.critic_obs_normalizer(infos["observations"]["critic"])
+-                    else:
+-                        critic_obs = obs
+-
+-                    reset_env_ids = self.env.unwrapped.reset_buf.nonzero(as_tuple=False).squeeze(-1)
+-                    obs_history = self._update_observation_history(obs_history, obs, reset_env_ids)
+-                    obs_history = obs_history.to(self.device)
+-                    # ----------------------------------------------------------
+-                    obs, critic_obs, rewards, dones = (
+-                        obs.to(self.device),
+-                        critic_obs.to(self.device),
+-                        rewards.to(self.device),
+-                        dones.to(self.device),
+-                    )
+-
+-                    uncertainty_metric_step = self.alg.actor_critic.calculate_uncertainty_metric(obs_history)
+-                    uncertainty_metrics[robust_mask_value, :, t] = uncertainty_metric_step
+-
+-                    alive *= 1 - dones
+-                    alive_mask[robust_mask_value, :, t] = alive
+-
+-            alive_traj_mask = alive_mask.sum(dim=-1) == (self.env.unwrapped.max_episode_length - 1)
+-
+-        # Calculate quantile values
+-        if self.uncertainty_metric_adapt_only:
+-            alive_mask = alive_mask[0]
+-            alive_mask_traj = alive_traj_mask[0]
+-            uncertainty_metrics = uncertainty_metrics[0]
+-        else:
+-            alive_mask = alive_mask.flatten(start_dim=0, end_dim=1)
+-            alive_mask_traj = alive_traj_mask.flatten(start_dim=0, end_dim=1)
+-            uncertainty_metrics = uncertainty_metrics.flatten(start_dim=0, end_dim=1)
+-
+-        if self.uncertainty_metric_full_only:
+-            uncertainty_metrics = uncertainty_metrics[alive_mask_traj]
+-            alive_mask = alive_mask[alive_mask_traj]
+-
+-        uncertainty_metrics = uncertainty_metrics[alive_mask == 1]
+-        validation_quantiles_value = uncertainty_metrics.quantile(q=self.alg.actor_critic.validation_quantiles_q)
+-
+-        # Save quantile values
+-        self.alg.actor_critic.store_validation(validation_quantiles_value)
+-
+-        if self.print_stats:
+-            print("# ------------------------------------------------------------- #")
+-            print("  Validation: Uncertainty Metric")
+-            print("# ------------------------------------------------------------- #")
+-            for idx in range(self.alg.actor_critic.validation_quantiles_q.shape[0]):
+-                q = self.alg.actor_critic.validation_quantiles_q[idx]
+-                v = validation_quantiles_value[idx]
+-                print("  Q %3.0f:  %8.4f" % (q * 100, v))
+-            print("# ------------------------------------------------------------- #")
+-
+-    def evaluate(self, eval_inputs_dict, deterministic=False):
+-        self.eval_mode()  # switch to evaluation mode (dropout for example)
+-
+-        # statistics
+-        alive = torch.ones(self.env.num_envs, device=self.device)
+-        total_rewards = torch.zeros(self.env.num_envs, device=self.device)
+-        total_steps = torch.zeros(self.env.num_envs, device=self.device)
+-
+-        alive_mask = torch.zeros((self.env.num_envs, self.env.unwrapped.max_episode_length), device=self.device)
+-
+-        if self.alg.actor_critic.history_epinet:
+-            epinet_base_l2 = torch.zeros((self.env.num_envs, self.env.unwrapped.max_episode_length), device=self.device)
+-            epinet_mean_l2 = torch.zeros((self.env.num_envs, self.env.unwrapped.max_episode_length), device=self.device)
+-            epinet_std_l2 = torch.zeros((self.env.num_envs, self.env.unwrapped.max_episode_length), device=self.device)
+-            alpha = torch.zeros((self.env.num_envs, self.env.unwrapped.max_episode_length), device=self.device)
+-
+-        # simulate environment
+-        obs, extras = self.env.reset()
+-        obs = self.obs_normalizer(obs)
+-        obs = obs.to(self.device)
+-
+-        obs_history = torch.zeros(
+-            (self.env.num_envs, self.obs_history_length, obs.shape[1]), dtype=torch.float32, device=self.device
+-        )
+-        reset_env_ids = torch.arange(self.env.num_envs, dtype=torch.int64, device=self.device)
+-        obs_history = self._update_observation_history(obs_history, obs, reset_env_ids)
+-
+-        uncertainty_metric_step = self.alg.actor_critic.calculate_uncertainty_metric(obs_history)
+-
+-        for t in range(self.env.unwrapped.max_episode_length):
+-            # run everything in inference mode
+-            with torch.inference_mode():
+-                alive_mask[:, t] = alive
+-                if self.alg.actor_critic.history_epinet:
+-                    epinet_base_l2_step, epinet_mean_l2_step, epinet_std_l2_step, alpha_step = (
+-                        self.alg.actor_critic.calculate_epinet_metrics(obs_history)
+-                    )
+-                    epinet_base_l2[:, t] = epinet_base_l2_step
+-                    epinet_mean_l2[:, t] = epinet_mean_l2_step
+-                    epinet_std_l2[:, t] = epinet_std_l2_step
+-                    alpha[:, t] = alpha_step
+-
+-                # agent stepping
+-                actions = self.alg.actor_critic.act_inference(
+-                    obs, self.alg.context, obs_history, uncertainty_metric_step, deterministic=deterministic
+-                )
+-                # env stepping
+-                obs, rewards, dones, infos = self.env.step(actions)
+-                obs = self.obs_normalizer(obs)
+-                obs = obs.to(self.device)
+-
+-                reset_env_ids = self.env.unwrapped.reset_buf.nonzero(as_tuple=False).squeeze(-1)
+-
+-                obs_history = self._update_observation_history(obs_history, obs, reset_env_ids)
+-
+-                uncertainty_metric_step = self.alg.actor_critic.calculate_uncertainty_metric(obs_history)
+-
+-                # accumulate statistics
+-                total_rewards += rewards * alive
+-                total_steps += alive
+-                alive *= 1 - dones
+-
+-        # organize evaluation information
+-        eval_log = {
+-            "params": eval_inputs_dict,
+-            "returns": total_rewards.numpy(force=True),
+-            "episode_length": total_steps.numpy(force=True),
+-        }
+-
+-        if self.alg.actor_critic.history_epinet:
+-            alpha_ave = torch.sum(alpha * alive_mask, dim=-1) / torch.sum(alive_mask, dim=-1)
+-            eval_log["alpha"] = alpha_ave.numpy(force=True)
+-
+-        if self.save_eval_detailed:
+-            eval_log["alive/alive_mask"] = alive_mask.numpy(force=True)
+-            if self.alg.actor_critic.history_epinet:
+-                epinet_base_l2[alive_mask == 0] = torch.nan
+-                epinet_mean_l2[alive_mask == 0] = torch.nan
+-                epinet_std_l2[alive_mask == 0] = torch.nan
+-                alpha[alive_mask == 0] = torch.nan
+-
+-                eval_log["epinet/base_l2"] = epinet_base_l2.numpy(force=True)
+-                eval_log["epinet/mean_l2"] = epinet_mean_l2.numpy(force=True)
+-                eval_log["epinet/std_l2"] = epinet_std_l2.numpy(force=True)
+-                eval_log["epinet/alpha"] = alpha.numpy(force=True)
+-
+-                alpha_shift, alpha_scale, alpha_max_threshold = self.alg.actor_critic.get_uncertainty_params()
+-                eval_log["epinet/alpha_shift"] = alpha_shift.numpy(force=True)
+-                eval_log["epinet/alpha_scale"] = alpha_scale.numpy(force=True)
+-                eval_log["epinet/alpha_max_threshold"] = alpha_max_threshold.numpy(force=True)
+-
+-        if self.print_stats:
+-            print("*****************************************")
+-            print("Parameters:")
+-            print("-----------")
+-            for key, value in eval_inputs_dict.items():
+-                print("%s:  %s" % (key, value))
+-            print("*****************************************")
+-            print("Summary:")
+-            print("--------")
+-            print(
+-                "Total rewards: %.1f (%.1f) [%.1f, %.1f]"
+-                % (
+-                    torch.mean(total_rewards),
+-                    torch.std(total_rewards),
+-                    torch.amin(total_rewards),
+-                    torch.amax(total_rewards),
+-                )
+-            )
+-            print(
+-                "Total steps:   %.0f (%.0f) [%.0f, %.0f]"
+-                % (torch.mean(total_steps), torch.std(total_steps), torch.amin(total_steps), torch.amax(total_steps))
+-            )
+-
+-            if self.alg.actor_critic.history_epinet:
+-                print("*****************************************")
+-                print("Alpha:")
+-                print("------")
+-                print("Mean: %8.4f" % alpha[alive_mask == 1].mean())
+-                print("Min:  %8.4f" % alpha[alive_mask == 1].amin())
+-                print("Q01:  %8.4f" % alpha[alive_mask == 1].quantile(q=0.01))
+-                print("Q05:  %8.4f" % alpha[alive_mask == 1].quantile(q=0.05))
+-                print("Q10:  %8.4f" % alpha[alive_mask == 1].quantile(q=0.10))
+-                print("Q20:  %8.4f" % alpha[alive_mask == 1].quantile(q=0.20))
+-                print("Q30:  %8.4f" % alpha[alive_mask == 1].quantile(q=0.30))
+-                print("Q40:  %8.4f" % alpha[alive_mask == 1].quantile(q=0.40))
+-                print("Q50:  %8.4f" % alpha[alive_mask == 1].quantile(q=0.50))
+-                print("Q60:  %8.4f" % alpha[alive_mask == 1].quantile(q=0.60))
+-                print("Q70:  %8.4f" % alpha[alive_mask == 1].quantile(q=0.70))
+-                print("Q80:  %8.4f" % alpha[alive_mask == 1].quantile(q=0.80))
+-                print("Q90:  %8.4f" % alpha[alive_mask == 1].quantile(q=0.90))
+-                print("Q95:  %8.4f" % alpha[alive_mask == 1].quantile(q=0.95))
+-                print("Q99:  %8.4f" % alpha[alive_mask == 1].quantile(q=0.99))
+-                print("Max:  %8.4f" % alpha[alive_mask == 1].amax())
+-                print("*****************************************")
+-                print("Uncertainty Metric:")
+-                print("-------------------")
+-                print("Mean: %8.4f" % epinet_std_l2[alive_mask == 1].mean())
+-                print("Min:  %8.4f" % epinet_std_l2[alive_mask == 1].amin())
+-                print("Q01:  %8.4f" % epinet_std_l2[alive_mask == 1].quantile(q=0.01))
+-                print("Q05:  %8.4f" % epinet_std_l2[alive_mask == 1].quantile(q=0.05))
+-                print("Q10:  %8.4f" % epinet_std_l2[alive_mask == 1].quantile(q=0.10))
+-                print("Q20:  %8.4f" % epinet_std_l2[alive_mask == 1].quantile(q=0.20))
+-                print("Q30:  %8.4f" % epinet_std_l2[alive_mask == 1].quantile(q=0.30))
+-                print("Q40:  %8.4f" % epinet_std_l2[alive_mask == 1].quantile(q=0.40))
+-                print("Q50:  %8.4f" % epinet_std_l2[alive_mask == 1].quantile(q=0.50))
+-                print("Q60:  %8.4f" % epinet_std_l2[alive_mask == 1].quantile(q=0.60))
+-                print("Q70:  %8.4f" % epinet_std_l2[alive_mask == 1].quantile(q=0.70))
+-                print("Q80:  %8.4f" % epinet_std_l2[alive_mask == 1].quantile(q=0.80))
+-                print("Q90:  %8.4f" % epinet_std_l2[alive_mask == 1].quantile(q=0.90))
+-                print("Q95:  %8.4f" % epinet_std_l2[alive_mask == 1].quantile(q=0.95))
+-                print("Q99:  %8.4f" % epinet_std_l2[alive_mask == 1].quantile(q=0.99))
+-                print("Max:  %8.4f" % epinet_std_l2[alive_mask == 1].amax())
+-
+-        print("*****************************************")
+-        print("Evaluation complete.")
+-        print("*****************************************")
+-
+-        return eval_log
++# Copyright (C) 2024-2025 Mitsubishi Electric Research Laboratories (MERL)
++# Copyright (C) 2021 ETH Zurich, NVIDIA CORPORATION
++#
++# SPDX-License-Identifier: BSD-3-Clause
++
++"""GRAM on-policy runner."""
++
++
++from __future__ import annotations
++
++import copy
++import os
++import statistics
++import time
++from collections import deque
++
++import torch
++from rsl_rl.env import VecEnv
++from rsl_rl.modules import EmpiricalNormalization
++from rsl_rl.runners import OnPolicyRunner
++from rsl_rl.utils import store_code_state
++from torch.utils.tensorboard import SummaryWriter as TensorboardSummaryWriter
++
++from source.algs.gram.gram_actor_critic import GRAMActorCritic
++from source.algs.gram.gram_adversary import GRAMAdversary
++from source.algs.gram.gram_ppo import GRAMPPO
++
++
++class GRAMOnPolicyRunner(OnPolicyRunner):
++    """GRAM on-policy runner for training and evaluation."""
++
++    def __init__(self, env: VecEnv, train_cfg, log_dir=None, device="cpu"):
++        self.cfg = train_cfg
++        self.alg_cfg = train_cfg["algorithm"]
++        self.policy_cfg = train_cfg["policy"]
++        self.device = device
++        self.env = env
++
++        # context
++        context = self.env.get_context()
++        # [gram_group] two extra context columns carry the per-env group masks [env_masked, act_masked]
++        self.group_mode = train_cfg.get("alg_name") == "gram_group"
++        self.policy_cfg["group_uncertainty"] = self.group_mode
++        if self.group_mode:
++            context = torch.cat([context, torch.zeros((context.shape[0], 2), device=context.device)], dim=-1)
++        num_context = context.shape[1]
++
++        obs, extras = self.env.get_observations()
++        num_obs = obs.shape[1]
++        if "critic" in extras["observations"]:
++            num_critic_obs = extras["observations"]["critic"].shape[1]
++        else:
++            num_critic_obs = num_obs
++        num_adversary_actions = 1
++        self.obs_history_length = self.policy_cfg["obs_history_length"]
++        actor_critic_class = eval(self.policy_cfg.pop("class_name"))  # GRAMActorCritic
++        actor_critic: GRAMActorCritic = actor_critic_class(
++            num_obs, num_critic_obs, self.env.num_actions, num_context, **self.policy_cfg
++        ).to(self.device)
++        alg_class = eval(self.alg_cfg.pop("class_name"))  # GRAMPPO
++        self.alg: GRAMPPO = alg_class(actor_critic, device=self.device, **self.alg_cfg)
++        self.num_steps_per_env = self.cfg["num_steps_per_env"]
++        self.save_interval = self.cfg["save_interval"]
++        self.empirical_normalization = self.cfg["empirical_normalization"]
++        if self.empirical_normalization:
++            self.obs_normalizer = EmpiricalNormalization(shape=[num_obs], until=None).to(self.device)
++            self.critic_obs_normalizer = EmpiricalNormalization(shape=[num_critic_obs], until=None).to(self.device)
++        else:
++            self.obs_normalizer = torch.nn.Identity()  # no normalization
++            self.critic_obs_normalizer = torch.nn.Identity()  # no normalization
++
++        # settings
++        self.robust_mask_update_every = self.cfg["robust_mask_update_every"]
++        self.robust_mask_reset_update = self.cfg["robust_mask_reset_update"]
++
++        self.collect_data_from_context = self.cfg["collect_data_from_context"]
++        self.collect_data_deterministic = self.cfg["collect_data_deterministic"]
++        self.collect_data_mix = self.cfg["collect_data_mix"]
++        self.uncertainty_metric_full_only = self.cfg["uncertainty_metric_full_only"]
++        self.uncertainty_metric_adapt_only = self.cfg["uncertainty_metric_adapt_only"]
++
++        self.robust_train_only = self.cfg["robust_train_only"]
++        self.adapt_train_only = self.cfg["adapt_train_only"]
++
++        self.finetune_iterations = self.cfg["finetune_iterations"]
++        self.finetune_fresh_start = self.cfg["finetune_fresh_start"]
++        self.finetune_w_adversary = self.cfg["finetune_w_adversary"]
++
++        self.print_stats = self.cfg["print_stats"]
++        self.save_eval_detailed = self.cfg["save_eval_detailed"]
++
++        # init storage and model
++        self.alg.init_storage(
++            self.env.num_envs,
++            self.num_steps_per_env,
++            self.obs_history_length,
++            [num_obs],
++            [num_critic_obs],
++            [self.env.num_actions],
++            [num_adversary_actions],
++        )
++
++        # load extras into alg
++        adversary_policy = GRAMAdversary(num_obs, num_adversary_actions, **self.policy_cfg).to(self.device)
++        self.alg.init_extras(
++            context,
++            adversary_policy,
++            env,
++            self.cfg["train_and_finetune"],
++            self.cfg["num_learning_epochs_finetune"],
++            self.cfg["history_loss_actions"],
++            self.cfg["history_loss_robust_as_zeros"],
++            self.cfg["history_loss_adapt_only"],
++            self.cfg["history_loss_epinet_separate"],
++            self.cfg["history_lr"],
++            self.cfg["adversary_update_every"],
++        )
++
++        # Log
++        self.log_dir = log_dir
++        self.writer = None
++        self.tot_timesteps = 0
++        self.tot_time = 0
++        self.current_learning_iteration = 0
++        self.git_status_repos = list()
++
++        # Actor critic config for saving
++        self.actor_critic_cfg = copy.deepcopy(self.policy_cfg)
++        self.actor_critic_cfg["num_actor_obs"] = num_obs
++        self.actor_critic_cfg["num_critic_obs"] = num_critic_obs
++        self.actor_critic_cfg["num_actions"] = self.env.num_actions
++        self.actor_critic_cfg["num_context"] = num_context
++
++        # Hardware config for saving
++        self.hardware_cfg = dict()
++        self.hardware_cfg["joint_pos_clamp"] = self.cfg["joint_pos_clamp"]
++        self.hardware_cfg["hip_scale_mult"] = self.cfg["hip_scale_mult"]
++
++    def load(self, path, load_optimizer=True):
++        loaded_dict = torch.load(path)
++
++        if self.finetune_fresh_start:
++            pop_keys = []
++            for key in loaded_dict["model_state_dict"].keys():
++                if key.startswith("history_encoder") or key.startswith("history_epinet"):
++                    pop_keys.append(key)
++
++            for key in pop_keys:
++                loaded_dict["model_state_dict"].pop(key)
++
++        self.alg.actor_critic.load_state_dict(loaded_dict["model_state_dict"], strict=False)
++        self.alg.actor_critic.set_uncertainty_params()
++
++        if self.empirical_normalization:
++            self.obs_normalizer.load_state_dict(loaded_dict["obs_norm_state_dict"])
++            self.critic_obs_normalizer.load_state_dict(loaded_dict["critic_obs_norm_state_dict"])
++            self.obs_normalizer.eval()
++            self.critic_obs_normalizer.eval()
++        if load_optimizer:
++            self.alg.optimizer.load_state_dict(loaded_dict["optimizer_state_dict"])
++        self.current_learning_iteration = loaded_dict["iter"]
++        return loaded_dict["infos"]
++
++    def save(self, path, infos=None):
++        saved_dict = {
++            "model_state_dict": self.alg.actor_critic.state_dict(),
++            "optimizer_state_dict": self.alg.optimizer.state_dict(),
++            "iter": self.current_learning_iteration,
++            "infos": infos,
++            "alg_name": self.cfg["alg_name"],
++            "hardware_cfg": self.hardware_cfg,
++            "actor_critic_cfg": self.actor_critic_cfg,
++            "empirical_normalization": self.empirical_normalization,
++        }
++        if self.empirical_normalization:
++            saved_dict["obs_norm_state_dict"] = self.obs_normalizer.state_dict()
++            saved_dict["critic_obs_norm_state_dict"] = self.critic_obs_normalizer.state_dict()
++
++        torch.save(saved_dict, path)
++
++        # Upload model to external logging service
++        if self.logger_type in ["neptune", "wandb"]:
++            self.writer.save_model(path, self.current_learning_iteration)
++
++    def train_mode(self):
++        self.alg.actor_critic.train()
++        if self.empirical_normalization:
++            self.obs_normalizer.train()
++            self.critic_obs_normalizer.train()
++
++    def eval_mode(self):
++        self.alg.actor_critic.eval()
++        if self.empirical_normalization:
++            self.obs_normalizer.eval()
++            self.critic_obs_normalizer.eval()
++
++    def _update_observation_history(self, obs_history, obs, reset_env_ids):
++        if len(reset_env_ids) > 0:
++            obs_history[reset_env_ids] = 0.0
++
++        return torch.cat((obs_history[:, 1:], obs.unsqueeze(dim=1)), dim=1)
++
++    def _update_group_masks(self, robust_masks, mode="train"):
++        """[gram_group] robust envs: 1/3 mask env half, 1/3 mask actuator half, 1/3 mask both (= GRAM robust)."""
++        if not self.group_mode:
++            return
++        r = robust_masks[:, 0]
++        if mode == "train":
++            choice = torch.randint(0, 3, r.shape, device=r.device)
++            m_env = ((choice == 0) | (choice == 2)).float() * r
++            m_act = ((choice == 1) | (choice == 2)).float() * r
++        else:  # validation: same as original GRAM (robust envs fully masked)
++            m_env, m_act = r, r
++        m = torch.stack([m_env, m_act], dim=-1)
++        self.alg.context[:, 26:28] = m
++        if getattr(self.alg, "storage", None) is not None and getattr(self.alg.storage, "context", None) is not None:
++            self.alg.storage.context[:, :, 26:28] = m.unsqueeze(0)
++
++    def _update_robust_masks(self, robust_masks):
++        robust_masks += 1.0
++        robust_masks %= 2
++
++        if self.robust_train_only:
++            robust_masks[:] = 1.0
++        elif self.adapt_train_only:
++            robust_masks[:] = 0.0
++
++        return robust_masks
++
++    def _update_robust_masks_on_reset(self, robust_masks, reset_env_ids):
++        if len(reset_env_ids) > 0:
++            robust_masks[reset_env_ids] += 1.0
++            robust_masks %= 2
++
++        if self.robust_train_only:
++            robust_masks[:] = 1.0
++        elif self.adapt_train_only:
++            robust_masks[:] = 0.0
++
++        return robust_masks
++
++    def learn(self, num_learning_iterations: int, init_at_random_ep_len: bool = False):
++        # initialize writer
++        if self.log_dir is not None and self.writer is None:
++            # Launch either Tensorboard or Neptune & Tensorboard summary writer(s), default: Tensorboard.
++            self.logger_type = self.cfg.get("logger", "tensorboard")
++            self.logger_type = self.logger_type.lower()
++
++            if self.logger_type == "neptune":
++                from rsl_rl.utils.neptune_utils import NeptuneSummaryWriter
++
++                self.writer = NeptuneSummaryWriter(log_dir=self.log_dir, flush_secs=10, cfg=self.cfg)
++                self.writer.log_config(self.env.cfg, self.cfg, self.alg_cfg, self.policy_cfg)
++            elif self.logger_type == "wandb":
++                from rsl_rl.utils.wandb_utils import WandbSummaryWriter
++
++                self.writer = WandbSummaryWriter(log_dir=self.log_dir, flush_secs=10, cfg=self.cfg)
++                self.writer.log_config(self.env.cfg, self.cfg, self.alg_cfg, self.policy_cfg)
++            elif self.logger_type == "tensorboard":
++                self.writer = TensorboardSummaryWriter(log_dir=self.log_dir, flush_secs=10)
++            else:
++                raise AssertionError("logger type not found")
++
++        if init_at_random_ep_len:
++            self.env.episode_length_buf = torch.randint_like(
++                self.env.episode_length_buf, high=int(self.env.max_episode_length)
++            )
++        obs, extras = self.env.get_observations()
++        obs = self.obs_normalizer(obs)
++        if "critic" in extras["observations"]:
++            critic_obs = self.critic_obs_normalizer(extras["observations"]["critic"])
++        else:
++            critic_obs = obs
++        obs, critic_obs = obs.to(self.device), critic_obs.to(self.device)
++
++        obs_history = torch.zeros(
++            (self.env.num_envs, self.obs_history_length, obs.shape[1]), dtype=torch.float32, device=self.device
++        )
++        reset_env_ids = torch.arange(self.env.num_envs, dtype=torch.int64, device=self.device)
++        obs_history = self._update_observation_history(obs_history, obs, reset_env_ids)
++        obs_history = obs_history.to(self.device)
++
++        robust_mask_update_counter = 0
++        robust_masks = torch.zeros((self.env.num_envs, 1), dtype=torch.float32, device=self.device)
++        robust_masks[int(self.env.num_envs / 2) :] = 1
++
++        # ----------------------------------------------------------------------
++        self.train_mode()  # switch to train mode (for dropout for example)
++
++        ep_infos = []
++        rewbuffer = deque(maxlen=100)
++        lenbuffer = deque(maxlen=100)
++        cur_reward_sum = torch.zeros(self.env.num_envs, dtype=torch.float, device=self.device)
++        cur_episode_length = torch.zeros(self.env.num_envs, dtype=torch.float, device=self.device)
++
++        start_iter = self.current_learning_iteration
++        tot_iter = start_iter + num_learning_iterations + self.finetune_iterations
++        finetune_start_iter = tot_iter - self.finetune_iterations
++        for it in range(start_iter, tot_iter):
++            start = time.time()
++            # Rollout
++            with torch.inference_mode():
++                if it == finetune_start_iter:
++                    title_string = "BEGIN FINETUNE PHASE"
++                    log_string = f"""{'#' * 80}\n""" f"""{title_string.center(80, ' ')}\n\n""" f"""{'#' * 80}\n"""
++                    print(log_string)
++
++                    self.alg.actor_critic.act_from_context = False
++
++                    # turn off adversary
++                    if not self.finetune_w_adversary:
++                        self.alg.adversary_policy.adversary_prob = 0.0
++                        adversary_actions = self.alg.adversary_policy.act(obs).detach()
++                        adversary_masks = self.alg.adversary_policy.generate_adversary_masks(obs).detach()
++                        self.alg.adversary_update_sim(adversary_actions, torch.zeros_like(adversary_masks))
++
++                    # switch normalizers to eval mode
++                    if self.empirical_normalization:
++                        self.obs_normalizer.eval()
++                        self.critic_obs_normalizer.eval()
++
++                    # save pre-finetune checkpoint
++                    self.save(os.path.join(self.log_dir, f"model_{it}.pt"))
++
++                if (robust_mask_update_counter % self.robust_mask_update_every == 0) and (
++                    not self.robust_mask_reset_update
++                ):
++                    robust_masks = self._update_robust_masks(robust_masks)
++                    robust_masks = robust_masks.to(self.device)
++                    self._update_group_masks(robust_masks, "train")
++                robust_mask_update_counter += 1
++
++                for i in range(self.num_steps_per_env):
++                    if self.robust_mask_reset_update:
++                        robust_masks = self._update_robust_masks_on_reset(robust_masks, reset_env_ids)
++                        robust_masks = robust_masks.to(self.device)
++
++                    actions = self.alg.act(obs, critic_obs, obs_history, robust_masks)
++                    obs, rewards, dones, infos = self.env.step(actions)
++                    obs = self.obs_normalizer(obs)
++                    if "critic" in infos["observations"]:
++                        critic_obs = self.critic_obs_normalizer(infos["observations"]["critic"])
++                    else:
++                        critic_obs = obs
++
++                    reset_env_ids = self.env.unwrapped.reset_buf.nonzero(as_tuple=False).squeeze(-1)
++                    obs_history = self._update_observation_history(obs_history, obs, reset_env_ids)
++                    obs_history = obs_history.to(self.device)
++
++                    obs, critic_obs, rewards, dones = (
++                        obs.to(self.device),
++                        critic_obs.to(self.device),
++                        rewards.to(self.device),
++                        dones.to(self.device),
++                    )
++                    self.alg.process_env_step(rewards, dones, infos)
++
++                    if self.log_dir is not None:
++                        if "episode" in infos:
++                            ep_infos.append(infos["episode"])
++                        elif "log" in infos:
++                            ep_infos.append(infos["log"])
++                        cur_reward_sum += rewards
++                        cur_episode_length += 1
++                        new_ids = (dones > 0).nonzero(as_tuple=False)
++                        rewbuffer.extend(cur_reward_sum[new_ids][:, 0].cpu().numpy().tolist())
++                        lenbuffer.extend(cur_episode_length[new_ids][:, 0].cpu().numpy().tolist())
++                        cur_reward_sum[new_ids] = 0
++                        cur_episode_length[new_ids] = 0
++
++                stop = time.time()
++                collection_time = stop - start
++
++                # Learning step
++                start = stop
++                self.alg.compute_returns(critic_obs, obs_history, robust_masks)
++
++            if it >= finetune_start_iter:
++                loss_stats, update_stats = self.alg.finetune()
++            else:
++                loss_stats, update_stats = self.alg.update()
++                self.alg.adversary_policy.update_magnitude((it - start_iter + 1) / (finetune_start_iter - start_iter))
++            stop = time.time()
++            learn_time = stop - start
++            self.current_learning_iteration = it
++            if self.log_dir is not None:
++                self.log(locals())
++            if it % self.save_interval == 0:
++                self.save(os.path.join(self.log_dir, f"model_{it}.pt"))
++            ep_infos.clear()
++            if it == start_iter:
++                # obtain all the diff files
++                git_file_paths = store_code_state(self.log_dir, self.git_status_repos)
++                # if possible store them to wandb
++                if self.logger_type in ["wandb", "neptune"] and git_file_paths:
++                    for path in git_file_paths:
++                        self.writer.save_file(path)
++
++        # Calculate and save validation metrics
++        self.collect_validation_data()
++
++        self.save(os.path.join(self.log_dir, f"model_{self.current_learning_iteration}.pt"))
++
++    def log(self, locs: dict, width: int = 80, pad: int = 35):
++        self.tot_timesteps += self.num_steps_per_env * self.env.num_envs
++        self.tot_time += locs["collection_time"] + locs["learn_time"]
++        iteration_time = locs["collection_time"] + locs["learn_time"]
++
++        ep_string = ""
++        if locs["ep_infos"]:
++            for key in locs["ep_infos"][0]:
++                infotensor = torch.tensor([], device=self.device)
++                for ep_info in locs["ep_infos"]:
++                    # handle scalar and zero dimensional tensor infos
++                    if key not in ep_info:
++                        continue
++                    if not isinstance(ep_info[key], torch.Tensor):
++                        ep_info[key] = torch.Tensor([ep_info[key]])
++                    if len(ep_info[key].shape) == 0:
++                        ep_info[key] = ep_info[key].unsqueeze(0)
++                    infotensor = torch.cat((infotensor, ep_info[key].to(self.device)))
++                value = torch.mean(infotensor)
++                # log to logger and terminal
++                if "/" in key:
++                    self.writer.add_scalar(key, value, locs["it"])
++                    ep_string += f"""{f'{key}:':>{pad}} {value:.4f}\n"""
++                else:
++                    self.writer.add_scalar("Episode/" + key, value, locs["it"])
++                    ep_string += f"""{f'Mean episode {key}:':>{pad}} {value:.4f}\n"""
++        mean_std = self.alg.actor_critic.get_std().mean()
++        fps = int(self.num_steps_per_env * self.env.num_envs / (locs["collection_time"] + locs["learn_time"]))
++
++        self.writer.add_scalar("Loss/value_function", locs["loss_stats"]["mean_value_loss"], locs["it"])
++        self.writer.add_scalar("Loss/surrogate", locs["loss_stats"]["mean_surrogate_loss"], locs["it"])
++        if "mean_history_loss" in locs["loss_stats"]:
++            self.writer.add_scalar("Loss/history", locs["loss_stats"]["mean_history_loss"], locs["it"])
++        self.writer.add_scalar("Loss/learning_rate", self.alg.learning_rate, locs["it"])
++
++        for key, value in locs["update_stats"].items():
++            self.writer.add_scalar("Update/%s" % key, value, locs["it"])
++
++        self.writer.add_scalar("Policy/mean_noise_std", mean_std.item(), locs["it"])
++        self.writer.add_scalar("Perf/total_fps", fps, locs["it"])
++        self.writer.add_scalar("Perf/collection time", locs["collection_time"], locs["it"])
++        self.writer.add_scalar("Perf/learning_time", locs["learn_time"], locs["it"])
++        if len(locs["rewbuffer"]) > 0:
++            self.writer.add_scalar("Train/mean_reward", statistics.mean(locs["rewbuffer"]), locs["it"])
++            self.writer.add_scalar("Train/mean_episode_length", statistics.mean(locs["lenbuffer"]), locs["it"])
++            if self.logger_type != "wandb":  # wandb does not support non-integer x-axis logging
++                self.writer.add_scalar("Train/mean_reward/time", statistics.mean(locs["rewbuffer"]), self.tot_time)
++                self.writer.add_scalar(
++                    "Train/mean_episode_length/time", statistics.mean(locs["lenbuffer"]), self.tot_time
++                )
++
++        str = f" \033[1m Learning iteration {locs['it']}/{locs['tot_iter']} \033[0m "
++
++        if len(locs["rewbuffer"]) > 0:
++            log_string = (
++                f"""{'#' * width}\n"""
++                f"""{str.center(width, ' ')}\n\n"""
++                f"""{'Computation:':>{pad}} {fps:.0f} steps/s (collection: {locs[
++                            'collection_time']:.3f}s, learning {locs['learn_time']:.3f}s)\n"""
++                f"""{'Value function loss:':>{pad}} {locs["loss_stats"]['mean_value_loss']:.4f}\n"""
++                f"""{'Surrogate loss:':>{pad}} {locs["loss_stats"]['mean_surrogate_loss']:.4f}\n"""
++                f"""{'History loss:':>{pad}} {locs["loss_stats"].get('mean_history_loss', 0.0):.4f}\n"""
++                f"""{'Mean action noise std:':>{pad}} {mean_std.item():.2f}\n"""
++                f"""{'Mean reward:':>{pad}} {statistics.mean(locs['rewbuffer']):.2f}\n"""
++                f"""{'Mean episode length:':>{pad}} {statistics.mean(locs['lenbuffer']):.2f}\n"""
++            )
++        else:
++            log_string = (
++                f"""{'#' * width}\n"""
++                f"""{str.center(width, ' ')}\n\n"""
++                f"""{'Computation:':>{pad}} {fps:.0f} steps/s (collection: {locs[
++                            'collection_time']:.3f}s, learning {locs['learn_time']:.3f}s)\n"""
++                f"""{'Value function loss:':>{pad}} {locs["loss_stats"]['mean_value_loss']:.4f}\n"""
++                f"""{'Surrogate loss:':>{pad}} {locs["loss_stats"]['mean_surrogate_loss']:.4f}\n"""
++                f"""{'History loss:':>{pad}} {locs["loss_stats"].get('mean_history_loss', 0.0):.4f}\n"""
++                f"""{'Mean action noise std:':>{pad}} {mean_std.item():.2f}\n"""
++            )
++
++        log_string += ep_string
++        log_string += (
++            f"""{'-' * width}\n"""
++            f"""{'Total timesteps:':>{pad}} {self.tot_timesteps}\n"""
++            f"""{'Iteration time:':>{pad}} {iteration_time:.2f}s\n"""
++            f"""{'Total time:':>{pad}} {self.tot_time:.2f}s\n"""
++            f"""{'ETA:':>{pad}} {self.tot_time / (locs['it'] + 1) * (
++                               locs['num_learning_iterations'] - locs['it']):.1f}s\n"""
++        )
++        print(log_string)
++
++    def calculate_and_save_validation_metrics(self):
++        # initialize writer
++        if self.log_dir is not None and self.writer is None:
++            # Launch either Tensorboard or Neptune & Tensorboard summary writer(s), default: Tensorboard.
++            self.logger_type = self.cfg.get("logger", "tensorboard")
++            self.logger_type = self.logger_type.lower()
++
++            if self.logger_type == "neptune":
++                from rsl_rl.utils.neptune_utils import NeptuneSummaryWriter
++
++                self.writer = NeptuneSummaryWriter(log_dir=self.log_dir, flush_secs=10, cfg=self.cfg)
++                self.writer.log_config(self.env.cfg, self.cfg, self.alg_cfg, self.policy_cfg)
++            elif self.logger_type == "wandb":
++                from rsl_rl.utils.wandb_utils import WandbSummaryWriter
++
++                self.writer = WandbSummaryWriter(log_dir=self.log_dir, flush_secs=10, cfg=self.cfg)
++                self.writer.log_config(self.env.cfg, self.cfg, self.alg_cfg, self.policy_cfg)
++            elif self.logger_type == "tensorboard":
++                self.writer = TensorboardSummaryWriter(log_dir=self.log_dir, flush_secs=10)
++            else:
++                raise AssertionError("logger type not found")
++
++        # Calculate and save validation metrics
++        self.collect_validation_data()
++        self.save(os.path.join(self.log_dir, f"model_{self.current_learning_iteration}.pt"))
++
++    def collect_validation_data(self):
++        title_string = "Collecting validation data"
++        log_string = f"""{'#' * 80}\n""" f"""{title_string.center(80, ' ')}\n\n"""
++        print(log_string)
++
++        self.eval_mode()
++
++        # turn off adversary
++        obs, _ = self.env.get_observations()
++        obs = self.obs_normalizer(obs)
++        self.alg.adversary_policy.adversary_prob = 0.0
++        adversary_actions = self.alg.adversary_policy.act(obs).detach()
++        adversary_masks = self.alg.adversary_policy.generate_adversary_masks(obs).detach()
++        self.alg.adversary_update_sim(adversary_actions, torch.zeros_like(adversary_masks))
++
++        if self.collect_data_from_context:
++            self.alg.actor_critic.act_from_context = True
++        else:
++            self.alg.actor_critic.act_from_context = False
++
++        with torch.inference_mode():
++
++            uncertainty_metrics = torch.zeros(
++                (2, self.env.num_envs, self.env.unwrapped.max_episode_length), device=self.device
++            )
++            alive_mask = torch.zeros((2, self.env.num_envs, self.env.unwrapped.max_episode_length), device=self.device)
++            if self.group_mode:
++                group_metrics = torch.zeros(
++                    (2, self.env.num_envs, self.env.unwrapped.max_episode_length, 2), device=self.device
++                )
++
++            for robust_mask_value in [0, 1]:
++
++                alive = torch.ones(self.env.num_envs, device=self.device)
++
++                obs, extras = self.env.reset()
++                obs = self.obs_normalizer(obs)
++                if "critic" in extras["observations"]:
++                    critic_obs = self.critic_obs_normalizer(extras["observations"]["critic"])
++                else:
++                    critic_obs = obs
++                obs, critic_obs = obs.to(self.device), critic_obs.to(self.device)
++
++                obs_history = torch.zeros(
++                    (self.env.num_envs, self.obs_history_length, obs.shape[1]), dtype=torch.float32, device=self.device
++                )
++                reset_env_ids = torch.arange(self.env.num_envs, dtype=torch.int64, device=self.device)
++                obs_history = self._update_observation_history(obs_history, obs, reset_env_ids)
++                obs_history = obs_history.to(self.device)
++
++                if self.collect_data_mix:
++                    robust_masks = torch.zeros((self.env.num_envs, 1), dtype=torch.float32, device=self.device)
++                    robust_masks[int(self.env.num_envs / 2) :] = 1
++                else:
++                    robust_masks = (
++                        torch.ones((self.env.num_envs, 1), dtype=torch.float32, device=self.device) * robust_mask_value
++                    )
++                robust_masks = robust_masks.to(self.device)
++                self._update_group_masks(robust_masks, "validation")
++
++                # ---------------------------------------------------------------- #
++                for t in range(self.env.unwrapped.max_episode_length):
++                    if self.collect_data_mix and (t % self.num_steps_per_env == 0):
++                        robust_masks = self._update_robust_masks(robust_masks)
++                        robust_masks = robust_masks.to(self.device)
++                        self._update_group_masks(robust_masks, "validation")
++
++                    actions = self.alg.actor_critic.act_inference_from_mask(
++                        obs, self.alg.context, obs_history, robust_masks, deterministic=self.collect_data_deterministic
++                    )
++                    obs, rewards, dones, infos = self.env.step(actions)
++                    obs = self.obs_normalizer(obs)
++
++                    if "critic" in infos["observations"]:
++                        critic_obs = self.critic_obs_normalizer(infos["observations"]["critic"])
++                    else:
++                        critic_obs = obs
++
++                    reset_env_ids = self.env.unwrapped.reset_buf.nonzero(as_tuple=False).squeeze(-1)
++                    obs_history = self._update_observation_history(obs_history, obs, reset_env_ids)
++                    obs_history = obs_history.to(self.device)
++                    # ----------------------------------------------------------
++                    obs, critic_obs, rewards, dones = (
++                        obs.to(self.device),
++                        critic_obs.to(self.device),
++                        rewards.to(self.device),
++                        dones.to(self.device),
++                    )
++
++                    uncertainty_metric_step = self.alg.actor_critic.calculate_uncertainty_metric(obs_history)
++                    uncertainty_metrics[robust_mask_value, :, t] = uncertainty_metric_step
++                    if self.group_mode:
++                        group_metrics[robust_mask_value, :, t] = self.alg.actor_critic.calculate_group_uncertainty_metric(
++                            obs_history
++                        )
++
++                    alive *= 1 - dones
++                    alive_mask[robust_mask_value, :, t] = alive
++
++            alive_traj_mask = alive_mask.sum(dim=-1) == (self.env.unwrapped.max_episode_length - 1)
++
++        # [gram_group] grouped quantiles, using exactly the same sample selection as the scalar metric below
++        if self.group_mode:
++            if self.uncertainty_metric_adapt_only:
++                g_alive, g_traj, g_m = alive_mask[0], alive_traj_mask[0], group_metrics[0]
++            else:
++                g_alive = alive_mask.flatten(start_dim=0, end_dim=1)
++                g_traj = alive_traj_mask.flatten(start_dim=0, end_dim=1)
++                g_m = group_metrics.flatten(start_dim=0, end_dim=1)
++            if self.uncertainty_metric_full_only:
++                g_m, g_alive = g_m[g_traj], g_alive[g_traj]
++            g_m = g_m[g_alive == 1]
++            q = self.alg.actor_critic.validation_quantiles_q
++            self.alg.actor_critic.store_group_validation(g_m[:, 0].quantile(q=q), g_m[:, 1].quantile(q=q))
++            self.alg.context[:, 26:28] = 0.0
++            print("[gram_group] validation quantiles env q90/q99 = %.4f / %.4f, act q90/q99 = %.4f / %.4f" % (
++                g_m[:, 0].quantile(0.9), g_m[:, 0].quantile(0.99), g_m[:, 1].quantile(0.9), g_m[:, 1].quantile(0.99)))
++
++        # Calculate quantile values
++        if self.uncertainty_metric_adapt_only:
++            alive_mask = alive_mask[0]
++            alive_mask_traj = alive_traj_mask[0]
++            uncertainty_metrics = uncertainty_metrics[0]
++        else:
++            alive_mask = alive_mask.flatten(start_dim=0, end_dim=1)
++            alive_mask_traj = alive_traj_mask.flatten(start_dim=0, end_dim=1)
++            uncertainty_metrics = uncertainty_metrics.flatten(start_dim=0, end_dim=1)
++
++        if self.uncertainty_metric_full_only:
++            uncertainty_metrics = uncertainty_metrics[alive_mask_traj]
++            alive_mask = alive_mask[alive_mask_traj]
++
++        uncertainty_metrics = uncertainty_metrics[alive_mask == 1]
++        validation_quantiles_value = uncertainty_metrics.quantile(q=self.alg.actor_critic.validation_quantiles_q)
++
++        # Save quantile values
++        self.alg.actor_critic.store_validation(validation_quantiles_value)
++
++        if self.print_stats:
++            print("# ------------------------------------------------------------- #")
++            print("  Validation: Uncertainty Metric")
++            print("# ------------------------------------------------------------- #")
++            for idx in range(self.alg.actor_critic.validation_quantiles_q.shape[0]):
++                q = self.alg.actor_critic.validation_quantiles_q[idx]
++                v = validation_quantiles_value[idx]
++                print("  Q %3.0f:  %8.4f" % (q * 100, v))
++            print("# ------------------------------------------------------------- #")
++
++    def evaluate(self, eval_inputs_dict, deterministic=False):
++        self.eval_mode()  # switch to evaluation mode (dropout for example)
++
++        # statistics
++        alive = torch.ones(self.env.num_envs, device=self.device)
++        total_rewards = torch.zeros(self.env.num_envs, device=self.device)
++        total_steps = torch.zeros(self.env.num_envs, device=self.device)
++
++        alive_mask = torch.zeros((self.env.num_envs, self.env.unwrapped.max_episode_length), device=self.device)
++
++        if self.alg.actor_critic.history_epinet:
++            epinet_base_l2 = torch.zeros((self.env.num_envs, self.env.unwrapped.max_episode_length), device=self.device)
++            epinet_mean_l2 = torch.zeros((self.env.num_envs, self.env.unwrapped.max_episode_length), device=self.device)
++            epinet_std_l2 = torch.zeros((self.env.num_envs, self.env.unwrapped.max_episode_length), device=self.device)
++            alpha = torch.zeros((self.env.num_envs, self.env.unwrapped.max_episode_length), device=self.device)
++
++        # simulate environment
++        obs, extras = self.env.reset()
++        obs = self.obs_normalizer(obs)
++        obs = obs.to(self.device)
++
++        obs_history = torch.zeros(
++            (self.env.num_envs, self.obs_history_length, obs.shape[1]), dtype=torch.float32, device=self.device
++        )
++        reset_env_ids = torch.arange(self.env.num_envs, dtype=torch.int64, device=self.device)
++        obs_history = self._update_observation_history(obs_history, obs, reset_env_ids)
++
++        uncertainty_metric_step = self.alg.actor_critic.calculate_uncertainty_metric(obs_history)
++
++        for t in range(self.env.unwrapped.max_episode_length):
++            # run everything in inference mode
++            with torch.inference_mode():
++                alive_mask[:, t] = alive
++                if self.alg.actor_critic.history_epinet:
++                    epinet_base_l2_step, epinet_mean_l2_step, epinet_std_l2_step, alpha_step = (
++                        self.alg.actor_critic.calculate_epinet_metrics(obs_history)
++                    )
++                    epinet_base_l2[:, t] = epinet_base_l2_step
++                    epinet_mean_l2[:, t] = epinet_mean_l2_step
++                    epinet_std_l2[:, t] = epinet_std_l2_step
++                    alpha[:, t] = alpha_step
++
++                # agent stepping
++                actions = self.alg.actor_critic.act_inference(
++                    obs, self.alg.context, obs_history, uncertainty_metric_step, deterministic=deterministic
++                )
++                # env stepping
++                obs, rewards, dones, infos = self.env.step(actions)
++                obs = self.obs_normalizer(obs)
++                obs = obs.to(self.device)
++
++                reset_env_ids = self.env.unwrapped.reset_buf.nonzero(as_tuple=False).squeeze(-1)
++
++                obs_history = self._update_observation_history(obs_history, obs, reset_env_ids)
++
++                uncertainty_metric_step = self.alg.actor_critic.calculate_uncertainty_metric(obs_history)
++
++                # accumulate statistics
++                total_rewards += rewards * alive
++                total_steps += alive
++                alive *= 1 - dones
++
++        # organize evaluation information
++        eval_log = {
++            "params": eval_inputs_dict,
++            "returns": total_rewards.numpy(force=True),
++            "episode_length": total_steps.numpy(force=True),
++        }
++
++        if self.alg.actor_critic.history_epinet:
++            alpha_ave = torch.sum(alpha * alive_mask, dim=-1) / torch.sum(alive_mask, dim=-1)
++            eval_log["alpha"] = alpha_ave.numpy(force=True)
++
++        if self.save_eval_detailed:
++            eval_log["alive/alive_mask"] = alive_mask.numpy(force=True)
++            if self.alg.actor_critic.history_epinet:
++                epinet_base_l2[alive_mask == 0] = torch.nan
++                epinet_mean_l2[alive_mask == 0] = torch.nan
++                epinet_std_l2[alive_mask == 0] = torch.nan
++                alpha[alive_mask == 0] = torch.nan
++
++                eval_log["epinet/base_l2"] = epinet_base_l2.numpy(force=True)
++                eval_log["epinet/mean_l2"] = epinet_mean_l2.numpy(force=True)
++                eval_log["epinet/std_l2"] = epinet_std_l2.numpy(force=True)
++                eval_log["epinet/alpha"] = alpha.numpy(force=True)
++
++                alpha_shift, alpha_scale, alpha_max_threshold = self.alg.actor_critic.get_uncertainty_params()
++                eval_log["epinet/alpha_shift"] = alpha_shift.numpy(force=True)
++                eval_log["epinet/alpha_scale"] = alpha_scale.numpy(force=True)
++                eval_log["epinet/alpha_max_threshold"] = alpha_max_threshold.numpy(force=True)
++
++        if self.print_stats:
++            print("*****************************************")
++            print("Parameters:")
++            print("-----------")
++            for key, value in eval_inputs_dict.items():
++                print("%s:  %s" % (key, value))
++            print("*****************************************")
++            print("Summary:")
++            print("--------")
++            print(
++                "Total rewards: %.1f (%.1f) [%.1f, %.1f]"
++                % (
++                    torch.mean(total_rewards),
++                    torch.std(total_rewards),
++                    torch.amin(total_rewards),
++                    torch.amax(total_rewards),
++                )
++            )
++            print(
++                "Total steps:   %.0f (%.0f) [%.0f, %.0f]"
++                % (torch.mean(total_steps), torch.std(total_steps), torch.amin(total_steps), torch.amax(total_steps))
++            )
++
++            if self.alg.actor_critic.history_epinet:
++                print("*****************************************")
++                print("Alpha:")
++                print("------")
++                print("Mean: %8.4f" % alpha[alive_mask == 1].mean())
++                print("Min:  %8.4f" % alpha[alive_mask == 1].amin())
++                print("Q01:  %8.4f" % alpha[alive_mask == 1].quantile(q=0.01))
++                print("Q05:  %8.4f" % alpha[alive_mask == 1].quantile(q=0.05))
++                print("Q10:  %8.4f" % alpha[alive_mask == 1].quantile(q=0.10))
++                print("Q20:  %8.4f" % alpha[alive_mask == 1].quantile(q=0.20))
++                print("Q30:  %8.4f" % alpha[alive_mask == 1].quantile(q=0.30))
++                print("Q40:  %8.4f" % alpha[alive_mask == 1].quantile(q=0.40))
++                print("Q50:  %8.4f" % alpha[alive_mask == 1].quantile(q=0.50))
++                print("Q60:  %8.4f" % alpha[alive_mask == 1].quantile(q=0.60))
++                print("Q70:  %8.4f" % alpha[alive_mask == 1].quantile(q=0.70))
++                print("Q80:  %8.4f" % alpha[alive_mask == 1].quantile(q=0.80))
++                print("Q90:  %8.4f" % alpha[alive_mask == 1].quantile(q=0.90))
++                print("Q95:  %8.4f" % alpha[alive_mask == 1].quantile(q=0.95))
++                print("Q99:  %8.4f" % alpha[alive_mask == 1].quantile(q=0.99))
++                print("Max:  %8.4f" % alpha[alive_mask == 1].amax())
++                print("*****************************************")
++                print("Uncertainty Metric:")
++                print("-------------------")
++                print("Mean: %8.4f" % epinet_std_l2[alive_mask == 1].mean())
++                print("Min:  %8.4f" % epinet_std_l2[alive_mask == 1].amin())
++                print("Q01:  %8.4f" % epinet_std_l2[alive_mask == 1].quantile(q=0.01))
++                print("Q05:  %8.4f" % epinet_std_l2[alive_mask == 1].quantile(q=0.05))
++                print("Q10:  %8.4f" % epinet_std_l2[alive_mask == 1].quantile(q=0.10))
++                print("Q20:  %8.4f" % epinet_std_l2[alive_mask == 1].quantile(q=0.20))
++                print("Q30:  %8.4f" % epinet_std_l2[alive_mask == 1].quantile(q=0.30))
++                print("Q40:  %8.4f" % epinet_std_l2[alive_mask == 1].quantile(q=0.40))
++                print("Q50:  %8.4f" % epinet_std_l2[alive_mask == 1].quantile(q=0.50))
++                print("Q60:  %8.4f" % epinet_std_l2[alive_mask == 1].quantile(q=0.60))
++                print("Q70:  %8.4f" % epinet_std_l2[alive_mask == 1].quantile(q=0.70))
++                print("Q80:  %8.4f" % epinet_std_l2[alive_mask == 1].quantile(q=0.80))
++                print("Q90:  %8.4f" % epinet_std_l2[alive_mask == 1].quantile(q=0.90))
++                print("Q95:  %8.4f" % epinet_std_l2[alive_mask == 1].quantile(q=0.95))
++                print("Q99:  %8.4f" % epinet_std_l2[alive_mask == 1].quantile(q=0.99))
++                print("Max:  %8.4f" % epinet_std_l2[alive_mask == 1].amax())
++
++        print("*****************************************")
++        print("Evaluation complete.")
++        print("*****************************************")
++
++        return eval_log
+diff --git a/source/utils/cli_utils.py b/source/utils/cli_utils.py
+index 5df7443..7eff5b2 100644
+--- a/source/utils/cli_utils.py
++++ b/source/utils/cli_utils.py
+@@ -114,6 +114,7 @@ def create_parser():
+             "gram",
+             "gram_separate",
+             "gram_modular",
++            "gram_group",
+             "robust_rl",
+             "contextual_rl",
+             "domain_rand",
+@@ -573,6 +574,14 @@ def update_agent_cfg_by_alg(agent_cfg, args_cli, eval_mode):
+             agent_cfg.policy.act_inference_adapt = True
+             agent_cfg.policy.history_epinet_apply_bias = True
+ 
++    elif args_cli.alg_name == "gram_group":  # [gram_group] grouped-uncertainty prototype, otherwise like gram
++        agent_cfg.policy.robust_as_zeros = True
++        agent_cfg.policy.history_epinet = True
++
++        if eval_mode:
++            agent_cfg.policy.act_inference_adapt = True
++            agent_cfg.policy.history_epinet_apply_bias = True
++
+     elif args_cli.alg_name == "gram_separate":
+         agent_cfg.policy.robust_as_zeros = True
+         agent_cfg.policy.history_epinet = True
+-- 
+2.34.1
+

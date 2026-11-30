@@ -1,0 +1,35 @@
+From 7c844fdf2c9065cd3e89d7284b09459dade90d20 Mon Sep 17 00:00:00 2001
+From: lyy-innov <lyy-innov@localhost>
+Date: Fri, 27 Nov 2026 21:15:29 +0800
+Subject: [PATCH 3/6] innov: optional GRAM_HIDE_MOTOR_CONTEXT switch (default
+ off)
+
+---
+ source/envs/context_env_wrapper.py | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/source/envs/context_env_wrapper.py b/source/envs/context_env_wrapper.py
+index ee63c5e..d235f17 100644
+--- a/source/envs/context_env_wrapper.py
++++ b/source/envs/context_env_wrapper.py
+@@ -2,6 +2,7 @@
+ #
+ # SPDX-License-Identifier: BSD-3-Clause
+ 
++import os
+ """Environment wrapper that contains context information."""
+ 
+ import torch
+@@ -194,6 +195,9 @@ class ContextRslRlVecEnvWrapper(RslRlVecEnvWrapper):
+             else:
+                 motor_scale_context = motor_scale
+ 
++            # [innov] optional: hide motor information from the teacher (value-of-identification experiment)
++            if os.environ.get("GRAM_HIDE_MOTOR_CONTEXT", "0") == "1":
++                motor_scale_context = torch.zeros_like(motor_scale_context)
+             self.context = torch.cat([self.context, motor_scale_context], dim=-1)
+ 
+         self.context_dim = self.context.shape[1]
+-- 
+2.34.1
+

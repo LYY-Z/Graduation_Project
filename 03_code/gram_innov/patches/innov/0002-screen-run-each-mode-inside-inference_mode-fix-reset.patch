@@ -1,0 +1,104 @@
+From cffe5160ca6f7fc01761e04753103c209f2b2be7 Mon Sep 17 00:00:00 2001
+From: lyy-innov <lyy-innov@localhost>
+Date: Fri, 27 Nov 2026 20:41:23 +0800
+Subject: [PATCH 2/6] screen: run each mode inside inference_mode (fix reset)
+
+---
+ source/screen_eval.py | 66 +++++++++++++++++++++++--------------------
+ 1 file changed, 35 insertions(+), 31 deletions(-)
+
+diff --git a/source/screen_eval.py b/source/screen_eval.py
+index cafb193..63b2c9e 100644
+--- a/source/screen_eval.py
++++ b/source/screen_eval.py
+@@ -80,7 +80,7 @@ def main():
+         "modes": {},
+     }
+ 
+-    for mode in modes:
++    def run_mode(mode):
+         random.seed(seed)
+         np.random.seed(seed)
+         torch.manual_seed(seed)
+@@ -99,37 +99,36 @@ def main():
+         unc = ac.calculate_uncertainty_metric(obs_history)
+ 
+         for _t in range(T):
+-            with torch.inference_mode():
+-                latent_all, _, _ = ac.encode_history_epinet(obs_history)
+-                var_sum += latent_all.var(dim=0) * alive.unsqueeze(-1)
+-                _, _, _, alpha_t = ac.calculate_epinet_metrics(obs_history)
+-                alpha_sum += alpha_t * alive
+-                steps += alive
+-
+-                if mode == "gram":
+-                    actions = ac.act_inference(obs, ctx, obs_history, unc, deterministic=True)
++            latent_all, _, _ = ac.encode_history_epinet(obs_history)
++            var_sum += latent_all.var(dim=0) * alive.unsqueeze(-1)
++            _, _, _, alpha_t = ac.calculate_epinet_metrics(obs_history)
++            alpha_sum += alpha_t * alive
++            steps += alive
++
++            if mode == "gram":
++                actions = ac.act_inference(obs, ctx, obs_history, unc, deterministic=True)
++            else:
++                if mode == "full":
++                    latent = ac.encode_context(ctx)
++                elif mode == "selective":
++                    latent = ac.encode_context(ctx_sel)
++                elif mode == "nominal":
++                    latent = ac.encode_context(torch.zeros_like(ctx))
++                elif mode == "zero":
++                    latent = torch.zeros_like(ac.encode_context(ctx))
+                 else:
+-                    if mode == "full":
+-                        latent = ac.encode_context(ctx)
+-                    elif mode == "selective":
+-                        latent = ac.encode_context(ctx_sel)
+-                    elif mode == "nominal":
+-                        latent = ac.encode_context(torch.zeros_like(ctx))
+-                    elif mode == "zero":
+-                        latent = torch.zeros_like(ac.encode_context(ctx))
+-                    else:
+-                        raise ValueError(mode)
+-                    ac.update_distribution(obs, latent, zero_mask)
+-                    actions = ac.action_mean
+-
+-                obs, rewards, dones, _ = env.step(actions)
+-                obs = runner.obs_normalizer(obs).to(dev)
+-                reset_ids = env.unwrapped.reset_buf.nonzero(as_tuple=False).squeeze(-1)
+-                obs_history = runner._update_observation_history(obs_history, obs, reset_ids)
+-                unc = ac.calculate_uncertainty_metric(obs_history)
+-
+-                total_rewards += rewards * alive
+-                alive *= 1 - dones.float()
++                    raise ValueError(mode)
++                ac.update_distribution(obs, latent, zero_mask)
++                actions = ac.action_mean
++
++            obs, rewards, dones, _ = env.step(actions)
++            obs = runner.obs_normalizer(obs).to(dev)
++            reset_ids = env.unwrapped.reset_buf.nonzero(as_tuple=False).squeeze(-1)
++            obs_history = runner._update_observation_history(obs_history, obs, reset_ids)
++            unc = ac.calculate_uncertainty_metric(obs_history)
++
++            total_rewards += rewards * alive
++            alive = alive * (1 - dones.float())
+ 
+         norm = total_rewards / 30.0
+         steps_c = steps.clamp(min=1)
+@@ -144,6 +143,11 @@ def main():
+         print(f"[SCREEN] {mode:9s} return={res['norm_return_mean']:.3f} survive={res['survival_rate']:.3f} "
+               f"alpha={res['alpha_mean']:.3f}", flush=True)
+ 
++    for mode in modes:
++        # env buffers become inference tensors after stepping, so reset must also run in inference mode
++        with torch.inference_mode():
++            run_mode(mode)
++
+     os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
+     with open(out_path, "w") as f:
+         json.dump(results, f, indent=2)
+-- 
+2.34.1
+

@@ -1,0 +1,48 @@
+From be39e7a0186bc1f47060c8fe95fc0e5171b2a50e Mon Sep 17 00:00:00 2001
+From: lyy-repro <lyy-repro@localhost>
+Date: Thu, 26 Nov 2026 22:28:31 +0800
+Subject: [PATCH 2/2] parity: restore Isaac Lab v1.0 defaults (mass w/o inertia
+ rescale, PhysX stabilization, 2-quadrant DC motor clip)
+
+---
+ source/envs/envs_utils.py             | 8 +++++++-
+ source/envs/unitree_go2_custom_env.py | 4 ++++
+ 2 files changed, 11 insertions(+), 1 deletion(-)
+
+diff --git a/source/envs/envs_utils.py b/source/envs/envs_utils.py
+index 2600b2c..feff7a3 100644
+--- a/source/envs/envs_utils.py
++++ b/source/envs/envs_utils.py
+@@ -375,7 +375,13 @@ class ScaledDCMotor(DCMotor):
+ 
+     def _clip_effort(self, effort: torch.Tensor) -> torch.Tensor:
+         scaled_effort = self._effort_scale * effort
+-        return super()._clip_effort(scaled_effort)
++        # [v1.0 parity] Isaac Lab v1.0 DC motor saturation: torque bounds clipped at zero (two-quadrant).
++        # Isaac Lab >=2.x uses a four-quadrant curve; both are identical for |joint_vel| <= velocity_limit.
++        max_effort = self._saturation_effort * (1.0 - self._joint_vel / self.velocity_limit)
++        max_effort = torch.clip(max_effort, min=self._zeros_effort, max=self.effort_limit)
++        min_effort = self._saturation_effort * (-1.0 - self._joint_vel / self.velocity_limit)
++        min_effort = torch.clip(min_effort, min=-self.effort_limit, max=self._zeros_effort)
++        return torch.clip(scaled_effort, min=min_effort, max=max_effort)
+ 
+ 
+ @configclass
+diff --git a/source/envs/unitree_go2_custom_env.py b/source/envs/unitree_go2_custom_env.py
+index d12dad3..69f0f21 100644
+--- a/source/envs/unitree_go2_custom_env.py
++++ b/source/envs/unitree_go2_custom_env.py
+@@ -212,6 +212,10 @@ def create_unitree_go2_custom_env(
+ 
+             # events
+             self.events.add_base_mass.params["mass_distribution_params"] = (base_mass_min, base_mass_max)
++            # [v1.0 parity] Isaac Lab >=2.x rescales body inertia with added mass by default; v1.0 (paper) did not.
++            self.events.add_base_mass.params["recompute_inertia"] = False
++            # [v1.0 parity] PhysX stabilization defaulted to True in Isaac Lab v1.0, False in 2.x.
++            self.sim.physx.enable_stabilization = True
+ 
+             self.events.physics_material = EventTerm(
+                 func=randomize_friction,
+-- 
+2.34.1
+

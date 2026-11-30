@@ -1,0 +1,61 @@
+From ddd68e651bb5c2f57bd0fd8e08dbe317bcfb1aca Mon Sep 17 00:00:00 2001
+From: lyy-innov <lyy-innov@localhost>
+Date: Mon, 30 Nov 2026 13:50:24 +0800
+Subject: [PATCH 2/3] gram_group: screen_eval_v2 records alpha_env / alpha_act
+
+---
+ source/screen_eval_v2.py | 17 +++++++++++++++++
+ 1 file changed, 17 insertions(+)
+
+diff --git a/source/screen_eval_v2.py b/source/screen_eval_v2.py
+index 562cd8a..16601ba 100644
+--- a/source/screen_eval_v2.py
++++ b/source/screen_eval_v2.py
+@@ -130,6 +130,10 @@ def main():
+         alive_at_fault = torch.ones(n, device=dev)
+         alpha_trace = []   # mean alpha over alive envs at each step (detection latency)
+         reward_trace = []  # mean per-step reward over alive envs (recovery curve)
++        group = getattr(ac, "group_uncertainty", False)
++        ga_env_trace, ga_act_trace = [], []
++        ga_env_sum = torch.zeros(n, device=dev)
++        ga_act_sum = torch.zeros(n, device=dev)
+ 
+         obs, _ = env.reset()
+         obs = runner.obs_normalizer(obs).to(dev)
+@@ -147,6 +151,12 @@ def main():
+                 _, _, _, alpha_t = ac.calculate_epinet_metrics(obs_history)
+                 alpha_sum += alpha_t * alive
+                 alpha_trace.append(((alpha_t * alive).sum() / alive.sum().clamp(min=1)).item())
++            if group:
++                a_env, a_act = ac.calculate_group_alphas(obs_history)
++                ga_env_sum += a_env * alive
++                ga_act_sum += a_act * alive
++                ga_env_trace.append(((a_env * alive).sum() / alive.sum().clamp(min=1)).item())
++                ga_act_trace.append(((a_act * alive).sum() / alive.sum().clamp(min=1)).item())
+             steps += alive
+ 
+             if mode == "gram":
+@@ -186,6 +196,11 @@ def main():
+             "reward_trace": [round(x, 5) for x in reward_trace],
+             "alive_frac_end": alive.mean().item(),
+         }
++        if group:
++            res["alpha_env_mean"] = (ga_env_sum / steps_c).mean().item()
++            res["alpha_act_mean"] = (ga_act_sum / steps_c).mean().item()
++            res["alpha_env_trace"] = [round(x, 4) for x in ga_env_trace]
++            res["alpha_act_trace"] = [round(x, 4) for x in ga_act_trace]
+         if midrun_step >= 0:
+             post_norm = post_rewards / (0.03 * (T - midrun_step))
+             res["post_fault_return_mean"] = post_norm.mean().item()
+@@ -195,6 +210,8 @@ def main():
+             ).item()
+         results["modes"][mode] = res
+         extra = f" post={res['post_fault_return_mean']:.3f}" if midrun_step >= 0 else ""
++        if group:
++            extra += f" a_env={res['alpha_env_mean']:.3f} a_act={res['alpha_act_mean']:.3f}"
+         print(f"[SCREEN] {mode:14s} return={res['norm_return_mean']:.3f} survive={res['survival_rate']:.3f} "
+               f"alpha={res['alpha_mean']:.3f}{extra}", flush=True)
+ 
+-- 
+2.34.1
+

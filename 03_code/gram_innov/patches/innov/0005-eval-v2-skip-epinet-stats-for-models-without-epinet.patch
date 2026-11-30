@@ -1,0 +1,32 @@
+From c3532bba8dd45976263c8840c1e42f8d39c8e860 Mon Sep 17 00:00:00 2001
+From: lyy-innov <lyy-innov@localhost>
+Date: Fri, 27 Nov 2026 21:57:37 +0800
+Subject: [PATCH 5/6] eval v2: skip epinet stats for models without epinet
+
+---
+ source/screen_eval_v2.py | 9 +++++----
+ 1 file changed, 5 insertions(+), 4 deletions(-)
+
+diff --git a/source/screen_eval_v2.py b/source/screen_eval_v2.py
+index 4644bad..1d0588b 100644
+--- a/source/screen_eval_v2.py
++++ b/source/screen_eval_v2.py
+@@ -139,10 +139,11 @@ def main():
+             if t == midrun_step:
+                 ctx = apply_scale(midrun_scale)
+                 alive_at_fault = alive.clone()
+-            latent_all, _, _ = ac.encode_history_epinet(obs_history)
+-            var_sum += latent_all.var(dim=0) * alive.unsqueeze(-1)
+-            _, _, _, alpha_t = ac.calculate_epinet_metrics(obs_history)
+-            alpha_sum += alpha_t * alive
++            if ac.history_epinet:  # only GRAM has an epinet; contextual RL / others skip these statistics
++                latent_all, _, _ = ac.encode_history_epinet(obs_history)
++                var_sum += latent_all.var(dim=0) * alive.unsqueeze(-1)
++                _, _, _, alpha_t = ac.calculate_epinet_metrics(obs_history)
++                alpha_sum += alpha_t * alive
+             steps += alive
+ 
+             if mode == "gram":
+-- 
+2.34.1
+

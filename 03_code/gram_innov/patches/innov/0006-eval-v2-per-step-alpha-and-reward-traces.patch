@@ -1,0 +1,51 @@
+From 51879bd4f6fc3d43e7b4a61cedd0824ef474a91c Mon Sep 17 00:00:00 2001
+From: lyy-innov <lyy-innov@localhost>
+Date: Fri, 27 Nov 2026 22:03:24 +0800
+Subject: [PATCH 6/6] eval v2: per-step alpha and reward traces
+
+---
+ source/screen_eval_v2.py | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/source/screen_eval_v2.py b/source/screen_eval_v2.py
+index 1d0588b..562cd8a 100644
+--- a/source/screen_eval_v2.py
++++ b/source/screen_eval_v2.py
+@@ -128,6 +128,8 @@ def main():
+         var_sum = torch.zeros((n, ac.history_encoder[-1].out_features), device=dev)
+         steps = torch.zeros(n, device=dev)
+         alive_at_fault = torch.ones(n, device=dev)
++        alpha_trace = []   # mean alpha over alive envs at each step (detection latency)
++        reward_trace = []  # mean per-step reward over alive envs (recovery curve)
+ 
+         obs, _ = env.reset()
+         obs = runner.obs_normalizer(obs).to(dev)
+@@ -144,6 +146,7 @@ def main():
+                 var_sum += latent_all.var(dim=0) * alive.unsqueeze(-1)
+                 _, _, _, alpha_t = ac.calculate_epinet_metrics(obs_history)
+                 alpha_sum += alpha_t * alive
++                alpha_trace.append(((alpha_t * alive).sum() / alive.sum().clamp(min=1)).item())
+             steps += alive
+ 
+             if mode == "gram":
+@@ -162,6 +165,7 @@ def main():
+             obs_history = runner._update_observation_history(obs_history, obs, reset_ids)
+             unc = ac.calculate_uncertainty_metric(obs_history)
+ 
++            reward_trace.append(((rewards * alive).sum() / alive.sum().clamp(min=1)).item())
+             total_rewards += rewards * alive
+             if midrun_step >= 0 and t >= midrun_step:
+                 post_rewards += rewards * alive
+@@ -178,6 +182,9 @@ def main():
+             "epinet_var_per_dim": (var_sum / steps_c.unsqueeze(-1)).mean(dim=0).tolist(),
+             "per_env_return": [round(x, 4) for x in norm.tolist()],
+             "per_env_survived": survived.tolist(),
++            "alpha_trace": [round(x, 4) for x in alpha_trace],
++            "reward_trace": [round(x, 5) for x in reward_trace],
++            "alive_frac_end": alive.mean().item(),
+         }
+         if midrun_step >= 0:
+             post_norm = post_rewards / (0.03 * (T - midrun_step))
+-- 
+2.34.1
+

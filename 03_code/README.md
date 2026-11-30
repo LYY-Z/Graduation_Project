@@ -7,6 +7,7 @@
 
 | 目录 | 用途 | 状态 |
 |---|---|---|
+| [gram_innov](gram_innov/README.md) | **我们对 GRAM 的全部修改**（复现、创新实验、Go2-W 移植、分组不确定性原型）的 git 补丁与服务器脚本备份 | ★ 当前主线 |
 | [references](references/README.md) | FLAIR、TAM、BabyLocoFormer、MetaMorph 等参考仓库 | 调研参考（TAM 为老师推荐论文的代码） |
 | [diffusion_policy_ur7e](diffusion_policy_ur7e/README.CN.md) | UR7e 与腕部相机适配项目 | 历史项目，已不在主线（平台已改为只做 Go2-W） |
 | [diffusion_policy](diffusion_policy/README.md) | 原 Diffusion Policy 源码 | 历史调研，已不在主线 |
