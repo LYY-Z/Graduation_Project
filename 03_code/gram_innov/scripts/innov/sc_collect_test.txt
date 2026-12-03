@@ -1,0 +1,9 @@
+nominal|10||
+fault0|11||@ALLM
+mass9|12||--base_mass_min 9 --base_mass_max 9
+mass6|13||--base_mass_min 6 --base_mass_max 6
+fz90|14|const:0,0,-90,0,0,0|
+fy40|15|const:0,40,0,0,0,0|
+offc|16|const:0,0,-60,6,0,0|
+slope10|17||--terrain_slope_degrees 10
+fric002|18||--friction_mult_min 0.02 --friction_mult_max 0.02

@@ -1,0 +1,12 @@
+# body-level, non-fault changes (none of them in training) + references
+nominal||
+fault0||@ALLM
+mass6||--base_mass_min 6 --base_mass_max 6
+mass9||--base_mass_min 9 --base_mass_max 9
+fz60|const:0,0,-60,0,0,0|
+fz90|const:0,0,-90,0,0,0|
+fy40|const:0,40,0,0,0,0|
+fxm40|const:-40,0,0,0,0,0|
+offc|const:0,0,-60,6,0,0|
+slope10||--terrain_slope_degrees 10
+fric002||--friction_mult_min 0.02 --friction_mult_max 0.02
