@@ -148,3 +148,4 @@
 - 2026-12-03 17:00：7.20 快速门控 (10,10)：9 kg 0.597/0.608（达到目标，约为理想上限的 94%），但 6 kg 降 0.013/0.021，按预注册未全部通过，剩下的问题是'分级响应'；7.21：9 kg 有 74% 的时刻被解码成电机故障（正常 0.7%），全体 0.62 倍 vs 9 kg 观测 97.9% 可分，静力等价理论作废。创新验证文档第 8 节重写为全过程总结（[8](05_experiments/innovation_validation.CN.md)）
 - 2026-12-03 17:30：7.22 快速分级未通过（9 kg 0.53/0.57；6 kg 基本无损）；信任值随负载单调变化但映射偏宽松。写成给专家评审的完整文档 [06_reports/expert_review/innovation_review_2026-12-03.CN.md](06_reports/expert_review/innovation_review_2026-12-03.CN.md)
 - 2026-12-03 17:40：GPU0 启动 gram_group 种子 3 训练（所有候选方法都建在它上面，最终统计需要 ≥ 3 个种子；代码提交 34736bc，相对 s1/s2 的 617c5e4 只多了评估与采集脚本，训练代码相同）。GPU1 留给 v3b 或其他检验
+- 2026-12-03 19:00：为明天和老师讨论选题写了领域现状 + 工作总结文档 [06_reports/topic_discussion/adaptive_robust_locomotion_landscape.CN.md](06_reports/topic_discussion/adaptive_robust_locomotion_landscape.CN.md)（内容全部来自仓库已有的检索、查新与实验记录）
