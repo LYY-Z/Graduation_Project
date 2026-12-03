@@ -12,7 +12,7 @@ import torch
 import torch.nn as nn
 
 ck, basef, tdir, edir, out = sys.argv[1:6]
-dev = "cuda"
+import os; dev = os.environ.get("DEV", "cuda")
 torch.manual_seed(0); np.random.seed(0)
 
 

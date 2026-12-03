@@ -11,7 +11,7 @@ import torch.nn as nn
 
 ck, out, epochs, files = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4:]
 torch.manual_seed(0); np.random.seed(0)
-dev = "cuda"
+import os; dev = os.environ.get("DEV", "cuda")
 sd = torch.load(ck, map_location="cpu")["model_state_dict"]
 enc = nn.Sequential(nn.Flatten(), nn.Linear(720, 512), nn.ELU(), nn.Linear(512, 256), nn.ELU(),
                     nn.Linear(256, 128), nn.ELU(), nn.Linear(128, 8))
