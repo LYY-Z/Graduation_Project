@@ -149,3 +149,4 @@
 - 2026-12-03 17:30：7.22 快速分级未通过（9 kg 0.53/0.57；6 kg 基本无损）；信任值随负载单调变化但映射偏宽松。写成给专家评审的完整文档 [06_reports/expert_review/innovation_review_2026-12-03.CN.md](06_reports/expert_review/innovation_review_2026-12-03.CN.md)
 - 2026-12-03 17:40：GPU0 启动 gram_group 种子 3 训练（所有候选方法都建在它上面，最终统计需要 ≥ 3 个种子；代码提交 34736bc，相对 s1/s2 的 617c5e4 只多了评估与采集脚本，训练代码相同）。GPU1 留给 v3b 或其他检验
 - 2026-12-03 19:00：为明天和老师讨论选题写了领域现状 + 工作总结文档 [06_reports/topic_discussion/adaptive_robust_locomotion_landscape.CN.md](06_reports/topic_discussion/adaptive_robust_locomotion_landscape.CN.md)（内容全部来自仓库已有的检索、查新与实验记录）
+- 2026-12-03 20:10：核查 Codex 审查意见并逐条回应（[8.8](05_experiments/innovation_validation.CN.md)）。接受：探针不等于因果、开局与中途变化不同、延迟分解路径不统一（已核实代码）、v3a 不能证明需要 τ、可在开发集上调映射等。做完对照：解码距离明显优于直接隐变量距离（9 kg 检出 90% vs 69%，湿滑误报 25% vs 93%），解码器保留。GPU1 运行 7.23.2 因果检验（teacher_act / shuffle_act / 同路径延迟 / 整体退回对照）
