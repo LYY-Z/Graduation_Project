@@ -1,0 +1,5 @@
+# behaviour suite (gram mode only): commands, joint angles
+nominal|none|all|0||
+dead|dead|all|0||
+lock_on300|lock|all|300||
+dead_on300|dead|all|300||

@@ -1,0 +1,12 @@
+# Go2-W main suite: tag|W_FAULT|W_SET|W_ONSET|WRENCH|extra args
+nominal|none|all|0||
+dead|dead|all|0||
+lock|lock|all|0||
+dead_on300|dead|all|300||
+lock_on300|lock|all|300||
+weak03|weak:0.3|all|0||
+mass6|none|all|0||--base_mass_min 6 --base_mass_max 6
+mass9|none|all|0||--base_mass_min 9 --base_mass_max 9
+fz90|none|all|0|const:0,0,-90,0,0,0|
+fric01|none|all|0||--friction_mult_min 0.1 --friction_mult_max 0.1
+mass6dead|dead|all|0||--base_mass_min 6 --base_mass_max 6

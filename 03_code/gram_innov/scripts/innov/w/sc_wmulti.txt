@@ -1,0 +1,4 @@
+# two dead actuators of the same type on two legs (untrained combination)
+two_diag|dead|all|0|||diag_same
+two_side|dead|all|0|||side_same
+two_axle|dead|all|0|||axle_same

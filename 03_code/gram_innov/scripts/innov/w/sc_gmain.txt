@@ -1,0 +1,7 @@
+# Go2 (pure leg) comparison suite with the same script
+nominal|none|all|0||
+dead|dead|legs|0||
+lock|lock|legs|0||
+dead_on300|dead|legs|300||
+lock_on300|lock|legs|300||
+weak03|weak:0.3|legs|0||

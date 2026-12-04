@@ -1,0 +1,4 @@
+legdead_fric03|dead|legs|0||--friction_mult_min 0.3 --friction_mult_max 0.3|
+legdead_fric01|dead|legs|0||--friction_mult_min 0.1 --friction_mult_max 0.1|
+nom_fric03|none|all|0||--friction_mult_min 0.3 --friction_mult_max 0.3|
+nom_fric01|none|all|0||--friction_mult_min 0.1 --friction_mult_max 0.1|

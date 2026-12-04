@@ -1,0 +1,19 @@
+# 7.27 unseen-condition sweep: is "confident misattribution" (deployed < robust anchor) a general failure or only vertical payload?
+kp15||--motor_Kp 15
+kp40||--motor_Kp 40
+kd02||--motor_Kd 0.2
+kd10||--motor_Kd 1.0
+allweak06||--motor_strength_mult_min 0.6 --motor_strength_mult_max 0.6
+allstrong15||--motor_strength_mult_min 1.5 --motor_strength_mult_max 1.5
+bias02||--joint_bias_min 0.2 --joint_bias_max 0.2
+biasm02||--joint_bias_min -0.2 --joint_bias_max -0.2
+rough5||--terrain_roughness_cm 5
+slope15||--terrain_slope_degrees 15
+vel15||--target_x_vel_min 1.5 --target_x_vel_max 1.5 --target_y_vel_min 0 --target_y_vel_max 0
+hip10||--hip_scale_mult 1.0
+massm3||--base_mass_min -3 --base_mass_max -3
+mass3fault||--base_mass_min 3 --base_mass_max 3 @ALLM
+fzup40|const:0,0,40,0,0,0|
+fx40|const:40,0,0,0,0,0|
+ty6|const:0,0,0,0,6,0|
+tz6|const:0,0,0,0,0,6|
