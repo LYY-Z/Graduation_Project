@@ -1,0 +1,2 @@
+mass12||--base_mass_min 12 --base_mass_max 12
+mass6fault||--base_mass_min 6 --base_mass_max 6 @ALLM
