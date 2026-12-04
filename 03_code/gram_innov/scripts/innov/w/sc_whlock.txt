@@ -1,0 +1,2 @@
+hlock_on0|hardlock|all|0|||
+hlock_on300|hardlock|all|300|||

@@ -1,0 +1,5 @@
+# run with W_MECH=1 (gram only): weval.sh 1 go2w <run> wmech3_fault_s1 sc_wmech2.txt 2048 gram
+legdead|dead|legs|0|||
+legdead_fric03|dead|legs|0||--friction_mult_min 0.3 --friction_mult_max 0.3|
+legdead_fric01|dead|legs|0||--friction_mult_min 0.1 --friction_mult_max 0.1|
+nominal|none|all|0|||
