@@ -8,6 +8,7 @@ BRANCHES = {
     "D": "D 出事时兜底",
     "E": "E 结构 先验 平台",
     "XB": "X 横向问题",
+    "NB": "NB 邻近领域可借鉴",
 }
 
 # id: (short label, branch, kind)  kind: M = method family, L = limitation
@@ -64,6 +65,38 @@ NODES = {
     "L13": ("L13 黑箱 不可解释", "E", "L"),
 
     "L6": ("L6 评测不统一 无鲁棒性指标", "XB", "L"),
+
+    # ---- NB: ideas from neighbouring fields (round R11). For NB idea nodes (kind L) the status means
+    # TRANSFER status into learned legged / wheeled-legged locomotion, NOT whether the problem is solved:
+    # open = 检索未见, part = 部分迁移, done = 已进入学习型足式（轮足仍未见）. Evidence: _neighbor_transfer_check.CN.md
+    "N1F": ("N1 容错控制 被动 主动 FDI", "NB", "M"),
+    "N2A": ("N2 控制分配 过驱动系统", "NB", "M"),
+    "N3R": ("N3 冗余与损伤恢复 试错 行为库", "NB", "M"),
+    "N4S": ("N4 安全 RL 安全滤波 Simplex", "NB", "M"),
+    "N5U": ("N5 不确定性 系统级 OOD", "NB", "M"),
+    "NT5": ("可达力集 事先判断哪些故障可补偿", "NB", "L"),
+    "NT7": ("异类执行器互替 轮顶腿 功能冗余", "NB", "L"),
+    "NT3": ("分配层分离 故障只改分配层", "NB", "L"),
+    "NT17": ("对误诊和检测延迟鲁棒 被动转主动", "NB", "L"),
+    "NT10": ("可诊断性 电机失效与低摩擦能否区分", "NB", "L"),
+    "NT9": ("主动诊断 探测动作", "NB", "L"),
+    "NT6": ("故障后降级 命令按剩余能力收缩", "NB", "L"),
+    "NT4": ("执行器效率连续估计", "NB", "L"),
+    "NT18": ("统一容错评测 降级曲线 功能范围", "NB", "L"),
+    "NT15": ("看闭环后果的 OOD 监控", "NB", "L"),
+    "NT16": ("认知与偶然不确定性分离", "NB", "L"),
+    "NT8": ("多模型概率加权切换 MMAE", "NB", "L"),
+    "NT11": ("行为库试错 QD IT&E", "NB", "L"),
+    "NT13": ("Simplex 备份控制器", "NB", "L"),
+    "NT14": ("CBF HJ 安全滤波", "NB", "L"),
+}
+
+# which open node of the main tree each NB idea could help close (used in details / 05 file)
+NB_CLOSES = {
+    "NT5": ["M12W", "L15", "L12a"], "NT7": ["M12W"], "NT3": ["M12W", "L15"], "NT17": ["L10a", "L10"],
+    "NT10": ["L10a", "L15"], "NT9": ["L10a"], "NT6": ["M12W", "M11F", "L5"], "NT4": ["L8", "L10"],
+    "NT18": ["L6", "L12a"], "NT15": ["L10", "L3"], "NT16": ["L10a"], "NT8": ["L15", "L10"],
+    "NT11": ["L9", "L3"], "NT13": ["L5", "L9", "M11F"], "NT14": ["L5"],
 }
 
 # Each round: id, title, card, new (set of node ids first appearing), status (dict L-id -> 'open'|'part'|'done'),
@@ -99,3 +132,13 @@ ROUNDS.append(dict(id="R10", year="2025-26", title="综述之后：2025–2026 �
     status={"L3": "part", "L10": "part", "L11": "part", "L12": "part", "L8": "part", "L17": "done",
             "L10a": "open", "M11F": "open", "M12W": "open", "L12a": "open"},
     star={"M11F", "M12W"}))
+
+# R11 is not a year in the chain: it is a side round that reads neighbouring-field surveys (05_neighbor_fields.CN.md).
+ROUNDS.append(dict(id="R11", year="邻近领域", title="邻近领域综述 15 篇：容错控制 控制分配 冗余恢复 安全 RL OOD 无人机与车辆",
+    card="05_neighbor_fields.CN.md",
+    new={"N1F", "N2A", "N3R", "N4S", "N5U", "NT5", "NT7", "NT3", "NT17", "NT10", "NT9", "NT6", "NT4", "NT18",
+         "NT15", "NT16", "NT8", "NT11", "NT13", "NT14"},
+    status={"NT5": "open", "NT7": "open", "NT3": "open", "NT17": "open", "NT10": "open", "NT9": "open",
+            "NT6": "part", "NT4": "part", "NT18": "part", "NT15": "part", "NT16": "open", "NT8": "part",
+            "NT11": "part", "NT13": "done", "NT14": "done"},
+    star={"NT9", "NT18", "NT15", "NT5"}))

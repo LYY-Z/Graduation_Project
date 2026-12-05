@@ -1,0 +1,27 @@
+# smoke tests of every new disturbance type, 64 envs, M2s1 deployed mode (SM), one 3-mode (SM3) and one DR model (SMD)
+0|SM|smoke|dmask_rand3|64|W_DMASK=rand:3:all|
+0|SM|smoke|dmask_leg3w|64|W_DMASK=grp:0+4+8+12;1+5+9+13;2+6+10+14;3+7+11+15|
+0|SM|smoke|dmask_weak|64|W_DMASK=rand:2:legs W_MFAULT=weak:0.2|
+0|SM|smoke|dmask_hlock|64|W_DMASK=rand:2:all W_MFAULT=hardlock W_ONSET=100|
+0|SM|smoke|delay2|64|W_ADELAY=2|
+0|SM|smoke|anoise05|64|W_ANOISE=0.5|
+0|SM|smoke|kp050|64||--motor_Kp 12.5
+0|SM|smoke|tlim050|64|W_TLIM=0.5|
+0|SM|smoke|obsnoise05|64|W_OBSNOISE=5|
+0|SM|smoke|gbias20|64|W_GBIAS=20,0|
+0|SM|smoke|gyrob|64|W_GYROBIAS=0,0,0.5|
+0|SM|smoke|enc030|64|W_ENCOFF=0.3 W_SET=legs|
+0|SM|smoke|m12_front|64|W_PAYLOAD_OFF=0.2,0,0|--base_mass_min 12 --base_mass_max 12
+0|SM|smoke|fricL01|64|W_FRICSIDE=L:0.1|--friction_mult_min 1 --friction_mult_max 1
+0|SM|smoke|stairs_up10|64|W_TERRAIN=stairs_up:0.1|
+0|SM|smoke|stairs_dn10|64|W_TERRAIN=stairs_down:0.1|
+0|SM|smoke|obst10|64|W_TERRAIN=obst:0.1|
+0|SM|smoke|rough08|64||--terrain_roughness_cm 8
+0|SM|smoke|push_lat20|64|W_PUSH=300:0,2.0,0|
+0|SM|smoke|bw_fx60|64|W_BWRENCH=60,0,0,0,0,0|
+0|SM|smoke|bw_tz10|64|W_BWRENCH=0,0,0,0,0,10|
+0|SM|smoke|roll090|64|W_NOTERM=1 W_INIT=roll:90|
+0|SM|smoke|initvx2|64|W_NOTERM=1 W_INIT=vx:2,vy:0|
+0|SM|smoke|cmd_vy10_rev|64|W_CMDSET=0,1,0 W_CMDREV=500|
+0|SM3|smoke|dmask_rand2_3modes|64|W_DMASK=rand:2:all|
+0|SMD|smoke|dr_push_fore20|64|W_PUSH=300:2.0,0,0|

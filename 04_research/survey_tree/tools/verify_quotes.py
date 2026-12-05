@@ -15,6 +15,21 @@ MAP = {
  "2026_aljalbout_realitygap": ["S_2510.20808.txt"],
  "2026_noninertial_legged": ["S_2604.20990.txt"],
  "2026_frontiers_quadruped": ["../frontiers2026/*.txt"],
+ # neighbouring-field surveys (05_neighbor_fields.CN.md)
+ "N1_2020_abbaspour_aftc": ["S_abbaspour2020.txt"],
+ "N1_2026_sheikhi_fdi": ["S_sheikhi2026.txt"],
+ "N1_2025_airev_robotftc": ["S_airev2025.txt"],
+ "N2_2023_blaha_controlallocation": ["S_blaha2023.txt"],
+ "N2_2021_stolte_vehicleftc": ["S_A_2103.13671.txt"],
+ "N6_2021_fourlas_uavftc": ["S_fourlas2021.txt"],
+ "N3_2020_chatzilygeroudis_fewtrials": ["S_A_1807.02303.txt", "S_A_2012.04322.txt"],
+ "N3_2017_zhang_resilient": ["S_zhang2017resilient.txt"],
+ "N3_2024_quamar_manipulatorftc": ["S_A_2402.02980.txt"],
+ "N4_2015_garcia_saferl": ["S_garcia2015.txt"],
+ "N4_2022_brunke_safelearning": ["S_A_2108.06266.txt"],
+ "N4_2024_hsu_safetyfilter": ["S_A_2309.05837.txt"],
+ "N5_2022_lockwood_uncertaintyrl": ["S_A_2208.09052.txt"],
+ "N5_2022_sinha_systemood": ["S_A_2212.14020.txt"],
 }
 def norm(s):
     s = s.replace("ﬁ", "fi").replace("ﬂ", "fl").replace("ﬀ", "ff").replace("ﬃ", "ffi")

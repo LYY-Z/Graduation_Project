@@ -1,0 +1,344 @@
+From 686fa7a145266cb2b2cd49fab0d612f15ca54c0a Mon Sep 17 00:00:00 2001
+From: lyy <lyy@local>
+Date: Sat, 5 Dec 2026 14:41:09 +0800
+Subject: [PATCH] wfam: optional extended training fault family
+ (GRAM_FAULT_FAMILY=1, default off): per-episode dead/weak/lock/two-dead,
+ random onset, in-place motor context, per-step stored context
+
+---
+ source/algs/gram/gram_on_policy_runner.py |   3 +
+ source/envs/context_env_wrapper.py        |  15 ++
+ source/envs/fault_family.py               | 281 ++++++++++++++++++++++
+ 3 files changed, 299 insertions(+)
+ create mode 100644 source/envs/fault_family.py
+
+diff --git a/source/algs/gram/gram_on_policy_runner.py b/source/algs/gram/gram_on_policy_runner.py
+index 4e5de55..570d44a 100644
+--- a/source/algs/gram/gram_on_policy_runner.py
++++ b/source/algs/gram/gram_on_policy_runner.py
+@@ -313,6 +313,9 @@ class GRAMOnPolicyRunner(OnPolicyRunner):
+                         robust_masks = self._update_robust_masks_on_reset(robust_masks, reset_env_ids)
+                         robust_masks = robust_masks.to(self.device)
+ 
++                    if getattr(self.env, "dynamic_context", False):
++                        # [wfam] context changes within an episode: store the context seen at this transition
++                        self.alg.storage.context[self.alg.storage.step].copy_(self.alg.context)
+                     actions = self.alg.act(obs, critic_obs, obs_history, robust_masks)
+                     obs, rewards, dones, infos = self.env.step(actions)
+                     obs = self.obs_normalizer(obs)
+diff --git a/source/envs/context_env_wrapper.py b/source/envs/context_env_wrapper.py
+index a5bf2db..dd37629 100644
+--- a/source/envs/context_env_wrapper.py
++++ b/source/envs/context_env_wrapper.py
+@@ -17,6 +17,21 @@ class ContextRslRlVecEnvWrapper(RslRlVecEnvWrapper):
+         self._setup_context_args(inputs_cfg)
+         self._set_context()
+ 
++        # [wfam] optional extended fault family (training only; default off = original behaviour)
++        self._ff = None
++        self.dynamic_context = False
++        if os.environ.get("GRAM_FAULT_FAMILY", "0") == "1" and not getattr(inputs_cfg, "eval_mode", False):
++            from source.envs.fault_family import FaultFamily
++
++            self._ff = FaultFamily(self)
++            self.dynamic_context = True
++
++    def step(self, actions):
++        out = super().step(actions)
++        if self._ff is not None:
++            self._ff.post_step()
++        return out
++
+     def _setup_context_args(self, inputs_cfg):
+ 
+         # Body mass
+diff --git a/source/envs/fault_family.py b/source/envs/fault_family.py
+new file mode 100644
+index 0000000..4dd9b30
+--- /dev/null
++++ b/source/envs/fault_family.py
+@@ -0,0 +1,281 @@
++"""[wfam] Extended training fault family for Go2-W (new file; not part of the original GRAM code).
++
++Enabled only when GRAM_FAULT_FAMILY=1 and the env is a TRAINING env (inputs_cfg.eval_mode False). When disabled nothing
++in this file runs and training behaves exactly as before (one fixed dead actuator per env, drawn at actuator construction).
++
++Behaviour when enabled (per env, resampled at EVERY episode reset):
++  healthy with prob GRAM_FF_HEALTHY (0.5); otherwise one fault type drawn with weights GRAM_FF_W
++  (default "dead:1,weak:1,lock:1,two:1"):
++    dead  one actuator of 16 (12 legs + 4 wheels), torque scale 0
++    weak  one actuator, torque scale s ~ U[GRAM_FF_WEAK_MIN, GRAM_FF_WEAK_MAX] = U[0, 0.5]
++    lock  one actuator, torque scale 0 + joint held at its angle q0 at onset (same mechanism as w_eval.py `hardlock`,
++          mode both): PhysX position limit [q0-eps, q0+eps] (eps GRAM_FF_LOCK_EPS 0.005; legs only, wheels are continuous
++          joints) + PhysX drive stiffness GRAM_FF_LOCK_K 1e5 / damping GRAM_FF_LOCK_D 1e3 toward q0. Soft limits and
++          default joint pos (rewards, action clamp, resets) are restored to the original values.
++    two   two actuators on two DIFFERENT legs, both torque scale 0
++  onset: step 0 of the episode with prob GRAM_FF_ONSET0 (0.5), else uniform integer in [1, GRAM_FF_ONSET_MAX] (750 = 15 s).
++  Before onset the env is healthy (and its context says so).
++Context (privileged input of the GRAM teacher): unchanged layout (mass 1 + friction 1 + joint bias 12 + motor strength 16).
++  The 16 motor-strength entries are updated in place at onset / reset with the same scaling as the original code:
++  -1 + 2*(scale - 0.8)/0.4, scale = base strength (U[0.8,1.2] drawn once per env, as before) x fault multiplier.
++  dead -> scale 0; weak -> s*base; two -> two zeros; lock -> 0, i.e. lock is NOT distinguishable from dead in the context.
++GRAM_FF_DEBUG=1 prints per-type statistics every GRAM_FF_DEBUG_EVERY (200) env steps (smoke test).
++"""
++import os
++
++import numpy as np
++import torch
++
++TYPES = ["dead", "weak", "lock", "two"]
++
++
++class FaultFamily:
++    def __init__(self, wrapper):
++        self.w = wrapper
++        u = wrapper.unwrapped
++        self.u = u
++        self.robot = u.scene["robot"]
++        self.dev = wrapper.device
++        self.n = wrapper.num_envs
++        r = self.robot
++        self.legs = r.actuators["base_legs"]
++        self.wheels = r.actuators["wheels"]
++
++        def jidx(a):
++            j = a.joint_indices
++            return torch.arange(r.num_joints, device=self.dev)[j] if isinstance(j, slice) else torch.as_tensor(j, device=self.dev)
++
++        self.leg_j, self.wheel_j = jidx(self.legs), jidx(self.wheels)
++        self.act_j = torch.cat([self.leg_j, self.wheel_j])  # actuator id (0-11 legs, 12-15 wheels) -> articulation joint
++        self.nl = len(self.leg_j)
++        self.na = len(self.act_j)
++        names = [r.joint_names[i] for i in self.act_j.tolist()]
++        legn = ["FL", "FR", "RL", "RR"]
++        self.act_leg = torch.tensor([legn.index(nm[:2]) for nm in names], device=self.dev)
++        self.is_wheel = torch.zeros(self.na, dtype=torch.bool, device=self.dev)
++        self.is_wheel[self.nl:] = True
++        print("[FF] actuators:", list(enumerate(names)), flush=True)
++        print("[FF] wheel joint limits (env0):", r.data.joint_pos_limits[0, self.wheel_j].tolist(), flush=True)
++        if os.environ.get("GRAM_FF_QUIET_PHYSX", "1") == "1":
++            # writing per-env leg limits re-sends the whole limit array; PhysX rejects the (unlimited) wheel entries with
++            # one error line per env and wheel (same as w_eval.py hardlock); the leg limits are applied. Silence that channel.
++            try:
++                import carb
++
++                carb.settings.get_settings().set_string("/log/channels/omni.physx.plugin", "fatal")
++                print("[FF] set /log/channels/omni.physx.plugin = fatal", flush=True)
++            except Exception as ex:  # noqa: BLE001
++                print("[FF] could not silence physx channel:", ex, flush=True)
++
++        # base strength: the original U[min,max] draw; entries zeroed by the original fault mask get a fresh draw
++        lo, hi = self.legs.cfg.motor_strength_mult_min, self.legs.cfg.motor_strength_mult_max
++        base = torch.cat([self.legs._effort_scale, self.wheels._effort_scale], dim=-1).clone()
++        fresh = torch.empty_like(base).uniform_(lo, hi)
++        self.base = torch.where(base == 0, fresh, base)
++        self.ctx_lo = getattr(wrapper, "motor_strength_mult_context_scale_min", 0.8)
++        self.ctx_rng = getattr(wrapper, "motor_strength_mult_context_scale_range", 0.4)
++
++        e = os.environ.get
++        self.p_healthy = float(e("GRAM_FF_HEALTHY", "0.5"))
++        wts = dict(kv.split(":") for kv in e("GRAM_FF_W", "dead:1,weak:1,lock:1,two:1").split(","))
++        p = torch.tensor([float(wts.get(t, 0)) for t in TYPES])
++        self.type_p = (p / p.sum()).to(self.dev)
++        self.weak_lo, self.weak_hi = float(e("GRAM_FF_WEAK_MIN", "0.0")), float(e("GRAM_FF_WEAK_MAX", "0.5"))
++        self.p_onset0 = float(e("GRAM_FF_ONSET0", "0.5"))
++        self.onset_max = int(e("GRAM_FF_ONSET_MAX", "750"))
++        self.eps = float(e("GRAM_FF_LOCK_EPS", "0.005"))
++        self.K, self.D = float(e("GRAM_FF_LOCK_K", "1e5")), float(e("GRAM_FF_LOCK_D", "1e3"))
++        self.debug = e("GRAM_FF_DEBUG", "0") == "1"
++        self.debug_every = int(e("GRAM_FF_DEBUG_EVERY", "200"))
++        print(f"[FF] enabled: healthy={self.p_healthy} types={dict(zip(TYPES, self.type_p.tolist()))} weak=U[{self.weak_lo},{self.weak_hi}]"
++              f" onset0={self.p_onset0} onset_max={self.onset_max} lock eps={self.eps} K={self.K} D={self.D}", flush=True)
++
++        n, dev = self.n, self.dev
++        self.ftype = torch.full((n,), -1, dtype=torch.long, device=dev)   # -1 healthy, else index in TYPES
++        self.a1 = torch.zeros(n, dtype=torch.long, device=dev)
++        self.a2 = torch.full((n,), -1, dtype=torch.long, device=dev)
++        self.sval = torch.zeros(n, device=dev)
++        self.onset = torch.zeros(n, dtype=torch.long, device=dev)
++        self.active = torch.zeros(n, dtype=torch.bool, device=dev)
++        self.locked = torch.zeros(n, dtype=torch.bool, device=dev)
++        self.q0 = torch.zeros(n, device=dev)
++        self.ar = torch.arange(n, device=dev)
++        self.orig_lim = r.data.joint_pos_limits.clone()
++        self.orig_soft = r.data.soft_joint_pos_limits.clone()
++        self.orig_def = r.data.default_joint_pos.clone()
++        self.nstep = 0
++        self.stats = {}
++        # start: every env healthy (base strength), then draw a fault for every env
++        self._write_scale(self.ar)
++        self._sample(self.ar)
++        self._update_context(self.ar)
++
++    # ------------------------------------------------------------------ sampling / applying
++    def _sample(self, ids):
++        k = len(ids)
++        if k == 0:
++            return
++        dev = self.dev
++        healthy = torch.rand(k, device=dev) < self.p_healthy
++        t = torch.multinomial(self.type_p, k, replacement=True)
++        t[healthy] = -1
++        a1 = torch.randint(0, self.na, (k,), device=dev)
++        # second actuator on a different leg: draw among the 12 actuators of the other three legs
++        leg1 = self.act_leg[a1]
++        cand = torch.stack([torch.nonzero(self.act_leg != l).squeeze(-1) for l in range(4)])  # (4, 12)
++        a2 = cand[leg1, torch.randint(0, cand.shape[1], (k,), device=dev)]
++        a2[t != 3] = -1
++        s = torch.empty(k, device=dev).uniform_(self.weak_lo, self.weak_hi)
++        on = torch.randint(1, self.onset_max + 1, (k,), device=dev)
++        on[torch.rand(k, device=dev) < self.p_onset0] = 0
++        self.ftype[ids], self.a1[ids], self.a2[ids], self.sval[ids], self.onset[ids] = t, a1, a2, s, on
++        self.active[ids] = False
++
++    def _mult(self, ids):
++        """fault multiplier (k, 16) for envs ids according to their (active) fault."""
++        m = torch.ones((len(ids), self.na), device=self.dev)
++        act = self.active[ids]
++        t = self.ftype[ids]
++        r = torch.arange(len(ids), device=self.dev)
++        sel = act & (t >= 0)
++        val = torch.where(t == 1, self.sval[ids], torch.zeros_like(self.sval[ids]))
++        m[r[sel], self.a1[ids][sel]] = val[sel]
++        sel2 = act & (t == 3)
++        m[r[sel2], self.a2[ids][sel2]] = 0.0
++        return m
++
++    def _write_scale(self, ids):
++        sc = self.base[ids] * self._mult(ids)
++        self.legs._effort_scale[ids] = sc[:, : self.nl]
++        self.wheels._effort_scale[ids] = sc[:, self.nl :]
++
++    def _update_context(self, ids):
++        sc = self.base[ids] * self._mult(ids)
++        c = -1 + 2 * (sc - self.ctx_lo) / self.ctx_rng
++        if os.environ.get("GRAM_HIDE_MOTOR_CONTEXT", "0") == "1":
++            c = torch.zeros_like(c)
++        self.w.context[ids, -self.na :] = c   # in place: the runner / PPO hold references to this tensor
++
++    def _engage_lock(self, ids):
++        r = self.robot
++        j = self.act_j[self.a1[ids]]
++        q0 = r.data.joint_pos[ids, j].clone()
++        self.q0[ids] = q0
++        k = len(ids)
++        rr = torch.arange(k, device=self.dev)
++        leg = ~self.is_wheel[self.a1[ids]]
++        if leg.any():
++            li = ids[leg]
++            lim = r.data.joint_pos_limits[li].clone()
++            lim[rr[: len(li)], j[leg], 0] = q0[leg] - self.eps
++            lim[rr[: len(li)], j[leg], 1] = q0[leg] + self.eps
++            r.write_joint_position_limit_to_sim(lim, env_ids=li, warn_limit_violation=False)
++            r.data.soft_joint_pos_limits[:] = self.orig_soft
++            r.data.default_joint_pos[li] = self.orig_def[li]
++        st = torch.zeros((k, r.num_joints), device=self.dev)
++        st[rr, j] = self.K
++        dm = torch.zeros((k, r.num_joints), device=self.dev)
++        dm[rr, j] = self.D
++        r.write_joint_stiffness_to_sim(st, env_ids=ids)
++        r.write_joint_damping_to_sim(dm, env_ids=ids)
++        tgt = r.data.joint_pos.clone()
++        tgt[ids, j] = q0
++        r.root_physx_view.set_dof_position_targets(tgt, ids)
++        r.root_physx_view.set_dof_velocity_targets(torch.zeros_like(tgt), ids)
++        self.locked[ids] = True
++
++    def _release_lock(self, ids):
++        if len(ids) == 0:
++            return
++        r = self.robot
++        r.write_joint_position_limit_to_sim(self.orig_lim[ids].clone(), env_ids=ids, warn_limit_violation=False)
++        r.data.soft_joint_pos_limits[:] = self.orig_soft
++        r.data.default_joint_pos[ids] = self.orig_def[ids]
++        z = torch.zeros((len(ids), r.num_joints), device=self.dev)
++        r.write_joint_stiffness_to_sim(z, env_ids=ids)
++        r.write_joint_damping_to_sim(z, env_ids=ids)
++        self.locked[ids] = False
++
++    # ------------------------------------------------------------------ called after every env.step
++    def post_step(self):
++        u = self.u
++        if self.debug:   # statistics of the physics step just simulated (envs reset in it are excluded)
++            self._debug_stats(u.reset_buf.bool())
++        rst = u.reset_buf.nonzero(as_tuple=False).squeeze(-1)
++        if len(rst):
++            self._release_lock(rst[self.locked[rst]])
++            self._sample(rst)
++            self._write_scale(rst)
++            self._update_context(rst)
++        ep = u.episode_length_buf
++        go = torch.nonzero((~self.active) & (self.ftype >= 0) & (ep >= self.onset)).squeeze(-1)
++        if len(go):
++            self.active[go] = True
++            self._write_scale(go)
++            self._update_context(go)
++            lk = go[self.ftype[go] == 2]
++            if len(lk):
++                self._engage_lock(lk)
++        self.nstep += 1
++
++    def _debug_stats(self, was_reset):
++        r = self.robot
++        st = self.stats
++        act = self.active & (self.ftype >= 0) & (~was_reset)
++        j1 = self.act_j[self.a1]
++        for ti, tn in enumerate(TYPES):
++            m = act & (self.ftype == ti)
++            if not m.any():
++                continue
++            ids = m.nonzero().squeeze(-1)
++            d = st.setdefault(tn, {"n": 0, "app": 0.0, "cmp": 0.0, "dev": 0.0, "devmax": 0.0, "app2": 0.0, "devw": 0.0, "nw": 0, "big": 0})
++            app = r.data.applied_torque[ids, j1[ids]].abs()
++            cmp = r.data.computed_torque[ids, j1[ids]].abs()
++            d["n"] += len(ids); d["app"] += app.sum().item(); d["cmp"] += cmp.sum().item()
++            if tn == "two":
++                d["app2"] += r.data.applied_torque[ids, self.act_j[self.a2[ids]]].abs().sum().item()
++            if tn == "lock":
++                dq = (r.data.joint_pos[ids, j1[ids]] - self.q0[ids])
++                dq = torch.remainder(dq + np.pi, 2 * np.pi) - np.pi
++                wh = self.is_wheel[self.a1[ids]]
++                dl = dq[~wh].abs()
++                if len(dl):
++                    d["dev"] += dl.sum().item(); d["devmax"] = max(d["devmax"], dl.max().item())
++                    d["big"] += int((dl > 0.05).sum())
++                    if dl.max().item() > 0.05:
++                        b = ids[~wh][dl.argmax()]
++                        print(f"[FF]   lock dev>0.05: env {int(b)} actuator {int(self.a1[b])} |dq| {dl.max().item():.3f} ep {int(self.u.episode_length_buf[b])}"
++                              f" onset {int(self.onset[b])} q0 {float(self.q0[b]):.3f} q {float(r.data.joint_pos[b, j1[b]]):.3f}"
++                              f" lim {r.data.joint_pos_limits[b, j1[b]].tolist()} base_h {float(r.data.root_pos_w[b, 2]):.3f}", flush=True)
++                if wh.any():
++                    d["devw"] += dq[wh].abs().sum().item(); d["nw"] += int(wh.sum())
++        if self.nstep % self.debug_every == 0:
++            frac = {tn: float(((self.ftype == i)).float().mean()) for i, tn in enumerate(TYPES)}
++            print(f"[FF] step {self.nstep}: type fraction {frac} healthy {float((self.ftype < 0).float().mean()):.3f} "
++                  f"active {float(act.float().mean()):.3f} locked {int(self.locked.sum())} "
++                  f"onset0 frac {float((self.onset[self.ftype >= 0] == 0).float().mean()):.2f}", flush=True)
++            for tn, d in st.items():
++                nl = d["n"] - d["nw"]
++                msg = (f"[FF]   {tn:5s} env-steps {d['n']}: |applied torque| faulted joint mean {d['app'] / d['n']:.4f}"
++                       f" (|computed| {d['cmp'] / d['n']:.3f})")
++                if tn == "two":
++                    msg += f" second joint |applied| {d['app2'] / d['n']:.4f}"
++                if tn == "lock":
++                    msg += (f" | leg joint |q-q0| mean {d['dev'] / max(nl, 1):.4f} max {d['devmax']:.4f} (>0.05: {d['big']} env-steps)"
++                            f" | wheel |q-q0| mean {d['devw'] / max(d['nw'], 1):.4f} (n {d['nw']})")
++                print(msg, flush=True)
++            wk = self.active & (self.ftype == 1)
++            if wk.any():
++                ids = wk.nonzero().squeeze(-1)
++                cmp = r.data.computed_torque[ids, j1[ids]]
++                app = r.data.applied_torque[ids, j1[ids]]
++                ok = cmp.abs() > 0.5
++                if ok.any():
++                    ratio = (app[ok] / cmp[ok])
++                    err = (ratio - self.sval[ids][ok] * self.base[ids, self.a1[ids]][ok]).abs()
++                    print(f"[FF]   weak now: applied/computed vs s*base: mean |diff| {err.mean().item():.4f} "
++                          f"(n {int(ok.sum())}, saturated ones included)", flush=True)
++            c = self.w.context[:, -self.na :]
++            print(f"[FF]   context motor dims: min {c.min().item():.2f} max {c.max().item():.2f}; "
++                  f"envs with a dim < -1.5: {int((c < -1.5).any(-1).sum())} (active faulted {int(act.sum())})", flush=True)
++            self.stats = {}
+-- 
+2.34.1
+

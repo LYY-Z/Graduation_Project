@@ -1,0 +1,5 @@
+# capability map subset for the fault-family fine-tune (12-05); run with W_CMDGRID=1, same lines as sc_wcap.txt
+healthy|none|all|0|||
+hipFL|dead|0|0|||
+hipRR|dead|3|0|||
+calf_diag|dead|8|0|||diag_same

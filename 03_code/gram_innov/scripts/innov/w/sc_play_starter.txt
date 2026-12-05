@@ -1,0 +1,18 @@
+# w_play scenario file: name | seconds | t: command ; t: command ... | what to look at
+# commands are the same as in the interactive mode (see w_play.py docstring); FL = front-left leg (left = +y)
+normal_drive     | 18 | 0: cmd 1.0 0 0 ; 6: cmd 0 0.6 0 ; 12: cmd 0.3 0 1.0 | healthy: forward 1 m/s, then sideways left 0.6 m/s, then turning
+dead_thigh       | 12 | 0: cmd 0.8 0 0 ; 0: kill FL_thigh | front-left thigh motor dead from the start
+dead_calf        | 12 | 0: cmd 0.8 0 0 ; 0: kill FL_calf | front-left knee (calf) motor dead from the start
+dead_hip_lat     | 12 | 0: cmd 0 0.5 0 ; 0: kill FL_hip | front-left hip dead, asked to move left (toward the faulted side)
+dead_wheel       | 12 | 0: cmd 1.0 0 0 ; 0: kill FL_wheel | front-left wheel motor dead
+dead_calf_wheel  | 12 | 0: cmd 0.8 0 0 ; 0: kill FL_calf FL_wheel | knee and wheel of the same leg dead
+lock_knee_t6     | 15 | 0: cmd 0.8 0 0 ; 6: lock FL_calf | knee hard-locked (stuck) at t=6 s while driving
+rand2_dead       | 12 | 0: cmd 0.8 0 0 ; 0: killrand 2 | 2 random motors dead (see the fault map)
+rand4_dead       | 12 | 0: cmd 0.8 0 0 ; 0: killrand 4 | 4 random motors dead
+rand8_dead       | 12 | 0: cmd 0.8 0 0 ; 0: killrand 8 | 8 random motors dead (half of all motors)
+dead_leg         | 12 | 0: cmd 0.5 0 0 ; 0: kill FL | whole front-left leg dead (hip, thigh, knee, wheel)
+payload9         | 15 | 0: mass 9 ; 0: cmd 1.0 0 0 ; 8: cmd 0 0.5 0 | 9 kg on the trunk, forward then sideways
+fric01           | 15 | 0: fric 0.1 ; 0: cmd 1.0 0 0 ; 8: cmd 0.3 0 1.0 | friction x0.1 (ice), forward then turning
+push_lateral     | 15 | 0: cmd 0.8 0 0 ; 4: push y 150 ; 9: push -y 300 | push from the right at 4 s (150 N, 0.2 s), strong push from the left at 9 s (300 N)
+side_start       | 15 | 0: flip side ; 0: cmd 0 0 0 ; 8: cmd 0.5 0 0 | starts lying on its side (falling does not reset): can it get up?
+fault_t6         | 15 | 0: cmd 1.0 0 0 ; 6: kill FL_calf | healthy driving, knee motor dies at t=6 s

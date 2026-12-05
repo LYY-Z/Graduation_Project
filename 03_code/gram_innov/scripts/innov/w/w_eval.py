@@ -27,7 +27,29 @@ W_CMDCLIP="vy:0.3[,vx:0.5][,wz:0.5]" (12-05, default off): command governor test
 W_CMDGRID=1 (12-05, default off): capability map. Each env gets a FIXED (vx, vy) from the grid W_GRID_VX x W_GRID_VY
   (default {-1,-0.5,0,0.5,1} x {-1,-0.6,-0.2,0.2,0.6,1}); yaw stays the default heading control. Cell of env i =
   (i // len(candidate set)) % n_cells so that every cell sees every faulted actuator of the set equally often.
-  Also logs per-env history-epinet latent mean (lat_mean) and variance (lat_var), averaged over steps onset+50..onset+200."""
+  Also logs per-env history-epinet latent mean (lat_mean) and variance (lat_var), averaged over steps onset+50..onset+200.
+
+Capability-map extensions (12-05 night, all default off; when none of these variables is set the rollout is unchanged):
+  W_DMASK   multi-actuator faults. "rand:k[:pool]" = k actuators drawn per env (pool all|legs|wheels|hip|thigh|calf),
+            "grp:a+b+c;d+e" = env i gets group i % G (actuator ids). Fault type W_MFAULT = dead | weak:<s> | hardlock
+            (default dead); onset W_ONSET. npz: fmask (n,16), fgrp. Seed W_MASK_SEED (default 11).
+  W_ADELAY  action delay in control steps (int)          W_ANOISE  Gaussian action noise std (policy action units)
+  W_TLIM    scale of the actuator torque limit (effort_limit and DC-motor saturation, legs and wheels)
+  W_OBSNOISE  multiply the uniform noise ranges of all policy observation terms
+  W_GBIAS   "roll_deg,pitch_deg" fixed rotation of the projected-gravity observation
+  W_GYROBIAS "wx,wy,wz" rad/s added to the base angular-velocity observation
+  W_ENCOFF  encoder offset (rad) on the leg joint of W_SET (env i: set[i % len]): observation +d and PD target -d
+  W_PAYLOAD_OFF "dx,dy,dz" (m) position of the added base mass relative to the base CoM -> CoM shift = m_add*d/m_total
+  W_FRICSIDE "L:<f>" or "R:<f>" multiply the friction of the left / right wheels by f (on top of the env's draw)
+  W_TERRAIN "stairs_up:<h>" | "stairs_down:<h>" | "obst:<h>" | "wave:<h>"  (height-field tiles, 4 x 4 tiles of 16 m)
+  W_PUSH    "<step>:<dvx>,<dvy>,<dwz>" velocity kick in the yaw-aligned base frame at that step (m/s, rad/s)
+  W_BWRENCH "fx,fy,fz,tx,ty,tz" constant wrench on the base in the base (link) frame, every step
+  W_NOTERM=1 disable the base-contact termination (only time-out ends an episode)
+  W_INIT    "roll:<deg>,pitch:<deg>,dz:<m>,vx:<m/s>,vy:<m/s>" initial base state written after every reset of a mode;
+            roll / pitch get a random sign per env; yaw and xy are kept. Recovery metrics are logged always.
+  W_CMDSET  "vx,vy,wz" fixed command for all envs, heading control off; W_CMDREV=<step> negates it from that step on
+Always logged now: per-env first-termination step (tfall), pre-fall projected gravity / height / velocity, mean
+  mechanical power sum|tau*qdot|, upright flags at 5 / 10 / 20 s, first sustained-upright step, windowed tracking error."""
 import json
 import os
 import random
@@ -64,10 +86,56 @@ def main():
     MECH = os.environ.get("W_MECH", "0") == "1"
     FZ_MIN = float(os.environ.get("W_FZ_MIN", "10"))
 
+    E = os.environ.get
+    DMASK = E("W_DMASK", ""); MFAULT = E("W_MFAULT", "dead")
+    ADELAY = int(E("W_ADELAY", "0")); ANOISE = float(E("W_ANOISE", "0"))
+    TLIM = float(E("W_TLIM", "1")); OBSNOISE = float(E("W_OBSNOISE", "1"))
+    GBIAS = [float(x) for x in E("W_GBIAS", "").split(",")] if E("W_GBIAS") else None
+    GYROB = [float(x) for x in E("W_GYROBIAS", "").split(",")] if E("W_GYROBIAS") else None
+    ENCOFF = float(E("W_ENCOFF", "0"))
+    POFF = [float(x) for x in E("W_PAYLOAD_OFF", "").split(",")] if E("W_PAYLOAD_OFF") else None
+    FSIDE = E("W_FRICSIDE", ""); TERR = E("W_TERRAIN", "")
+    PUSH = E("W_PUSH", ""); BWR = [float(x) for x in E("W_BWRENCH", "").split(",")] if E("W_BWRENCH") else None
+    NOTERM = E("W_NOTERM", "0") == "1"; INIT = E("W_INIT", "")
+    CMDSET = [float(x) for x in E("W_CMDSET", "").split(",")] if E("W_CMDSET") else None
+    CMDREV = int(E("W_CMDREV", "-1"))
+    if DMASK:
+        ftype = MFAULT   # the fault type of the mask path is reported in the json "fault" field
+
     cfg_in = parse_custom_inputs_cfg(args_cli.task, args_cli.id_context, args_cli, eval_mode=True)
     create_custom_env(args_cli.task, **cfg_in.to_dict())
     env_cfg = parse_env_cfg(args_cli.task, device=args_cli.device, num_envs=args_cli.num_envs,
                             use_fabric=not args_cli.disable_fabric)
+    if OBSNOISE != 1.0:
+        for nm_, term_ in env_cfg.observations.policy.__dict__.items():
+            nz = getattr(term_, "noise", None)
+            if nz is not None and hasattr(nz, "n_min"):
+                nz.n_min *= OBSNOISE; nz.n_max *= OBSNOISE
+                print(f"[CM] obs noise {nm_}: U({nz.n_min:.3f},{nz.n_max:.3f})", flush=True)
+    if NOTERM:
+        env_cfg.terminations.base_contact = None
+        print("[CM] base_contact termination disabled; terminations left:",
+              [k for k, v in env_cfg.terminations.__dict__.items() if v is not None], flush=True)
+    if TERR:
+        import isaaclab.terrains as tg
+        from isaaclab.terrains.config.rough import ROUGH_TERRAINS_CFG
+        kind_, h_ = TERR.split(":"); h_ = float(h_)
+        if kind_ in ("stairs_up", "stairs_down"):
+            # Isaac Lab: non-inverted pyramid = platform on top (robot walks DOWN), inverted = platform at the bottom (UP)
+            st_ = tg.HfPyramidStairsTerrainCfg(proportion=1.0, step_height_range=(h_, h_), step_width=0.3,
+                                                platform_width=3.0, border_width=1.0, inverted=(kind_ == "stairs_up"))
+        elif kind_ == "obst":
+            st_ = tg.HfDiscreteObstaclesTerrainCfg(proportion=1.0, obstacle_height_mode="choice", obstacle_width_range=(0.25, 0.75),
+                                                   obstacle_height_range=(h_, h_), num_obstacles=120, platform_width=2.0, border_width=1.0)
+        elif kind_ == "wave":
+            st_ = tg.HfWaveTerrainCfg(proportion=1.0, amplitude_range=(h_, h_), num_waves=8, border_width=1.0)
+        else:
+            raise ValueError(TERR)
+        env_cfg.scene.terrain.terrain_type = "generator"
+        env_cfg.scene.terrain.terrain_generator = ROUGH_TERRAINS_CFG.replace(
+            size=(16.0, 16.0), num_rows=4, num_cols=4, curriculum=False, sub_terrains={"t": st_})
+        env_cfg.scene.terrain.max_init_terrain_level = None
+        print("[CM] terrain:", TERR, st_, flush=True)
     if MECH:
         # net_forces_w of Isaac Lab's contact sensor holds NORMAL forces only; friction (tangential) forces need a
         # separate sensor with a filter prim and track_friction_forces (extra sensor, existing sensor untouched)
@@ -196,6 +264,132 @@ def main():
     orig_def = robot.data.default_joint_pos.clone()
     print("[W] faulted-joint pos limits (env0..3):", orig_lim[ar[:4], fj[:4]].tolist(), flush=True)
 
+    # ---------------- capability-map extensions (all inactive unless their env var is set) ----------------
+    MASK = None   # (n, nact) bool
+    fgrp = torch.zeros(n, dtype=torch.long, device=dev)
+    if DMASK:
+        g_ = torch.Generator(device="cpu").manual_seed(int(E("W_MASK_SEED", "11")))
+        MASK = torch.zeros((n, nact), dtype=torch.bool)
+        if DMASK.startswith("rand:"):
+            p_ = DMASK.split(":")
+            k_ = int(p_[1]); pool_ = p_[2] if len(p_) > 2 else "all"
+            pool = [a for a in range(nact) if pool_ == "all" or (pool_ == "legs" and a < nl) or (pool_ == "wheels" and a >= nl)
+                    or kind[a] == pool_]
+            for i in range(n):
+                sel = torch.randperm(len(pool), generator=g_)[:k_]
+                MASK[i, [pool[j] for j in sel.tolist()]] = True
+        elif DMASK.startswith("grp:"):
+            groups = [[int(x) for x in g.split("+") if x != ""] for g in DMASK[4:].split(";")]
+            for i in range(n):
+                MASK[i, groups[i % len(groups)]] = True
+                fgrp[i] = i % len(groups)
+        else:
+            raise ValueError(DMASK)
+        MASK = MASK.to(dev)
+        fm_ = MASK.float().sum(0)
+        print("[CM] W_DMASK", DMASK, "fault", MFAULT, "| per-env count min/max", MASK.sum(1).min().item(), MASK.sum(1).max().item(),
+              "| per-actuator frequency", {names[a]: round(fm_[a].item() / n, 3) for a in range(nact)},
+              "| env0..2:", [[names[a] for a in torch.nonzero(MASK[i]).flatten().tolist()] for i in range(min(3, n))], flush=True)
+        fact = torch.where(MASK.any(1), MASK.float().argmax(1), torch.zeros_like(fact))   # first masked actuator (logging only)
+        fj = act_j[fact]
+    Mart = torch.zeros((n, robot.num_joints), dtype=torch.bool, device=dev)
+    if MASK is not None:
+        Mart[:, act_j] = MASK
+    if TLIM != 1.0:
+        for a_ in [legs] + ([wheels] if wheels is not None else []):
+            a_.effort_limit = a_.effort_limit * TLIM
+            a_._saturation_effort = a_._saturation_effort * TLIM
+        print(f"[CM] torque limit x{TLIM}: legs effort_limit {legs.effort_limit.flatten()[0].item():.2f} sat {legs._saturation_effort}", flush=True)
+    jp_term = u.action_manager.get_term("joint_pos")
+    print("[CM] action terms:", u.action_manager.active_terms, "dims", u.action_manager.action_term_dim,
+          "| leg Kp/Kd env0", legs.stiffness[0, :3].tolist(), legs.damping[0, :3].tolist(), flush=True)
+    # observation layout (policy group)
+    oterms = u.observation_manager.active_terms["policy"]; odims = u.observation_manager.group_obs_term_dim["policy"]
+    oslc, o0 = {}, 0
+    for nm_, dm_ in zip(oterms, odims):
+        oslc[nm_] = (o0, o0 + int(np.prod(dm_))); o0 += int(np.prod(dm_))
+    if GBIAS or GYROB or ENCOFF:
+        print("[CM] policy obs layout:", oslc, flush=True)
+    leg_sorted = sorted(leg_j.tolist())
+    obs_col = {jid: oslc["joint_pos"][0] + leg_sorted.index(jid) for jid in leg_sorted}     # joint_pos obs uses articulation order
+    jp_ids = jp_term._joint_ids if not isinstance(jp_term._joint_ids, slice) else list(range(robot.num_joints))
+    act_col = {int(jid): c for c, jid in enumerate(list(jp_ids))}
+    enc_vec = None
+    if ENCOFF:
+        assert all(a < nl for a in cand), "W_ENCOFF needs leg actuators in W_SET"
+        oc = torch.tensor([obs_col[int(act_j[a])] for a in fact.tolist()], device=dev)
+        ac_ = torch.tensor([act_col[int(act_j[a])] for a in fact.tolist()], device=dev)
+        enc_vec = (oc, ac_)
+        print("[CM] encoder offset", ENCOFF, "env0 joint", names[fact[0]], "obs col", oc[0].item(), "action col", ac_[0].item(),
+              "offset before", jp_term._offset[0, ac_[0]].item(), flush=True)
+        jp_term._offset[ar, ac_] -= ENCOFF
+        print("[CM] encoder offset: action offset after", jp_term._offset[0, ac_[0]].item(), flush=True)
+    Rg = None
+    if GBIAS:
+        import math as _m
+        r_, p_ = _m.radians(GBIAS[0]), _m.radians(GBIAS[1])
+        Rx = torch.tensor([[1, 0, 0], [0, _m.cos(r_), -_m.sin(r_)], [0, _m.sin(r_), _m.cos(r_)]], device=dev, dtype=torch.float32)
+        Ry = torch.tensor([[_m.cos(p_), 0, _m.sin(p_)], [0, 1, 0], [-_m.sin(p_), 0, _m.cos(p_)]], device=dev, dtype=torch.float32)
+        Rg = Ry @ Rx
+    gyro_b = torch.tensor(GYROB, device=dev) if GYROB else None
+
+    def corrupt(o):
+        if Rg is None and gyro_b is None and enc_vec is None:
+            return o
+        o = o.clone()
+        if Rg is not None:
+            s, e = oslc["projected_gravity"]; o[:, s:e] = o[:, s:e] @ Rg.T
+        if gyro_b is not None:
+            s, e = oslc["base_ang_vel"]; o[:, s:e] += gyro_b
+        if enc_vec is not None:
+            o[ar, enc_vec[0]] += ENCOFF
+        return o
+    base_id = robot.find_bodies("base")[0][0]
+    if POFF:
+        ms_ = robot.root_physx_view.get_masses(); co_ = robot.root_physx_view.get_coms()
+        madd = ms_[:, base_id] - robot.data.default_mass[:, base_id].cpu()
+        sh = madd[:, None] * torch.tensor(POFF)[None, :] / ms_[:, base_id][:, None]
+        print("[CM] payload offset", POFF, "added mass env0..2", madd[:3].tolist(), "base com before", co_[0, base_id, :3].tolist(), flush=True)
+        co_[:, base_id, :3] += sh
+        robot.root_physx_view.set_coms(co_, torch.arange(n))
+        print("[CM] base com after", robot.root_physx_view.get_coms()[0, base_id, :3].tolist(), "shift env0", sh[0].tolist(), flush=True)
+    if FSIDE:
+        side_, f_ = FSIDE.split(":"); f_ = float(f_)
+        mats = robot.root_physx_view.get_material_properties()
+        nsh = [robot._physics_sim_view.create_rigid_body_view(lp).max_shapes for lp in robot.root_physx_view.link_paths[0]]
+        bids = [robot.find_bodies(f"{L}_foot")[0][0] for L in (["FL", "RL"] if side_ == "L" else ["FR", "RR"])]
+        print("[CM] friction side", FSIDE, "bodies", [robot.body_names[b] for b in bids], "shapes/body", nsh, flush=True)
+        for b in bids:
+            s0 = sum(nsh[:b]); s1 = s0 + nsh[b]
+            print("[CM]   before env0", robot.body_names[b], mats[0, s0:s1, :2].tolist(), flush=True)
+            mats[:, s0:s1, 0:2] *= f_
+        robot.root_physx_view.set_material_properties(mats, torch.arange(n))
+        m2 = robot.root_physx_view.get_material_properties()
+        print("[CM]   after env0", [m2[0, sum(nsh[:b]):sum(nsh[:b]) + nsh[b], :2].tolist() for b in bids], flush=True)
+    push_t, push_v = -1, None
+    if PUSH:
+        a_, b_ = PUSH.split(":"); push_t = int(a_); push_v = [float(x) for x in b_.split(",")]
+    init_spec = {}
+    if INIT:
+        for it in INIT.split(","):
+            k_, v_ = it.split(":"); init_spec[k_] = float(v_)
+    cmd_fix = {"v": None}
+    if CMDSET:
+        vterm.cfg.heading_command = False
+        cmd_fix["v"] = torch.tensor(CMDSET, device=dev)
+
+        def _res_fix(env_ids):
+            vterm.vel_command_b[env_ids] = cmd_fix["v"]
+
+        def _upd_fix():
+            vterm.vel_command_b[:] = cmd_fix["v"]
+        vterm._resample_command, vterm._update_command = _res_fix, _upd_fix
+        print("[CM] fixed command", CMDSET, "reverse at", CMDREV, flush=True)
+    if BWR:
+        bw_F = torch.tensor(BWR[:3], device=dev).expand(n, 1, 3).contiguous()
+        bw_T = torch.tensor(BWR[3:], device=dev).expand(n, 1, 3).contiguous()
+        bw_body = torch.tensor([base_id], device=dev, dtype=torch.int32)
+
     def physx_diag(tag):
         v = robot.root_physx_view
         try:
@@ -231,7 +425,40 @@ def main():
             robot.root_physx_view.set_dof_velocity_targets(torch.zeros_like(tgt), robot._ALL_INDICES)
         physx_diag("hardlock")
 
+    def hardlock_engage_mask(q0a):
+        if HL_MODE in ("limit", "both"):
+            lim = orig_lim.clone()
+            lim[..., 0] = torch.where(Mart, q0a - LOCK_EPS, lim[..., 0])
+            lim[..., 1] = torch.where(Mart, q0a + LOCK_EPS, lim[..., 1])
+            robot.write_joint_position_limit_to_sim(lim, warn_limit_violation=False)
+            robot.data.soft_joint_pos_limits[:] = orig_soft
+            robot.data.default_joint_pos[:] = orig_def
+        if HL_MODE in ("drive", "both"):
+            robot.write_joint_stiffness_to_sim(torch.where(Mart, torch.full_like(zero_damp, HL_K), zero_damp))
+            robot.write_joint_damping_to_sim(torch.where(Mart, torch.full_like(zero_damp, HL_D), zero_damp))
+            tgt = torch.where(Mart, q0a, robot.data.joint_pos)
+            robot.root_physx_view.set_dof_position_targets(tgt, robot._ALL_INDICES)
+            robot.root_physx_view.set_dof_velocity_targets(torch.zeros_like(tgt), robot._ALL_INDICES)
+
+    def set_fault_mask(active):
+        sl, sw = base_leg.clone(), (base_wheel.clone() if base_wheel is not None else None)
+        if active and MFAULT != "none":
+            val = float(MFAULT.split(":")[1]) if MFAULT.startswith("weak") else 0.0
+            sl[MASK[:, :nl]] = val          # same convention as W_FAULT weak/dead: the strength is SET to val
+            if sw is not None:
+                sw[MASK[:, nl:]] = val
+        legs._effort_scale[:] = sl
+        if sw is not None:
+            wheels._effort_scale[:] = sw
+        robot.write_joint_damping_to_sim(zero_damp.clone())
+        if MFAULT == "hardlock":
+            hardlock_restore()
+        env._set_context()
+        return env.get_context().to(dev).clone()
+
     def set_fault(active):
+        if MASK is not None:
+            return set_fault_mask(active)
         sl, sw = base_leg.clone(), (base_wheel.clone() if base_wheel is not None else None)
         damp = zero_damp.clone()
         if active and ftype != "none":
@@ -310,7 +537,38 @@ def main():
                     ms[k] = torch.zeros(n, device=dev)
             vprev = torch.zeros(n, device=dev)
             rtrace, atrace = [], []
+            # capability-map per-mode state
+            tfall = torch.full((n,), -1, device=dev, dtype=torch.long)
+            fail_pg = torch.zeros((n, 3), device=dev); fail_h = torch.zeros(n, device=dev); fail_v = torch.zeros((n, 3), device=dev)
+            power = torch.zeros(n, device=dev)
+            up_at = {250: torch.zeros(n, device=dev), 500: torch.zeros(n, device=dev), T - 1: torch.zeros(n, device=dev)}
+            up_run = torch.zeros(n, device=dev); t_rec = torch.full((n,), -1, device=dev, dtype=torch.long)
+            win = {k: torch.zeros(n, device=dev) for k in ("verr_5_10", "n_5_10", "verr_10_20", "n_10_20", "prog_5_20", "upfrac")}
+            q0a = torch.zeros((n, robot.num_joints), device=dev)
+            aq = []   # action delay queue
             obs, _ = env.reset()
+            if INIT:
+                from isaaclab.utils.math import quat_from_euler_xyz
+                d0 = robot.data
+                qw, qx, qy, qz = d0.root_quat_w.unbind(-1)
+                yaw0 = torch.atan2(2 * (qw * qz + qx * qy), 1 - 2 * (qy * qy + qz * qz))
+                sgn = lambda: torch.where(torch.rand(n, device=dev) < 0.5, -1.0, 1.0)
+                rl = torch.deg2rad(torch.tensor(init_spec.get("roll", 0.0), device=dev)) * sgn()
+                pt_ = torch.deg2rad(torch.tensor(init_spec.get("pitch", 0.0), device=dev)) * sgn()
+                pose = torch.cat([d0.root_pos_w.clone(), quat_from_euler_xyz(rl, pt_, yaw0)], -1)
+                tilt_big = max(abs(init_spec.get("roll", 0)), abs(init_spec.get("pitch", 0))) >= 45
+                pose[:, 2] = pose[:, 2] + init_spec.get("dz", 0.0) + (0.2 if tilt_big else 0.0)
+                vel = torch.zeros((n, 6), device=dev)
+                cy_, sy_ = torch.cos(yaw0), torch.sin(yaw0)
+                vx_, vy_ = init_spec.get("vx", 0.0), init_spec.get("vy", 0.0)
+                vel[:, 0] = cy_ * vx_ - sy_ * vy_; vel[:, 1] = sy_ * vx_ + cy_ * vy_
+                robot.write_root_pose_to_sim(pose); robot.write_root_velocity_to_sim(vel)
+                u.scene.write_data_to_sim(); u.sim.forward(); u.scene.update(dt=0.0)
+                if mode == modes[0]:
+                    print("[CM] init written: pg_z env0..3", robot.data.projected_gravity_b[:4, 2].tolist(), "z", robot.data.root_pos_w[:4, 2].tolist(),
+                          "| frac pg_z>-0.866 (tilted >30deg):", (robot.data.projected_gravity_b[:, 2] > -0.866).float().mean().item(),
+                          "| v_w env0", robot.data.root_lin_vel_w[0].tolist(), flush=True)
+            obs = corrupt(obs)
             obs = runner.obs_normalizer(obs).to(dev)
             oh = torch.zeros((n, runner.obs_history_length, obs.shape[1]), device=dev)
             oh = runner._update_observation_history(oh, obs, ar)
@@ -320,8 +578,30 @@ def main():
                     if onset > 0:
                         ctx = set_fault(True)
                     q0 = robot.data.joint_pos[ar, fj].clone()
+                    q0a = robot.data.joint_pos.clone()
                     if ftype == "hardlock":
-                        hardlock_engage(q0)
+                        if MASK is not None:
+                            hardlock_engage_mask(q0a); physx_diag("hardlock-mask")
+                        else:
+                            hardlock_engage(q0)
+                if MASK is not None and t == onset + 20 and mode == modes[0]:
+                    tq = robot.data.applied_torque.abs(); dqm = (robot.data.joint_pos - q0a).abs()
+                    print(f"[CM] mask check t={t}: |applied tau| masked {tq[Mart].mean().item():.4f} unmasked {tq[~Mart].mean().item():.3f}"
+                          f" | |q-q0| masked mean {dqm[Mart].mean().item():.4f} | strength legs masked {legs._effort_scale[MASK[:, :nl]].mean().item() if MASK[:, :nl].any() else -1:.3f}", flush=True)
+                if t == push_t:
+                    v_ = robot.data.root_vel_w.clone()
+                    qw, qx, qy, qz = robot.data.root_quat_w.unbind(-1)
+                    yw = torch.atan2(2 * (qw * qz + qx * qy), 1 - 2 * (qy * qy + qz * qz))
+                    v_[:, 0] += torch.cos(yw) * push_v[0] - torch.sin(yw) * push_v[1]
+                    v_[:, 1] += torch.sin(yw) * push_v[0] + torch.cos(yw) * push_v[1]
+                    v_[:, 5] += push_v[2]
+                    if mode == modes[0]:
+                        print(f"[CM] push t={t} v_w before env0 {robot.data.root_vel_w[0].tolist()} after {v_[0].tolist()}", flush=True)
+                    robot.write_root_velocity_to_sim(v_)
+                if CMDSET and t == CMDREV:
+                    cmd_fix["v"] = -cmd_fix["v"]; vterm.vel_command_b[:] = cmd_fix["v"]
+                    if mode == modes[0]:
+                        print(f"[CM] command reversed at t={t}: {vterm.vel_command_b[0].tolist()}", flush=True)
                     cmd_onset = (cc_orig if CCLIP else cmd_term.get_command("base_velocity")).clone()
                     if CCLIP:
                         cc["on"] = True
@@ -346,7 +626,32 @@ def main():
                 else:
                     alpha = torch.ones(n, device=dev)
                 wrench.apply()
+                if BWR:
+                    robot.permanent_wrench_composer.set_forces_and_torques(forces=bw_F, torques=bw_T, body_ids=bw_body, is_global=False)
+                if t in (100, 400) and mode == modes[0]:
+                    d_ = robot.data
+                    print(f"[CM] t={t} state check: base z mean {d_.root_pos_w[:, 2].mean().item():.3f} | v_b mean {d_.root_lin_vel_b.mean(0).tolist()}"
+                          f" | w_b mean {d_.root_ang_vel_b.mean(0).tolist()} | pg mean {d_.projected_gravity_b.mean(0).tolist()}"
+                          f" | cmd mean {cmd_term.get_command('base_velocity').mean(0).tolist()} | alive {alive.mean().item():.3f}", flush=True)
+                a_pol = a
+                if ANOISE > 0:
+                    a = a + ANOISE * torch.randn_like(a)
+                if ADELAY > 0:
+                    aq.append(a.clone())
+                    a = aq.pop(0) if len(aq) > ADELAY else torch.zeros_like(a)   # first ADELAY steps: zero action (= default pose / zero wheel speed)
+                if t in (5, 6) and mode == modes[0] and (ANOISE > 0 or ADELAY > 0):
+                    print(f"[CM] t={t} applied vs policy action |diff| mean {(a - a_pol).abs().mean().item():.4f} (delay {ADELAY}, noise {ANOISE})", flush=True)
+                d_ = robot.data
+                pre_pg = d_.projected_gravity_b.clone(); pre_h = (d_.root_pos_w[:, 2] - u.scene.env_origins[:, 2]).clone()
+                pre_v = torch.cat([d_.root_lin_vel_b[:, :2], d_.root_ang_vel_b[:, 2:3]], -1).clone()
+                if t == 50 and mode == modes[0] and TLIM != 1.0:
+                    print(f"[CM] t=50 max |applied tau| legs {d_.applied_torque[:, leg_j].abs().max().item():.2f}"
+                          f" wheels {d_.applied_torque[:, wheel_j].abs().max().item():.2f}", flush=True)
                 obs, rew, dones, _ = env.step(a)
+                if t == 3 and mode == modes[0] and (Rg is not None or gyro_b is not None or enc_vec is not None):
+                    o2 = corrupt(obs)
+                    print(f"[CM] obs corruption env0: max |diff| {(o2 - obs)[0].abs().max().item():.4f} at cols {torch.nonzero((o2 - obs)[0].abs() > 1e-6).flatten().tolist()}", flush=True)
+                obs = corrupt(obs)
                 obs = runner.obs_normalizer(obs).to(dev)
                 rid = u.reset_buf.nonzero(as_tuple=False).squeeze(-1)
                 oh = runner._update_observation_history(oh, obs, rid)
@@ -439,13 +744,52 @@ def main():
                         for k, v in upd.items():
                             ms[k] += v
                 term = u.termination_manager.terminated.float() if t == T - 1 else dones.float()   # final time-out is not a fall
+                # capability-map logging: first fall (state of the step before), power, recovery / upright metrics
+                newf = (term > 0) & (alive > 0)
+                if newf.any():
+                    tfall[newf] = t; fail_pg[newf] = pre_pg[newf]; fail_h[newf] = pre_h[newf]; fail_v[newf] = pre_v[newf]
+                dd = robot.data
+                wl = alive * (1 - dones.float())
+                power += (dd.applied_torque * dd.joint_vel).abs().sum(-1) * wl
+                upr = ((dd.projected_gravity_b[:, 2] < -0.866) & (dd.root_pos_w[:, 2] - u.scene.env_origins[:, 2] > 0.25)).float() * wl
+                up_run = (up_run + 1) * upr
+                t_rec = torch.where((t_rec < 0) & (up_run >= 25), torch.full_like(t_rec, t - 24), t_rec)
+                if t in up_at:
+                    up_at[t] = upr.clone()
+                cmdn = cmd_term.get_command("base_velocity")
+                ve = (cmdn[:, :2] - dd.root_lin_vel_b[:, :2]).norm(dim=-1)
+                if 250 <= t < 500:
+                    win["verr_5_10"] += ve * upr; win["n_5_10"] += upr
+                if t >= 500:
+                    win["verr_10_20"] += ve * upr; win["n_10_20"] += upr
+                if t >= 250:
+                    win["prog_5_20"] += (dd.root_lin_vel_b[:, :2] * cmdn[:, :2]).sum(-1) / cmdn[:, :2].norm(dim=-1).clamp(min=1e-6) * upr * u.step_dt
+                    win["upfrac"] += upr
                 alive = alive * (1 - term)
             sc = steps.clamp(min=1)
             m = {"norm_return_mean": (tot / 30).mean().item(), "norm_return_sem": ((tot / 30).std() / n ** 0.5).item(),
                  "survival_rate": alive.mean().item(), "post_return_mean": (post / 30).mean().item(),
                  "reward_trace": [round(x, 5) for x in rtrace], "alpha_trace": [round(x, 4) for x in atrace]}
+            # capability-map summaries (always)
+            tf = tfall.cpu().numpy(); fell = tf >= 0
+            m["fall"] = {"frac": float(fell.mean()), "t_median_s": float(np.median(tf[fell]) * u.step_dt) if fell.any() else None,
+                         "hist_s": np.histogram(tf[fell] * u.step_dt, bins=[0, 1, 2, 5, 10, 15, 20.1])[0].tolist()}
+            m["upright"] = {str(k): float(v.mean().item()) for k, v in up_at.items()}
+            m["power_mean"] = float((power / sc).mean().item())
+            npz[mode + "_tfall"] = tf; npz[mode + "_fail_pg"] = fail_pg.cpu().numpy(); npz[mode + "_fail_h"] = fail_h.cpu().numpy()
+            npz[mode + "_fail_v"] = fail_v.cpu().numpy(); npz[mode + "_power"] = (power / sc).cpu().numpy()
+            npz[mode + "_trec"] = t_rec.cpu().numpy()
+            for k, v in up_at.items():
+                npz[mode + f"_up{k}"] = v.cpu().numpy()
+            for k, v in win.items():
+                npz[mode + "_win_" + k] = v.cpu().numpy()
+            if MASK is not None:
+                npz["fmask"] = MASK.cpu().numpy(); npz["fgrp"] = fgrp.cpu().numpy()
+            if INIT or NOTERM:
+                print(f"[CM] {mode} upright@5s {m['upright']['250']:.3f} @10s {m['upright']['500']:.3f} @end {m['upright'][str(T - 1)]:.3f}"
+                      f" | recovered (0.5 s upright) {(t_rec >= 0).float().mean().item():.3f}", flush=True)
             # breakdown by faulted actuator kind and by actuator
-            if ftype != "none":
+            if ftype != "none" and MASK is None:
                 kt = np.array(kind)[fact.cpu().numpy()]
                 r = (tot / 30).cpu().numpy(); s = alive.cpu().numpy(); p = (post / 30).cpu().numpy()
                 m["by_kind"] = {k: {"ret": float(r[kt == k].mean()), "surv": float(s[kt == k].mean()), "post": float(p[kt == k].mean())}
@@ -472,15 +816,16 @@ def main():
             m["fj_dev"] = {"mean_all": float(fdv.mean()), "max_all": float(fdm.max()),
                            "max_surv_p50": float(np.median(fdm[sv])) if sv.any() else None,
                            "max_surv_p99": float(np.percentile(fdm[sv], 99)) if sv.any() else None}
-            if ftype != "none":
+            if ftype != "none" and MASK is None:
                 kt_ = np.array(kind)[fact.cpu().numpy()]
                 m["fj_dev_by_kind"] = {k: {"mean": float(fdv[kt_ == k].mean()), "max": float(fdm[kt_ == k].max()),
                                            "max_p95": float(np.percentile(fdm[kt_ == k], 95))} for k in sorted(set(kt_))}
                 print(f"[W] {mode} fj_dev_max by kind:", {k: round(v["max"], 4) for k, v in m["fj_dev_by_kind"].items()}, flush=True)
             for k, v in acc.items():
                 npz[mode + "_" + k] = (v / (sc[:, None] if v.dim() == 2 else sc)).cpu().numpy()
-            bk = "" if ftype == "none" else " " + " ".join(f"{k}={v['ret']:.3f}/{v['surv']:.2f}" for k, v in m["by_kind"].items())
+            bk = "" if (ftype == "none" or MASK is not None) else " " + " ".join(f"{k}={v['ret']:.3f}/{v['surv']:.2f}" for k, v in m["by_kind"].items())
             print(f"[W] {mode} return={m['norm_return_mean']:.3f} surv={m['survival_rate']:.3f} post={m['post_return_mean']:.3f}{bk}", flush=True)
+    res["cmap_env"] = {k: v for k, v in os.environ.items() if k.startswith("W_") or k == "WRENCH"}
     json.dump(res, open(out + ".json", "w"))
     np.savez_compressed(out + ".npz", **npz)
     env.close()
