@@ -1,0 +1,2 @@
+# 64-env smoke test of W_CMDCLIP
+hip0|dead|0,1,2,3|0|||

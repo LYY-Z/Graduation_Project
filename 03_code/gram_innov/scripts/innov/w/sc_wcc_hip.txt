@@ -1,0 +1,3 @@
+# command-governor control (12-05): hip dead only, used with W_CMDCLIP=vx:0.5 or wz:0.5
+hip0|dead|0,1,2,3|0|||
+hip300|dead|0,1,2,3|300|||

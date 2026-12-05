@@ -15,7 +15,19 @@ hardlock = actuator torque zeroed + the joint is held at its angle at onset q0 (
 Always logged (all fault types): fj_dev / fj_dev_max = mean / max |q - q0| (wrapped to [-pi, pi]) of the faulted joint after onset
   (q0 = angle at onset, read before the onset step, so the joint's motion during the first physics substep is included).
 W_MECH=1: extra mechanism logging (foot forces in the heading frame, GRF line of action vs thigh/knee axis, wheel torque vs Fx*r).
-  W_WHEEL_R contact radius (default 0.086 Go2-W wheel, URDF), W_FZ_MIN contact threshold in N (default 10)."""
+  W_WHEEL_R contact radius (default 0.086 Go2-W wheel, URDF), W_FZ_MIN contact threshold in N (default 10).
+W_CMDCLIP="vy:0.3[,vx:0.5][,wz:0.5]" (12-05, default off): command governor test. From the onset step on, the velocity command
+  of ALL envs is clamped to [-c, c] per listed component inside the command term (after Isaac Lab's resample / heading update),
+  so the policy observation and the tracking rewards both see the clipped command. The unclipped command is kept in a separate
+  buffer and logged (cmd_orig, verr_orig, werr_orig; npz cmd_onset = unclipped command at onset). When unset, the command
+  term is not touched.
+  Always logged as raw per-env sums over alive post-onset steps (npz <mode>_sum_*): trk_orig / trk_clip = the env's two tracking
+  rewards (1.0*exp(-|v_xy-c_xy|^2/0.25) + 0.5*exp(-(w_z-c_z)^2/0.25)) * step_dt against the unclipped / the actual command;
+  prog = (v_xy . unit unclipped c_xy) * step_dt.
+W_CMDGRID=1 (12-05, default off): capability map. Each env gets a FIXED (vx, vy) from the grid W_GRID_VX x W_GRID_VY
+  (default {-1,-0.5,0,0.5,1} x {-1,-0.6,-0.2,0.2,0.6,1}); yaw stays the default heading control. Cell of env i =
+  (i // len(candidate set)) % n_cells so that every cell sees every faulted actuator of the set equally often.
+  Also logs per-env history-epinet latent mean (lat_mean) and variance (lat_var), averaged over steps onset+50..onset+200."""
 import json
 import os
 import random
@@ -103,6 +115,37 @@ def main():
     foot_ids = torch.tensor([fids[i] for i in order], device=dev)
     print("[W] feet:", [fnames[i] for i in order], flush=True)
     cmd_term = u.command_manager
+    # command governor (W_CMDCLIP): wrap the velocity command term only when requested
+    CCLIP = {}
+    for it in [s for s in os.environ.get("W_CMDCLIP", "").split(",") if s.strip()]:
+        k, v = it.split(":")
+        CCLIP[{"vx": 0, "vy": 1, "wz": 2}[k.strip()]] = float(v)
+    cc = {"on": False, "grid": None}
+    GRID = os.environ.get("W_CMDGRID", "0") == "1"
+    vterm = cmd_term.get_term("base_velocity")
+    cc_orig = vterm.vel_command_b.clone()   # unclipped command (equals the command when W_CMDCLIP is unset)
+    if CCLIP or GRID:
+        print("[W] W_CMDCLIP:", CCLIP, "W_CMDGRID:", GRID, "heading_command:", vterm.cfg.heading_command, "ranges:", vterm.cfg.ranges, flush=True)
+        _res0, _upd0 = vterm._resample_command, vterm._update_command
+
+        def _res_cc(env_ids):
+            _res0(env_ids)
+            if cc["grid"] is not None:
+                vterm.vel_command_b[env_ids, :2] = cc["grid"][env_ids]
+            cc_orig[env_ids] = vterm.vel_command_b[env_ids]
+
+        def _apply_cc():
+            if cc["on"]:
+                for c, lim in CCLIP.items():
+                    vterm.vel_command_b[:, c].clamp_(-lim, lim)
+
+        def _upd_cc():
+            vterm.vel_command_b[:] = cc_orig        # undo last clip (heading envs get wz recomputed below)
+            _upd0()
+            cc_orig[:] = vterm.vel_command_b       # what Isaac Lab would command without the governor
+            _apply_cc()
+
+        vterm._resample_command, vterm._update_command = _res_cc, _upd_cc
     if MECH:
         WR = float(os.environ.get("W_WHEEL_R", "0.086" if wheels is not None else "0.0"))
         bid = {p: torch.tensor([robot.find_bodies(f"{L}_{p}")[0][0] for L in LEGS], device=dev) for p in ("thigh", "calf", "foot")}
@@ -136,6 +179,13 @@ def main():
         cand = [int(x) for x in fset.split(",")]
     fact = torch.tensor([cand[i % len(cand)] for i in range(n)], device=dev)
     ar = torch.arange(n, device=dev)
+    if GRID:
+        gvx = [float(x) for x in os.environ.get("W_GRID_VX", "-1,-0.5,0,0.5,1").split(",")]
+        gvy = [float(x) for x in os.environ.get("W_GRID_VY", "-1,-0.6,-0.2,0.2,0.6,1").split(",")]
+        cells = torch.tensor([[a, b] for a in gvx for b in gvy], device=dev)
+        gcell = (ar // len(cand)) % len(cells)
+        cc["grid"] = cells[gcell]
+        print("[W] grid cells:", len(cells), "envs per cell min/max:", torch.bincount(gcell).min().item(), torch.bincount(gcell).max().item(), flush=True)
     base_leg = legs._effort_scale.clone()
     base_wheel = wheels._effort_scale.clone() if wheels is not None else None
     nl = len(leg_j)
@@ -238,7 +288,13 @@ def main():
                    "cmd": torch.zeros((n, 3), device=dev), "vel": torch.zeros((n, 3), device=dev), "jpos": torch.zeros((n, nl), device=dev),
                    "jpos_sq": torch.zeros((n, nl), device=dev), "wheel_vel": torch.zeros((n, len(wheel_j)), device=dev),
                    "wheel_tau_s": torch.zeros((n, len(wheel_j)), device=dev), "leg_tau_s": torch.zeros((n, nl), device=dev),
-                   "fj_dev": torch.zeros(n, device=dev)}
+                   "fj_dev": torch.zeros(n, device=dev),
+                   "cmd_orig": torch.zeros((n, 3), device=dev), "verr_orig": torch.zeros(n, device=dev),
+                   "werr_orig": torch.zeros(n, device=dev), "werr": torch.zeros(n, device=dev)}
+            cc["on"] = False
+            cmd_onset = torch.zeros((n, 3), device=dev)
+            sums = {k: torch.zeros(n, device=dev) for k in ("trk_orig", "trk_clip", "prog")}
+            lat_s, lat_v, lat_c = None, torch.zeros(n, device=dev), torch.zeros(n, device=dev)
             fj_dev_max = torch.zeros(n, device=dev)
             q0 = torch.zeros(n, device=dev)
             # mechanism sums (divided by their own counts at the end, not by steps)
@@ -266,6 +322,14 @@ def main():
                     q0 = robot.data.joint_pos[ar, fj].clone()
                     if ftype == "hardlock":
                         hardlock_engage(q0)
+                    cmd_onset = (cc_orig if CCLIP else cmd_term.get_command("base_velocity")).clone()
+                    if CCLIP:
+                        cc["on"] = True
+                        _apply_cc()   # obs of this step was built with the unclipped command; reward/obs from here on see the clip
+                if (CCLIP or GRID) and t in (onset, onset + 100) and mode == modes[0]:
+                    cv = cmd_term.get_command("base_velocity")
+                    print(f"[W] cmdclip t={t}: orig |v| mean/max", cc_orig.abs().mean(0).tolist(), cc_orig.abs().max(0)[0].tolist(),
+                          "| clipped |v| mean/max", cv.abs().mean(0).tolist(), cv.abs().max(0)[0].tolist(), flush=True)
                 if t == onset + 50 and ftype in ("lock", "hardlock"):
                     physx_diag(f"{ftype} t=onset+50")
                 if mode == "gram":
@@ -300,6 +364,21 @@ def main():
                     acc["height"] += d.root_pos_w[:, 2] * w
                     acc["tilt"] += d.projected_gravity_b[:, :2].norm(dim=-1) * w
                     acc["vel_err"] += (cmd[:, :2] - d.root_lin_vel_b[:, :2]).norm(dim=-1) * w
+                    co = cc_orig if (CCLIP or GRID) else cmd
+                    acc["cmd_orig"] += co[:, :3] * w[:, None]
+                    vxy, wzb = d.root_lin_vel_b[:, :2], d.root_ang_vel_b[:, 2]
+                    for key, cm in (("trk_orig", co), ("trk_clip", cmd)):
+                        sums[key] += (torch.exp(-((cm[:, :2] - vxy) ** 2).sum(-1) / 0.25)
+                                      + 0.5 * torch.exp(-(cm[:, 2] - wzb) ** 2 / 0.25)) * u.step_dt * w
+                    sums["prog"] += (vxy * co[:, :2]).sum(-1) / co[:, :2].norm(dim=-1).clamp(min=1e-6) * u.step_dt * w
+                    if GRID and ac.history_epinet and onset + 50 <= t < onset + 200:
+                        la, _, _ = ac.encode_history_epinet(oh)
+                        lm = la.mean(0)
+                        lat_s = lm * w[:, None] if lat_s is None else lat_s + lm * w[:, None]
+                        lat_v += unc * w; lat_c += w
+                    acc["verr_orig"] += (co[:, :2] - d.root_lin_vel_b[:, :2]).norm(dim=-1) * w
+                    acc["werr_orig"] += (co[:, 2] - d.root_ang_vel_b[:, 2]).abs() * w
+                    acc["werr"] += (cmd[:, 2] - d.root_ang_vel_b[:, 2]).abs() * w
                     acc["speed"] += d.root_lin_vel_b[:, :2].norm(dim=-1) * w
                     acc["alpha"] += alpha * w
                     if len(wheel_j):
@@ -377,6 +456,15 @@ def main():
             npz[mode + "_ret"] = (tot / 30).cpu().numpy(); npz[mode + "_surv"] = alive.cpu().numpy()
             npz[mode + "_steps"] = steps.cpu().numpy()
             npz[mode + "_fj_dev_max"] = fj_dev_max.cpu().numpy(); npz[mode + "_q0"] = q0.cpu().numpy()
+            npz[mode + "_cmd_onset"] = cmd_onset.cpu().numpy()
+            for k, v in sums.items():
+                npz[mode + "_sum_" + k] = v.cpu().numpy()
+            if lat_s is not None:
+                cnt = lat_c.clamp(min=1)
+                npz[mode + "_lat_mean"] = (lat_s / cnt[:, None]).cpu().numpy(); npz[mode + "_lat_var"] = (lat_v / cnt).cpu().numpy()
+                npz[mode + "_lat_cnt"] = lat_c.cpu().numpy()
+            if GRID:
+                npz["grid_cmd"] = cc["grid"].cpu().numpy()
             for k, v in ms.items():
                 npz[mode + "_m_" + k] = v.cpu().numpy()                      # raw sums (n,4), FL FR RL RR
             sv = alive.bool().cpu().numpy()

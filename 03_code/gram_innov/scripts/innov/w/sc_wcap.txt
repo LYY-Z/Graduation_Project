@@ -1,0 +1,10 @@
+# capability map (12-05): run with W_CMDGRID=1, fixed (vx,vy) grid command per env, fault from step 0; fields tag|fault|set|onset|wrench|args|extra
+healthy|none|all|0|||
+hipFL|dead|0|0|||
+hipRR|dead|3|0|||
+hipFL_weak01|weak:0.1|0|0|||
+hipFL_weak02|weak:0.2|0|0|||
+hipFL_fric03|dead|0|0||--friction_mult_min 0.3 --friction_mult_max 0.3|
+calf_diag|dead|8|0|||diag_same
+thigh|dead|4,5,6,7|0|||
+calf|dead|8,9,10,11|0|||

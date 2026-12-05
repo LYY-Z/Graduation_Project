@@ -1,0 +1,9 @@
+# command-governor test (12-05): run once per W_CMDCLIP level (env var set by the chain); fields tag|fault|set|onset|wrench|args|extra
+hip0|dead|0,1,2,3|0|||
+hip300|dead|0,1,2,3|300|||
+none0|none|all|0|||
+none300|none|all|300|||
+thigh0|dead|4,5,6,7|0|||
+thigh300|dead|4,5,6,7|300|||
+calf0|dead|8,9,10,11|0|||
+calf300|dead|8,9,10,11|300|||
