@@ -45,3 +45,32 @@
 
 **结论：有条件可行。** 条件：先在 2–3 周内确认 robot_lab Go2-W 能稳定训出走/滚策略；故障范围收窄到"单轮失效+单腿关节失效"。
 评分：创新性 7/10，论文价值 6/10，可行性 6/10。
+
+## 复查 2026-12-05
+
+范围：WebSearch 约 14 轮 + arXiv API（export.arxiv.org，按提交日期降序，查到 2026-11-26 为止的条目；12 月条目未见，可能有延迟）+ 全文核对 Kyon 论文。未查：IEEE Xplore 原生检索、Google Scholar、OpenReview 投稿区、YouTube、中文库（知网/万方，仅用 WebSearch 搜中文关键词）。未碰服务器。标注：【页面】=打开页面/PDF 核实，【摘要】=仅搜索摘要。
+
+### 1. 新查结果
+轮足/轮腿 × 容错/执行器故障/关节失效/锁死/损伤：**仍未发现直接工作**。
+- arXiv API：`wheel+legged` AND 故障类词，仅命中 LocoFormer（见下）与 SWheg（2022 设计，非容错）；轮足/轮式四足全部条目（至 2026-11-26，30 条）无一是执行器故障容错。含"故障"字样的只有 Go2-W 长距离导航 2606.21387（关节过热导致停机，是现象不是方法）【摘要】、Actuator reality shaping 2607.02205（动力学失配）【摘要】。
+- 足式容错 2026 新近：Kyon 2608.07328、MoE 2606.25965、FT-WBC 2606.24466、TOLEBI 2602.05596、UMC 2502.03035、Meta-RL 关节锁死（PMC13674748）【摘要】——均无轮。
+- 中文关键词（轮足/轮腿 容错/电机故障/关节失效 强化学习）：无轮足相关结果，只回出上述四足/双足工作【摘要】。
+- OpenReview/ICRA 2027/项目页/YouTube：搜索未见相关条目，**未能直接检索，不能排除**。
+
+### 2. Kyon 论文 arXiv 2608.07328【页面，已用 PDF 全文核对】
+- 标题 Learning Fault-Tolerant Locomotion with Adaptive Gait Timing（Gravina, Rossini, Rizzardo, Laurenzi, Tsagarakis），2026-08-07 提交。
+- 章节 **V. CONCLUSIONS** 原文："Future work includes integrating onboard perception for terrain reconstruction, learning unified fault-tolerant locomotion and fall-recovery policies, and exploring fault tolerance in hybrid wheeled-legged systems."
+- venue：arXiv 摘要页标注 Accepted at IROS 2026（页面取得，非仅搜索摘要）。实验为纯腿 68 kg 四足，电源丢失型故障。其参考文献 [5] 为 Kyon 轮腿四足设计论文 arXiv 2606.30243。
+
+### 3. 近邻工作（审稿人可能引用）
+1. LocoFormer（Liu, Pathak, Agarwal；CoRL 2025；arXiv 2509.23745）【摘要页】：通用长上下文 RL 策略，控制"足式与轮式机器人"，对电机失效鲁棒。差别：摘要未说明有轮足混合体、未说明轮替代失效关节；是通用适应，非针对轮足的故障机制。**需读全文核对是否含轮足/电机失效细节（未做）**，是最需警惕的一条。
+2. Cordie 等 Enabling robustness to failure with modular field robots（Frontiers Robot. AI 2024）【页面】：模块化轮式机器人执行器失效后改变瞬心（Ackermann 式）或抛弃故障模块；无学习（规则决策树+PID）；无腿、无"轮顶替关节"。
+3. Cully 等 Robots that can adapt like animals（Nature 521, 2015）及 Reset-free Trial-and-Error（arXiv 1610.04213，含轮式与六足仿真损伤）【摘要】：形态无关的试错式损伤恢复；差别：离线行为图+在线贝叶斯优化，对象为六足/机械臂/简单轮式，不涉及轮足混合体或"轮替关节"。
+4. Tripedal Dynamic Gaits（arXiv 2303.02280）【摘要】：四足缺一肢改用三腿跳跃步态；用剩余腿重分配，但无轮。
+5. SherpaTT（DFKI，Cordes/Kirchner，iSAIRAS14/IROS17）【摘要】：轮腿式行星车，丢失一轮时抬起该腿、其余三腿继续，且有关节失效风险讨论；经典控制/冗余重分配，非学习，是"丢弃故障腿"而非"轮顶替关节"。ATHLETE（JPL，J. Field Robotics 2007）【摘要】：轮在腿端可走可滚，未见执行器失效专门结果。
+6. Bonn Mini Cheetah 加轮混合驱动-步行（Hosseini，IRC 2022，硕士论文 2021）【摘要】：按腿效用值切换驱动/静步/小跑，非故障场景。
+7. Mecanum 容错控制（arXiv 2512.06444）、重载轮式（arXiv 2502.03278）（上轮已记）：纯轮式经典容错分配，无腿。
+8. 足式用剩余肢体代偿：Manipulator as a Tail（arXiv 2305.01648）【摘要】：机械臂作尾巴稳定，非故障代偿；FT-WBC 为腿故障下腿臂协调，无轮。未找到"用机械臂/轮顶替失效腿关节"的工作。
+
+### 4. 结论
+"轮足四足 + 执行器故障 + RL + 轮经地面牵引顶替大腿/膝关节"的机制，截至 2026-12-05 **仍未发现被覆盖**。置信度：中偏高（约 75%）。降低置信度的因素：(a) LocoFormer 全文未读；(b) 12 月 arXiv、OpenReview 在审稿件、IEEE Xplore、知网/万方、YouTube 未能检索；(c) Kyon 论文已公开点名该方向（IROS 2026 录用），IIT 组有后续抢发可能；(d) 经典轮腿车（SherpaTT 等）的故障论文只看了摘要。建议：读 LocoFormer 全文；投稿前再扫一次 arXiv cs.RO 并追踪 IIT Kyon 组。
