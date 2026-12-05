@@ -133,7 +133,7 @@ ID / OOD：训练见过 / 没见过的情况。未完成：No φ_GRAM 消融、�
 - 两个电机失效的结果在种子间差别大，方向不一致。
 - 早期用"加大阻尼"模拟的关节卡滞实际没有锁住关节，相关结果已作废，改用严格锁定重测。
 - 受力解释、Go2 对比、锁定结果目前只有 1 个种子。
-- 查新未找到轮足机器人执行器容错的论文，但该方向已被他人列为未来工作，需要每周复查。
+- 查新未找到轮足机器人执行器容错的论文，但该方向已被他人列为未来工作，需要每周复查。出处：Gravina 等（意大利 IIT），*Learning Fault-Tolerant Locomotion with Adaptive Gait Timing*，[arXiv 2608.07328](https://arxiv.org/abs/2608.07328)（2026-08），arXiv 页面注明已被 IROS 2026 录用。该文在 68 kg 的纯腿四足 KYON 上做电机部分失能的容错，文末把 "fault tolerance in hybrid wheeled-legged systems"（轮足混合系统的容错）列为未来工作。详见[查新记录](../../04_research/novelty/fault_tolerance_check.md)。
 
 ## 七、下一步与时间
 
