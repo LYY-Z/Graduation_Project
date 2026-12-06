@@ -24,6 +24,9 @@
 | 日期 | 文档 | 一句话说明 | 状态 |
 |---|---|---|---|
 | 2026-12-06 | [STATUS.CN.md](STATUS.CN.md) | 当前状态、下一步、12-04 起的决策日志（接手先读） | 当前 |
+| 2026-12-06 | [04_research/novelty/candidate_gaps_prior_art_2026-12-06.CN.md](04_research/novelty/candidate_gaps_prior_art_2026-12-06.CN.md) | 候选 gap 1/2/3/7 的跨领域查新（门控、侧向力、组合交互、偏航）、改分理由、下载清单与覆盖缺口 | 当前 |
+| 2026-12-06 | [05_experiments/capability_map/candidate_gaps.CN.md](05_experiments/capability_map/candidate_gaps.CN.md) | 10 个候选 gap（地图 → 成因 → 查新 → 打分），单种子 | 进行中 |
+| 2026-12-06 | [cards/P_2025_liu_gruftc](04_research/survey_tree/cards/P_2025_liu_gruftc.CN.md)、[NC_1985_rohrs_adaptive](04_research/survey_tree/cards/NC_1985_rohrs_adaptive.CN.md)、[NC_2003_hespanha_switching](04_research/survey_tree/cards/NC_2003_hespanha_switching.CN.md) | 新全文卡：Liu RA-L 2025 足式部分失效检测与自适应容错；Rohrs 1985 自适应控制的鲁棒性反例；Hespanha 等 2003 逻辑切换（监督控制） | 当前 |
 | 2026-12-06 | [MY_TODO.CN.md](MY_TODO.CN.md) | 给学生本人的待办清单，按顺序做 | 当前 |
 | 2026-12-06 | [05_experiments/capability_map.CN.md](05_experiments/capability_map.CN.md) | 能力地图：7 个模型在各类扰动下的剂量曲线，§5 gap、§6 可疑结果；表 [tables.md](05_experiments/capability_map/tables.md)、图 [figs/](05_experiments/capability_map/figs/) | 进行中 |
 | 2026-12-06 | [02_learning/course/](02_learning/course/00_overview.CN.md) | 自学课程：00 总览 → 01 仿真器 → 02 环境 → 03 评估与录像 → 04 策略输入输出 → 05 PPO → 06 鲁棒与适应 → 07 GRAM → 08 我们的工作 → 09 仿真练习 → 10 研究思维 → 11 算法练习；99 旧材料勘误 | 进行中 |

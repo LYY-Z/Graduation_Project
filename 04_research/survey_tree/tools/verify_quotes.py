@@ -61,6 +61,10 @@ MAP = {
  "P_2026_sgcpg": ["../ft1206/S_P22.txt"],
 }
 # Frey card upgraded to the official Science Robotics PDF on 2026-12-06 (old author-version text kept as fallback)
+# 2026-12-06 night: Liu RA-L 2025, Rohrs 1985 (OCR), Hespanha 2003 (Yale copy)
+MAP["P_2025_liu_gruftc"] = ["../ft1206b/S_liu.txt"]
+MAP["NC_1985_rohrs_adaptive"] = ["../ft1206b/S_rohrs.txt"]
+MAP["NC_2003_hespanha_switching"] = ["../hespanha/y_S.txt"]
 MAP["2026_frey_legged_scirob"] = ["../ft1206/S_P04.txt", "S_G0_Frey_legged_SciRob.txt"]
 def norm(s):
     s = s.replace("ﬁ", "fi").replace("ﬂ", "fl").replace("ﬀ", "ff").replace("ﬃ", "ffi")

@@ -20,5 +20,5 @@ else
   EXTRA="--port $PORT"; echo "[play.sh] web page: http://127.0.0.1:$PORT  (needs the SSH tunnel -L $PORT:127.0.0.1:$PORT)"
 fi
 echo "[play.sh] GPU $GPU, full log in $LOG. Startup takes about 1-2 minutes; wait for 'READY'."
-timeout --signal=INT --kill-after=30 4h $PY -u -m source.w_play --policy $MODEL --latent_mode $MODE --num_envs $NR $EXTRA \
+timeout --foreground --signal=INT --kill-after=30 4h $PY -u -m source.w_play --policy $MODEL --latent_mode $MODE --num_envs $NR $EXTRA \
    --device ${DEVICE:-cpu} --kit_args "$(kitargs $TAG)" ${STARTUP:+--startup "$STARTUP"} 2>&1 | tee $LOG | grep --line-buffered -E "^\[PLAY\]|^  robot|^(model|command|actual|tracking|GRAM|payload|faults)|Traceback|Error:"
