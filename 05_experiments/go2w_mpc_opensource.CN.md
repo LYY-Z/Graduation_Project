@@ -77,3 +77,44 @@ Cheetah-Software 移植：GitHub 检索无 Go2 结果，**未核实**。
 | uwvwko-zzz/go2w-supermimic | 39 / 2026-11-12 | Go2-W 动作模仿 |
 
 结论不变：没有可直接用于 Go2-W 实机的轮足 MPC。另外，DreamWaQ 与 HIMLoco 已有 Go2-W 开源实现，可直接作为 GRAM 主线中"历史编码器类"基线，并为 Go2-W 适配提供参考（框架版本未核对）。
+
+
+## 出厂控制器能否在仿真里测（2026-12-06 核查）
+
+**结论：否（置信度高）。** 出厂 sport 控制器（遥控器 / `SportClient` 背后的运动服务）是机载闭源服务，官方未提供可离机运行的形式；官方仿真器只暴露底层 LowCmd/LowState。要得到"传统/出厂式"基线，只能（a）真机测、（b）自建开源控制器当"类出厂"代理，或（c）用 RL 基线。
+
+### 1. 官方文档与仓库（均为 WebFetch 已打开核实，GitHub 页面文字）
+- [unitree_mujoco](https://github.com/unitreerobotics/unitree_mujoco)：原文 "Current version only supports low-level development, mainly used for sim to real verification of controller."；消息只列 LowCmd、LowState、SportModeState（后者仅是仿真器输出的位姿/速度，不是运动服务）。未提 SportClient。机器人目录含 go2、b2、b2w、go2w、h1 等，**含 go2w 模型**（目录列表经小模型摘要，已打开核实；Python 配置里只列 go2/b2/b2w/h1，C++ 注释含 go2w）。
+- [unitree_ros2](https://github.com/unitreerobotics/unitree_ros2)：支持 Go2/B2/H1，未提 Go2-W；sport 控制是 `/api/sport/request` 请求/应答，说明里 Go2 sport client 为 "High level control for Go2"；未说仿真中可用。
+- [unitree_rl_gym](https://github.com/unitreerobotics/unitree_rl_gym)（Go2/H1/H1_2/G1）、[unitree_rl_lab](https://github.com/unitreerobotics/unitree_rl_lab)（Go2/H1/G1-29dof）、[unitree_rl_mjlab](https://github.com/unitreerobotics/unitree_rl_mjlab)（Go2/A2/AS2/G1/R1/H1_2/H2…）、[unitree_sim_isaaclab](https://github.com/unitreerobotics/unitree_sim_isaaclab)（H2-D/R1/G1-D/G1-29dof）：均**不含 Go2-W**，均不提 sport mode；部署步骤要求先进 debug mode（关闭内置运动服务）。
+- 社区侧证（仅搜索摘要）：[MyBotShop 论坛帖](https://forum.mybotshop.de/t/unitree-go2-edu-run-sdk2-examples-on-mujoco-simulator/1118) 在 unitree_mujoco 上跑高层 sport 示例；报错内容未核实。
+- support.unitree.com 开发者文档为动态页面，WebFetch 只拿到标题，**未能核实**其中 sport 服务章节原文。
+- 小结：Go2-W 模型仅在 unitree_mujoco 里有，且只能走底层接口；没有任何官方仿真器带运动服务。
+
+### 2. 出厂控制器是什么、在哪跑
+- 机载运行的 sport 运动服务（需 debug/释放才能用底层）；未找到官方二进制/仿真镜像分发，未找到官方对 Go2、Go2-W、B2-W 控制器类型（MPC/WBC 还是 RL）的明确声明（搜索未命中，非"官方否认"）。
+- 第三方文献口径：[arXiv 2404.18225](https://arxiv.org/html/2404.18225)（已打开）称 "Go2 default controller based on NMPC, which only compared in real experiment"，作者自述、无内部细节；[arXiv 2610.04250 ROOT](https://arxiv.org/html/2610.04250)（已打开）把真机上的出厂控制器称为 "Unitree's MPC controller"。均为作者推断，不能当官方证据。
+
+### 3. 社区替代（成熟度与是否带轮）
+| 项目 | 内容 | 成熟度 | 带轮 |
+|---|---|---|---|
+| [robot_lab](https://github.com/fan-ziqi/robot_lab)（已打开） | Isaac Lab 扩展；任务 `RobotLab-Isaac-Velocity-Rough-Unitree-Go2W-v0`，另含 B2W 等 | 约 2.0k 星，较成熟；这是 RL 策略不是出厂控制器 | 是 |
+| [go2w-roll-control-mpc](https://github.com/meisman-ucb/go2w-roll-control-mpc)（已打开）/ [arXiv 2606.26313](https://arxiv.org/pdf/2606.26313)（PDF 不可读，仅元数据） | 动力学自行车模型的高层 MPC，输出 [a_x, M_psi, M_theta]；仓库只是自行车模型仿真，9 星 2 提交，未见许可证 | 论文配套代码，非全身控制器 | 是（Go2-W 为推断） |
+| MPPI Wheeled Quadruped（[页面](https://kenryhou2.github.io/projects/mppi-wheeled-quadruped/)，仅搜索摘要） | MuJoCo 全身 MPPI，加 4 路轮扭矩；是否开源未知 | 个人项目 | 是 |
+| [MuJoCo iLQR MPC](https://johnzhang3.github.io/mujoco_ilqr)（[arXiv 2503.04613](https://arxiv.org/pdf/2503.04613)，仅搜索摘要） | 开源全身 MPC，Go1/Go2 | 研究代码 | 否，需自改 |
+| legged_control 移植、CHAMP、Gazebo Go2 描述 | 均为有腿 Go2；未找到 Go2-W 版本 | - | 否 |
+| [go2_omniverse](https://github.com/abizovnuralem/go2_omniverse)（仅搜索摘要） | Isaac Sim 里 Go2 数字孪生/键盘控制，镜像真机关节状态 | 社区 | 否 |
+- 未找到把仿真器接到真机运动服务的"硬件在环"项目；孪生项目只是镜像状态，不是在仿真里跑出厂控制器。
+- 未找到"复刻出厂步态"的开源实现。
+
+### 4. 文献里的出厂控制器基线
+- 找到的都是**只在真机**测：2404.18225（Go2-default，成功率，每类 10 次，障碍越野）；2610.04250（步态质量指标，每控制器 7-8 次直线行走）。
+- 未找到 Go2-W / B2-W 出厂控制器作基线、且做载荷/推扰/湿滑/电机故障的论文。[MUJICA arXiv 2605.13058](https://arxiv.org/html/2605.13058)（已打开）在 Go2-W 上，但基线是 DreamWaQ+P3O 与 PPO，无出厂控制器，推/载荷/摩擦只在训练域随机化。
+
+### 5. 可行选项与工作量（估算）
+1. **真机测出厂控制器**（遥控/SportClient 加推扰、载荷、地面）：约 1-3 天，唯一真"出厂"基线，但不可复现、不能做电机故障等危险项。
+2. **自建 Go2-W 开源 MPC 代理**（MuJoCo go2w 模型 + 全身 MPC/MPPI，腿用 iLQR 思路加轮项）：约 2-4 周，成熟度低，只能称"传统模型基线"，不能称出厂。
+3. **RL 基线**（robot_lab Go2-W 任务，或已有 DreamWaQ/HIMLoco-Go2W）：约 2-5 天，最省力，但属于学习类。
+4. 不建议：试图逆向/复刻出厂控制器（闭源、无依据，数周且无法验证）。
+
+变更触发：若 support.unitree.com 文档明确出现仿真中的 sport 服务，或 Unitree 发布运动服务仿真镜像，则本结论失效。
