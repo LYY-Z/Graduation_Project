@@ -7,7 +7,9 @@
 
 | 文件 | 内容 | 状态 |
 |---|---|---|
-| [gram_reproduction.CN.md](gram_reproduction.CN.md) | **GRAM 复现记录**：服务器工作区、代码版本、论文版本参数核对、速度测试、训练任务与进度、后续计划 | ★ 当前主文档，随训练更新 |
+| [capability_map.CN.md](capability_map.CN.md) | **能力地图**：原生与 GRAM 系列在各类扰动下的剂量曲线，§5 gap 清单（表和图在 `capability_map/`） | ★ 当前主文档，进行中 |
+| [wheel_leg_redundancy.CN.md](wheel_leg_redundancy.CN.md) | 轮足冗余容错实验：轮子顶替坏腿关节，多种子数据（主线） | 当前有效 |
+| [gram_reproduction.CN.md](gram_reproduction.CN.md) | GRAM 复现记录：服务器工作区、代码版本、论文版本参数核对、速度测试、训练任务与进度（表 III 已复现） | 当前有效（复现已完成） |
 | [server/inventory.CN.md](server/inventory.CN.md) | 服务器盘点：GPU、CPU、内存、磁盘、驱动、已有环境（不含密码） | 常用参考 |
 | [go2w_feasibility.CN.md](go2w_feasibility.CN.md) | Go2-W 底层接口、状态字段、robot_lab / rl_sar 支持与风险 | 实机前参考 |
 | [go2w_onboard_compute.CN.md](go2w_onboard_compute.CN.md) | Go2-W 机载算力能否跑 MPC 与 RL 推理 | 实机前参考 |

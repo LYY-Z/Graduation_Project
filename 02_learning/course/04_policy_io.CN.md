@@ -4,7 +4,7 @@
 
 约定：
 - 本章以我们实际训练的 **Go2-W（12 个腿关节 + 4 个轮子，共 16 个执行器）** 为准，括号里给出原版 Go2（12 执行器）的数字做对照。
-- 代码出处：仓库没有 GRAM 源码副本（只有我们的补丁，见 [`03_code/gram_innov/patches/`](../../03_code/gram_innov/patches/)）。原版代码的"文件:行号"取自已有精读 [`02_learning/gram/code/`](../gram/code/01_project_structure_and_run_flow.CN.md)；Isaac Lab 的默认值核对自 Isaac Lab v2.3.2 公开源码 `velocity_env_cfg.py`。无法核对的写【未核实】。
+- 代码出处：本仓库没有源码副本，本章已对照服务器上的实际代码核实：训练工作树 `$G/source/`（`$G` = `/data3/robotic_dog/lyy_ws/gram_innov/code/gram_go2w`）、Isaac Lab 2.3.2（`$IL` = `/data3/robotic_dog/lyy_ws/gram_compatibility/work/IsaacLab/source`）、rsl_rl 2.0.0（`$RL` = `/data3/robotic_dog/lyy_ws/gram_compatibility/upstream/rsl_rl/rsl_rl`），以及训练日志与保存的 `params/env.yaml`。算法文件（`algs/gram/*.py`）与上游 GRAM 逐行相同；环境文件含我们的 Go2-W 改动，行号与旧精读不同时以本章为准。仍无法核对的写【未核实】并说明原因。
 - 【代码事实】= 读代码得出；【推导】= 由代码事实算出；【未核实】= 没有验证。
 
 ---
@@ -60,7 +60,7 @@ flowchart TB
   MOTOR -->|"力矩 B x 16 每个物理步重算 共4次"| SIM
 ```
 
-> 61 = 53 + 8，是 actor 的输入维度。【未核实】：冒烟测试记录里的"观测 61 维"（[go2w_port](../../05_experiments/go2w_port.CN.md) 末尾表）很可能就是 actor 输入维度而非观测维度；本章按"观测 53 + z 8 = 61"推导，两者一致，但没有读到运行日志的原文，要确认请在训练日志里找 `Actor MLP` 的第一层。
+> 61 = 53 + 8，是 actor 的输入维度。【已核实】观测管理器日志 `Active Observation Terms in Group: 'policy' (shape: (53,))`；网络日志 `Context Actor MLP: Linear(in_features=61, out_features=512)`、`Context Critic MLP: Linear(in_features=61 …)`、历史编码器 `Linear(in_features=848 …)`（848 = 16 × 53）、对抗者 `Linear(in_features=53 …)`（`/data3/robotic_dog/lyy_ws/gram_innov/logs_console/go2w_smoke_train.log:648-662, 700-745`）。所以冒烟记录里的"61"是 actor/critic 的输入维度（53 观测 + 8 维 z），观测本身是 53 维。观测项的顺序与维度和下表一致（同日志 `:653-659`）。
 
 ### 1.2 一步里发生的事（时序）
 
@@ -79,7 +79,7 @@ sequenceDiagram
   W-->>P: 新观测 奖励 是否结束 20 ms 后
 ```
 
-要点：**策略 50 Hz，物理与 PD 200 Hz，比例 4:1**。【代码事实】`decimation = 4`、`sim.dt = 0.005`，见 Isaac Lab `velocity_env_cfg.py` 的 `__post_init__`；论文 Sec. VII 也写"target joint angles processed at 50 Hz，PD controller operating at 200 Hz"。一个回合 20 s = 1000 个策略步。
+要点：**策略 50 Hz，物理与 PD 200 Hz，比例 4:1**。【代码事实】`decimation = 4`、`sim.dt = 0.005`（`$IL/isaaclab_tasks/isaaclab_tasks/manager_based/locomotion/velocity/velocity_env_cfg.py:308-311`；训练保存的 `env.yaml:21, 84, 749` 印证 dt 0.005、decimation 4、episode_length_s 20.0）；论文 Sec. VII 也写"target joint angles processed at 50 Hz，PD controller operating at 200 Hz"。一个回合 20 s = 1000 个策略步。
 
 ---
 
@@ -100,7 +100,7 @@ sequenceDiagram
 | | **合计** | **53（45）** | 3+3+3+12+16+16 | | |
 
 - 【推导】Go2：3+3+3+12+12+12 = 45。已有文档里"45"一直标【推断】，Go2-W 的 53 也是推导值，见 1.1 的提示。
-- 噪声是**每个控制步独立采样**的均匀噪声，范围是项的绝对大小而不是百分比；`joint_vel` 的 ±1.5 rad/s 相对关节真实速度（常见数 rad/s 量级）已经很大，这是为了模拟真机编码器差分测速的噪声。评估时是否关噪声由参数 `disable_obs_noise` 决定，默认值【未核实】。
+- 噪声是**每个控制步独立采样**的均匀噪声，范围是项的绝对大小而不是百分比；`joint_vel` 的 ±1.5 rad/s 相对关节真实速度（常见数 rad/s 量级）已经很大，这是为了模拟真机编码器差分测速的噪声。评估时是否关噪声由命令行开关 `--disable_obs_noise` 决定，**默认不关**（`$G/source/utils/cli_utils.py:341`，`store_true`；`envs/unitree_go2_cfg.py:108` 默认 `False`；`envs/unitree_go2_custom_env.py:256-257` 为真才置 `enable_corruption=False`），评估脚本 `w_eval.py` 也没有传这个开关，只提供 `W_OBSNOISE` 倍率（`gram_w/source/w_eval.py:38, 92, 109-113`）。因此**评估默认带观测噪声**。训练保存的 `env.yaml` 里 `enable_corruption: true`，噪声范围与上表一致（`$G/logs/unitree_go2w_custom/2026-11-30_21-45-47_go2w_gram_fault_s1/params/env.yaml:438-525`）。【已核实】
 - 没有手工缩放系数（Isaac Lab 这个任务没有 `obs_scales`），尺度统一交给下面的经验归一化。
 
 ### 2.2 经验归一化（在观测进网络之前）
@@ -109,7 +109,7 @@ runner 里 `obs_normalizer = EmpiricalNormalization`（`empirical_normalization=
 
 $$\hat{x}_i = \frac{x_i - \mu_i}{\sigma_i + \epsilon}$$
 
-μ、σ 是训练过程中对**每一维**的滑动均值和标准差，随采样不断更新；训练结束后冻结并存进 checkpoint。作用：让各维量级接近（关节速度可以到几十 rad/s，投影重力只在 ±1），否则网络第一层的学习会被大尺度维度主导。部署时必须用**同一组 μ、σ**，否则策略看到的输入和训练时不是同一尺度。ε 的具体数值【未核实】。
+μ、σ 是训练过程中对**每一维**的滑动均值和标准差，随采样不断更新；训练结束后冻结并存进 checkpoint。作用：让各维量级接近（关节速度可以到几十 rad/s，投影重力只在 ±1），否则网络第一层的学习会被大尺度维度主导。部署时必须用**同一组 μ、σ**，否则策略看到的输入和训练时不是同一尺度。ε = 0.01（rsl_rl `EmpiricalNormalization(shape, eps=1e-2, until=None)`，`$RL/modules/normalizer.py:14, 51`；runner 用 `until=None`，即训练全程持续更新，`$G/source/algs/gram/gram_on_policy_runner.py:61-62`；σ = sqrt(滑动方差)，按批增量更新，`normalizer.py:57-69`）。【已核实】
 
 ### 2.3 什么是"没有观测到"的
 
@@ -129,7 +129,7 @@ $$\hat{x}_i = \frac{x_i - \mu_i}{\sigma_i + \epsilon}$$
 ### 2.4 速度指令是什么
 
 - 指令 = [vx, vy, wz]，vx、vy ∈ [−1, 1] m/s，每 10 s 重采样，2% 的环境收到"站着别动"（原版精读 02_environment §2.2(8)；`heading_command=True` 与 `resampling_time_range=(10,10)` 也可在 Isaac Lab `CommandsCfg` 里核对）。
-- **航向模式**：不直接采样 wz，而是采样目标朝向，wz 由"朝向误差 × 刚度"得到（`heading_control_stiffness = 0.5`，限幅 ±1 rad/s）。所以评估时即使"指令不重采样"，wz 仍会随朝向变化。具体公式在 Isaac Lab 实现里，【未核实】本仓库没有副本。
+- **航向模式**：不直接采样 wz，而是采样目标朝向，wz 由"朝向误差 × 刚度"得到（`heading_control_stiffness = 0.5`，限幅 ±1 rad/s）。所以评估时即使"指令不重采样"，wz 仍会随朝向变化。【已核实】公式（`$IL/isaaclab/isaaclab/envs/mdp/commands/velocity_command.py:126-163`）：重采样时 vx、vy、wz 各自在范围内均匀采样，并采样目标朝向 θ* ~ U(−π, π)；`rel_heading_envs=1.0`，所以所有环境都走航向模式；每个控制步 wz = clip(0.5 × wrap_to_pi(θ* − θ机身), −1, 1)；`rel_standing_envs=0.02`：2% 的环境指令被强制为全 0。训练配置（`env.yaml:911-930`）：重采样间隔 (10, 10) s，vx、vy ∈ [−1, 1]，wz 范围 [−1, 1]，航向 [−π, π]。评估模式下命令行解析把航向范围设为 (0, 0)、站立比例设 0、重采样间隔设 1e6 s，即目标朝向固定为 0 且指令不重采样（`$G/source/utils/cli_utils.py:480-506`）。
 - 指令在观测里是 3 个数。训练时的跟踪奖励见 05。
 
 ---
@@ -138,7 +138,7 @@ $$\hat{x}_i = \frac{x_i - \mu_i}{\sigma_i + \epsilon}$$
 
 ### 3.1 结构
 
-| 部件 | 输入 | 隐藏层 | 输出 | 激活 | 代码出处（原版） |
+| 部件 | 输入 | 隐藏层 | 输出 | 激活 | 代码出处（`$G/source/algs/gram/gram_actor_critic.py`，行号已对照服务器核对） |
 |---|---|---|---|---|---|
 | **actor** | 观测 53 + z 8 = **61** | 512 → 256 → 128 | **16**（动作均值） | ELU，最后一层无激活 | `gram_actor_critic.py:91-104` |
 | critic（05 讲） | 观测 53 + z 8 | 512 → 256 → 128 | 1 | ELU | `:106-116` |
@@ -164,7 +164,7 @@ $$\hat{x}_i = \frac{x_i - \mu_i}{\sigma_i + \epsilon}$$
 1. 取归一化观测 x（53 维）和 z（8 维），拼成 u = [x, z]，61 维。
 2. 第一层：h1 = ELU(W1 u + b1)，W1 是 512×61。含义：把 61 个数混合成 512 个"特征"。
 3. 第二层：h2 = ELU(W2 h1 + b2)，256 维；第三层：h3 = ELU(W3 h2 + b3)，128 维。逐层提炼。
-4. 输出层：μ = W4 h3 + b4，16 维，**没有激活**，因为动作可以取任意实数。代码再把 μ 夹在 [−20, 20]，防数值爆炸（`update_distribution`，`:449-472`）。
+4. 输出层：μ = W4 h3 + b4，16 维，**没有激活**，因为动作可以取任意实数。代码再把 μ 夹在 [−20, 20]，防数值爆炸（`update_distribution`，`:449-472`，夹值在 `:464`）；σ 另被限制在 [0.01, 10]（`enforce_minimum_std`，`:664-672`）。
 5. 这 16 个数是**高斯分布的均值**，每一维配一个独立的标准差 σ_j = exp(log_std_j)。
 
 ### 3.3 采样动作与确定性动作
@@ -191,7 +191,7 @@ $$\hat{x}_i = \frac{x_i - \mu_i}{\sigma_i + \epsilon}$$
 | `joint_pos`（GRAM 自定义 `ShiftScaleClampJointPositionAction`） | `.*_(hip\|thigh\|calf)_joint` 12 个腿关节 | 12 | **目标关节角** | `scale=0.25`，髋再乘 `hip_scale_mult=0.5`（即 0.125），按关节名识别 |
 | `joint_vel`（Isaac Lab `JointVelocityAction`） | `.*_foot_joint` 4 个轮关节 | 4 | **目标关节角速度** | `scale=5.0`，`use_default_offset=True`（默认速度 0） |
 
-共 **16 维 = 12 个腿位置目标 + 4 个轮速度目标**，与任务要求一致。拼接顺序按动作项的定义顺序（先腿后轮）【未核实】：配置字段的先后与 Isaac Lab 的拼接顺序没有在日志里对过，也没有核对腿内部的关节排列（Go2 精读里写的是"4 个髋 → 4 个大腿 → 4 个小腿"，Go2-W 的排序由 URDF 导入决定，见 [go2w_port §7 第 2 条](../../05_experiments/go2w_port.CN.md)，当时未解决）。
+共 **16 维 = 12 个腿位置目标 + 4 个轮速度目标**，与任务要求一致。缩放系数已核实：腿 `scale=0.25`、轮 `scale=5.0`（`go2w_assets.py:136-153`，保存的 `env.yaml:546, 550, 566`）；髋按关节名（含 `hip`）识别再乘 `hip_scale_mult=0.5`（`envs_utils.py:41-49`；`cli_utils.py:299` 默认 0.5）；零偏 U[−0.1, 0.1]（`envs_utils.py:156-164`，`unitree_go2_cfg.py:81-82`）；动作处理公式 `(a × 动作倍数 × scale) × 髋系数 + 默认角 + 零偏` 再限幅（`envs_utils.py:170-177`）。拼接顺序为先腿后轮【已核实】：动作管理器日志 `Active Action Terms (shape: 16)`：Index 0 `joint_pos` 维度 12，Index 1 `joint_vel` 维度 4（`go2w_smoke_train.log:638-646`）。腿内部顺序【已核实】：`FL/FR/RL/RR_hip`（0–3）、`FL/FR/RL/RR_thigh`（4–7）、`FL/FR/RL/RR_calf`（8–11），之后轮 `FL/FR/RL/RR_foot`（12–15）；来自评估日志打印的执行器编号表 `[W] actuators: [(0,'FL_hip_joint') … (15,'RR_foot_joint')]`（`logs_console/w_wmech_wfam_s2_nom_fric01.log` 的 `[W] actuators` 行；打印代码 `gram_w/source/w_eval.py:165-173`；动作项与执行器都按 articulation 关节顺序匹配，故动作顺序同此）。该顺序与故障编号 0–15 一致（`envs/go2w_assets.py:103-132` 的 `fault_index_offset` 0 / 12）。观测里 `joint_vel` 的 16 维按 articulation 全部关节顺序排列，没有日志直接打印这 16 个名字，【未核实】（按同一树序推断为 hip×4、thigh×4、calf×4、foot×4；确认须在仿真里打印 `robot.joint_names`，本次只读、不能运行仿真）。
 
 ### 4.2 从原始动作到目标
 
@@ -204,9 +204,9 @@ $$q^{*}_j = \mathrm{clamp}\big(a_j \cdot m_j \cdot s_j + q^{\mathrm{default}}_j 
 | a_j | 网络输出（采样或均值） | 无量纲，训练后常见 ±1 量级 |
 | m_j | 关节倍数，1 为正常，0 为"冻结" | 训练时恒为 1；评估"冻结关节"场景时设 0 |
 | s_j | 缩放系数 | 0.25；髋 0.125 |
-| q_j^default | 默认站姿角 | Go2-W：髋 0；大腿 0.8；小腿 −1.5 rad（`init_state`） |
+| q_j^default | 默认站姿角 | Go2-W：髋 0；大腿 0.8；小腿 −1.5 rad；轮 0（`$G/source/envs/go2w_assets.py:62-72` 的 `init_state`，已核实） |
 | b_j | **关节零偏**，每个环境每个关节一个固定值 | U[−0.1, 0.1] rad，模拟编码器零位误差；**不对网络可见** |
-| q_min, q_max | 关节限位 | 目标超出就截断 |
+| q_min, q_max | 关节限位 | 目标超出就截断（`joint_pos_clamp=True`，用 `default_joint_limits`，`envs_utils.py:148-154, 170-177`；训练默认开，`cli_utils.py:320, 752-756`） |
 
 数值例子（Go2-W 小腿，默认 −1.5 rad，该环境零偏 b = +0.07）：
 
@@ -250,7 +250,7 @@ $$\tau_j = \mathrm{clip}_{\mathrm{DC}}\Big(k_j\,\big[K_p (q^*_j - q_j) + K_d (\d
 - 腿：展开为 τ = 25 (q* − q) − 0.5 q̇，即带阻尼的弹簧。
 - 轮：Kp = 0，所以 τ = 0.5 (v* − v)，一个**速度比例控制器**：目标速度与实际速度差 1 rad/s 产生 0.5 N·m。
 - k_j 是第 j 个电机的**强度倍数**，训练时每环境每电机在 [0.8, 1.2] 随机，**故障时为 0**（08 章）。它在 clip 之前乘。
-- clip_DC 是直流电机的"力矩—转速"限幅：转得越快可用力矩越小（Isaac Lab `DCMotor`，形式 τ_max = τ_sat(1 − q̇/q̇_max)，再与 ±effort_limit 取交集；形式【未核实】本仓库无 Isaac Lab 源码，数值例子见原版精读）。
+- clip_DC 是直流电机的"力矩—转速"限幅：转得越快可用力矩越小（Isaac Lab `DCMotor`，形式 τ_max = τ_sat(1 − q̇/q̇_max)，再与 ±effort_limit 取交集；形式【已核实】：我们的 `ScaledDCMotor._clip_effort`，`$G/source/envs/envs_utils.py:404-412`：先乘强度 k，再夹到 [τ_min, τ_max]，τ_max = τ_sat(1 − q̇/q̇_max) 下限 0、上限 effort_limit，τ_min = τ_sat(−1 − q̇/q̇_max) 上限 0、下限 −effort_limit；τ_sat 与 effort_limit 均为 23.5 N·m，q̇_max = 30 rad/s，`envs/go2w_assets.py:104-132`）。
 
 ### 5.2 数值例子
 
@@ -317,7 +317,7 @@ $$\tau_j = \mathrm{clip}_{\mathrm{DC}}\Big(k_j\,\big[K_p (q^*_j - q_j) + K_d (\d
 <details><summary>答案</summary>
 
 1. 53 维：角速度 3 + 投影重力 3 + 指令 3 + 腿关节角 12 + 全部关节速度 16 + 上一步动作 16。轮的转角无限增大、无意义所以不给；轮速有用所以给。
-2. 前 12 维腿位置目标，后 4 维轮速度目标（拼接顺序【未核实】）。a = 1 对应 5 rad/s。
+2. 前 12 维腿位置目标，后 4 维轮速度目标（顺序已核实：先腿后轮）。a = 1 对应 5 rad/s。
 3. −0.4×0.25 = −0.10，−1.5 − 0.10 − 0.05 = −1.65 rad。髋：−0.4×0.125 = −0.05 rad。
 4. 训练：a = μ + σε 采样，用于探索并给出 PPO 所需的概率；评估：a = μ。
 5. 0.8 × 0.5 × (5 − 3) = 0.8 N·m。

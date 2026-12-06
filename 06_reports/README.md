@@ -7,9 +7,11 @@
 
 | 主题 | 文件 | 说明 |
 |---|---|---|
-| **选题调研汇报** | [topic_selection/report.CN.md](topic_selection/report.CN.md) | ★ 交给老师的调研阶段汇报：调研概况、8 篇精读论文、对比汇总、两个平台特色方向 |
-| 汇报问答准备 | [topic_selection/qa_prep.CN.md](topic_selection/qa_prep.CN.md) | 自用，不交给老师 |
-| 全部选题方向统一比较 | [options_overview.CN.md](options_overview.CN.md) | 约 35 个方向的统一评分 |
+| **最新进度汇报** | [topic_selection/proposal_brief.CN.md](topic_selection/proposal_brief.CN.md) | ★ 12-05 版，给老师：轮足执行器容错，取代 12-02 版 |
+| 领域现状与选题讨论 | [topic_discussion/adaptive_robust_locomotion_landscape.CN.md](topic_discussion/adaptive_robust_locomotion_landscape.CN.md) | 12-03，给老师谈选题 |
+| 选题调研汇报（历史） | [topic_selection/report.CN.md](topic_selection/report.CN.md) | 11-26 调研阶段汇报：8 篇精读论文、对比汇总（已被取代） |
+| 汇报问答准备 | [topic_selection/qa_prep.CN.md](topic_selection/qa_prep.CN.md) | 自用，不交给老师（11-26，历史） |
+| 全部选题方向统一比较 | [options_overview.CN.md](options_overview.CN.md) | 约 35 个方向的统一评分（11-25，历史） |
 | GRAM 讨论准备 | [02_learning/gram/06_teacher_qa.CN.md](../02_learning/gram/06_teacher_qa.CN.md) | 和老师面对面讨论 GRAM 用（放在学习手册中） |
 
 ## 历史汇报（已不在主线，保留备查）

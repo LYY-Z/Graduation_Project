@@ -2,7 +2,7 @@
 
 > 只讲看懂本项目训练所需的最小强化学习，不多不少。读完后你应当能：说出 MDP 各要素在 Go2-W 任务里对应什么；解释 PPO 的裁剪目标为什么能稳住训练；对照代码说出一次训练迭代的每一步；列出所有奖励项及其作用；看训练曲线判断训练是否健康。
 
-约定同 04：代码出处来自已有精读 [`02_learning/gram/code/`](../gram/code/05_ppo_and_storage.CN.md)（本仓库不含 GRAM 源码）；奖励项公式核对自 Isaac Lab v2.3.2 公开源码；不能核实的标【未核实】。
+约定同 04：本章已对照服务器上的实际代码核实（`$G` = `/data3/robotic_dog/lyy_ws/gram_innov/code/gram_go2w`，`$IL` = `/data3/robotic_dog/lyy_ws/gram_compatibility/work/IsaacLab/source`，`$RL` = `/data3/robotic_dog/lyy_ws/gram_compatibility/upstream/rsl_rl/rsl_rl`）；超参数以训练保存的 `$G/logs/unitree_go2w_custom/2026-11-30_21-45-47_go2w_gram_fault_s1/params/agent.yaml` 为准；不能核实的标【未核实】。
 
 通用 RL 参考（建议配合阅读，按需要查）：
 - OpenAI Spinning Up：[RL 简介](https://spinningup.openai.com/en/latest/spinningup/rl_intro.html)、[策略优化简介](https://spinningup.openai.com/en/latest/spinningup/rl_intro3.html)、[PPO](https://spinningup.openai.com/en/latest/algorithms/ppo.html)
@@ -106,7 +106,7 @@ $$A_t = \delta_t + \gamma\lambda\,\delta_{t+1} + (\gamma\lambda)^2\delta_{t+2} +
 手算（γ = 0.99，λ = 0.95，γλ = 0.9405，连续 3 步 r = 1，V 恒为 10，末状态 V = 10，无结束）：
 δ 每步 = 1 + 0.99×10 − 10 = 0.9；A₂ = 0.9；A₁ = 0.9 + 0.9405×0.9 = 1.7465；A₀ = 0.9 + 0.9405×1.7465 ≈ 2.5425。回报目标 $\text{Return}_t = A_t + V(s_t)$ 用来训练 critic。
 
-代码 `compute_returns`（`gram_rollout_storage.py:88-98`）从后往前递推，完全对应这个公式，所有环境一次张量计算。之后优势被**标准化**（减均值除标准差），且 **GRAM 对"鲁棒环境"和"自适应环境"分开标准化**，原因见原版精读 [05 §2.5](../gram/code/05_ppo_and_storage.CN.md)。回合超时是否做了 bootstrap【未核实】：已有精读只写了"done 时切断"。
+代码 `compute_returns`（`gram_rollout_storage.py:88-98`）从后往前递推，完全对应这个公式，所有环境一次张量计算。之后优势被**标准化**（减均值除标准差），且 **GRAM 对"鲁棒环境"和"自适应环境"分开标准化**，原因见原版精读 [05 §2.5](../gram/code/05_ppo_and_storage.CN.md)。回合超时**做了 bootstrap**【已核实】：GRAMPPO 没有重写 `process_env_step`，沿用 rsl_rl 2.0.0 的版本，`infos["time_outs"]` 存在时把 γ·V(s_t) 加进该步奖励（`$RL/algorithms/ppo.py:83-90`）；环境包装器在 `is_finite_horizon=False` 时填 `extras["time_outs"]`（`$G/source/compat/rsl_rl_vecenv_v1.py:185-186`），`env.yaml:749` 前一行 `is_finite_horizon: false`。GAE 里 done（含超时）仍切断递推（`gram_rollout_storage.py:95-97`），所以超时步的价值补偿只靠这个 γV 项；注意加的是**该步动作前**的价值 V(s_t) 而非 V(s_{t+1})，是 rsl_rl 的近似。另：小批量的排列 `randperm` 每次更新只生成一次，5 个 epoch 重复使用同一种划分（`gram_rollout_storage.py:117-120, 149-153`）；优势标准化在整批上按鲁棒/自适应分组做，不是按小批量（`:100-115`）。
 
 ### 1.6 PPO：为什么要"裁剪"
 
@@ -135,7 +135,7 @@ $$L^{CLIP} = \mathbb{E}\Big[\min\big(\rho_t A_t,\ \mathrm{clip}(\rho_t,\,1-\epsi
 
 $$L = L^{surr} + c_1\, L^{V} - c_2\, \mathcal{H}[\pi]$$
 
-- $L^{V}$：价值损失，critic 对回报目标的平方误差（带裁剪）；$c_1 = 1.0$ 【推断】。
+- $L^{V}$：价值损失，critic 对回报目标的平方误差（带裁剪，`use_clipped_value_loss=true`，裁剪幅度同 ε = 0.2，`gram_ppo.py:201-210`）；$c_1 = 1.0$【已核实】（`agent.yaml` 的 `value_loss_coef: 1.0`；损失 `loss = surrogate + c1·value − c2·entropy` 在 `gram_ppo.py:212`）。
 - $\mathcal{H}$：策略熵，$c_2 = 0.01$ 鼓励保持探索，防止策略过早变成确定性。
 - **按 KL 自适应学习率**：每个 mini-batch 计算新旧策略的 KL 散度；KL > 2×desired_kl（0.01）则学习率 ÷ 1.5（下限 1e-5）；KL < desired_kl/2 则 × 1.5（上限 1e-2）。这样策略每次迭代的变化量大致恒定。冒烟日志里 `Loss/learning_rate` 从 0.00225 变为 0.003375，正是 ×1.5。
 
@@ -176,7 +176,7 @@ flowchart TB
 | 每次采样步数 | 24 | `num_steps_per_env` |
 | 一次迭代样本数 | 4096 × 24 = **98,304** | 对应机器人时间 98,304 × 0.02 s ≈ 33 min |
 | epoch × mini-batch | 5 × 4 = 20 次梯度更新 | 每个 mini-batch 24,576 条 |
-| 迭代次数 | 10,000（RL 阶段）+ 5,000（适应阶段，见 07） | 论文 Sec. VI |
+| 迭代次数 | 10,000（RL 阶段）+ 5,000（适应阶段，见 07） | 论文 Sec. VI；代码 `cli_utils.py:28, 66-67`（`--max_iterations 10000`、`--finetune_iterations 5000`），`gram_on_policy_runner.py:276-277`；训练目录里有 `model_10000.pt`（适应阶段开始前存）与 `model_14999.pt`（最终） |
 | 单次迭代耗时 | 约 2.3 s（Go2，4096 环境，共享 GPU） | [gram_reproduction §4](../../05_experiments/gram_reproduction.CN.md) |
 | 全程 | 15,000 次，约 9–12 小时 | 同上 |
 
@@ -184,7 +184,7 @@ flowchart TB
 
 ### 2.3 超参数及作用
 
-下表前 9 行已与论文使用的 Isaac Lab v1.0 默认值对照验证（读运行生成的 `agent.yaml`，见 [gram_reproduction §3](../../05_experiments/gram_reproduction.CN.md)）；后三行仍为推断。
+下表所有数值已逐项对照服务器上 Go2-W 训练保存的 `agent.yaml`（`algorithm:` 段，行 98-110 附近；与 Isaac Lab `go2/agents/rsl_rl_ppo_cfg.py:11-38` 的默认值一致）：`num_learning_epochs 5`、`num_mini_batches 4`、`learning_rate 0.001`、`schedule adaptive`、`gamma 0.99`、`lam 0.95`、`entropy_coef 0.01`、`desired_kl 0.01`、`max_grad_norm 1.0`、`value_loss_coef 1.0`、`use_clipped_value_loss true`、`clip_param 0.2`、`num_steps_per_env 24`、`init_noise_std 1.0`、`empirical_normalization true`。
 
 | 超参数 | 值 | 作用 | 调大 / 调小的效果 |
 |---|---|---|---|
@@ -197,8 +197,8 @@ flowchart TB
 | epoch / mini-batch | 5 / 4 | 每批数据重复利用几次 | 多：利用充分但更易过拟合到旧数据 |
 | 每次采样步数 | 24 | 每次迭代每个环境走几步 | 短：更新频繁但优势估计依赖 critic |
 | 初始动作噪声 σ | 1.0 | 初期探索强度，随训练下降 | |
-| 价值损失系数 | 1.0 【未核实】 | critic 与 actor 的相对权重 | |
-| 梯度裁剪范数 | 1.0 【未核实】 | 防止单步过大 | **已知代码问题**：GRAM 把参数迭代器传入裁剪函数，历史编码器从未被裁剪、策略等只在第一次更新被裁剪（[07_server_and_reproduction §六 第 6 条](../gram/07_server_and_reproduction.CN.md)，已核实，复现时保持原样） |
+| 价值损失系数 | 1.0 【已核实】 | critic 与 actor 的相对权重 | |
+| 梯度裁剪范数 | 1.0 【已核实】 | 防止单步过大 | **已知代码问题**【已核实】：`ac_adapt_params`、`context_params`、`history_params` 是一次性迭代器（`itertools.chain` / `.parameters()` 生成器，`gram_actor_critic.py:369-414`）；`history_params` 在建优化器时就被 Adam 耗尽（`gram_ppo.py:61`），之后 `clip_grad_norm_` 拿到空迭代器，历史编码器**从未被裁剪**（`:333, :593`）；`ac_adapt_params`（actor、log_std、critic）和 `context_params` 只在第一次小批量被裁剪（`:217-220`），之后都是空操作。即实际上梯度裁剪几乎不起作用，复现时保持原样 |
 | 观测归一化 | 开启 | 见 04 | |
 
 ---
@@ -209,7 +209,7 @@ flowchart TB
 
 奖励 = **任务项**（想要什么）+ **正则项**（不想要什么：抖、倾斜、费力、碰撞）。任务项让策略学会"走"，正则项让它走得像样、可部署。权重靠经验调：太大的惩罚会让策略宁可不动。
 
-Go2-W 任务继承 Isaac Lab 的速度跟踪任务，GRAM 覆盖权重（"按 Margolis 2024 的系数"），再由我们的移植改了几项（[`go2w_assets.py`](../../03_code/gram_innov/patches/go2w/0001-go2w-Go2-W-articulation-and-override-helper-new-file.patch)）。
+Go2-W 任务继承 Isaac Lab 的速度跟踪任务，GRAM 覆盖权重（"按 Margolis 2024 的系数"，`$G/source/envs/unitree_go2_custom_env.py:259-285`），再由我们的移植改了几项（`envs/go2w_assets.py:162-170`）。训练时实际启用 11 项，权重与下表一致，日志 `Active Reward Terms`（`/data3/robotic_dog/lyy_ws/gram_innov/logs_console/go2w_smoke_train.log:672-687`）与 `env.yaml` 均已核对；`feet_air_time` 在 `env.yaml` 中为 `null`。跟踪项 `std = 0.5`（即分母 0.25）。
 
 ### 3.2 奖励项总表
 
@@ -231,7 +231,7 @@ Go2-W 任务继承 Isaac Lab 的速度跟踪任务，GRAM 覆盖权重（"按 Ma
 | `feet_air_time` | 原版 +1.0 | **Go2-W 里已删除** | 原版鼓励抬脚迈步，与轮式滚动矛盾 | — |
 
 > 对照 Isaac Lab 默认：`flat_orientation_l2`、`dof_pos_limits` 默认权重为 0，GRAM 打开；`undesired_contacts` 在 Go2 配置里默认为空，GRAM 自己加；`dof_torques_l2` 默认 −2e-4，GRAM 改为 −1e-5；跟踪权重默认 1.5 / 0.75，GRAM 改为 1.0 / 0.5。出处：Isaac Lab v2.3.2 `go2/rough_env_cfg.py` 与 GRAM 精读 [02 §3.11](../gram/code/02_environment.CN.md)。
-> `dof_torques_l2` 在 Go2-W 上包含轮子，这会给轮子一个与腿同量级的力矩惩罚；是否合适没有单独做过实验【未核实】。
+> `dof_torques_l2` 在 Go2-W 上包含轮子【已核实】：Go2-W 的覆盖只改了 `dof_acc_l2`、`dof_pos_limits`（只算腿）和 `base_height_l2`（`$G/source/envs/go2w_assets.py:162-170`），`dof_torques_l2` 的 `params` 为 `{}`（`env.yaml` rewards 段），对全部 16 个关节求和。这是否合适没有单独做过实验【未核实：没有消融记录，仅此无法判断】。
 
 ### 3.3 一个奖励表怎么读、怎么预测
 
@@ -242,21 +242,21 @@ Go2-W 任务继承 Isaac Lab 的速度跟踪任务，GRAM 覆盖权重（"按 Ma
 
 ### 3.4 评估时保留哪些奖励
 
-评估模式把所有名字不以 `track` 开头的奖励设为 None（`unitree_go2_custom_env.py:280-292`），**只剩两项速度跟踪**；摔倒判定加严（机身、髋、大腿、头任一触地即终止）。因此论文 Table III 和我们的所有分数只衡量"速度跟踪得好不好 + 摔倒后不再得分"，**不衡量步态美观或能耗**。
+评估模式把所有名字不以 `track` 开头的奖励设为 None（`$G/source/envs/unitree_go2_custom_env.py:310-320`；评估日志 `Active Reward Terms` 只有 `track_lin_vel_xy_exp` 1.0 与 `track_ang_vel_z_exp` 0.5，如 `logs_console/w_wmain_wnofault_s1_lock_on300.log:8410-8416`），**只剩两项速度跟踪**；摔倒判定加严（机身、髋、大腿、头任一触地即终止）。因此论文 Table III 和我们的所有分数只衡量"速度跟踪得好不好 + 摔倒后不再得分"，**不衡量步态美观或能耗**。
 
 ### 3.5 终止与重置
 
 | 项 | 内容 |
 |---|---|
 | 超时 | 20 s = 1000 步，不算失败 |
-| 机身触地（训练） | 机身（`base`）接触力超阈值即终止（Isaac Lab 默认）。训练时的终止配置 GRAM 未改【未核实：以 `env.yaml` 为准】 |
+| 机身触地（训练） | 机身（`base`）接触力超阈值即终止（Isaac Lab 默认）。训练时的终止配置 GRAM 未改【已核实】：`env.yaml` 的 `terminations` 只有 `time_out` 与 `base_contact`（`body_names: base`，阈值 1.0 N），日志 `Active Termination Terms` 同（`go2w_smoke_train.log:661-668`）。评估时 `base_contact` 的刚体改为 `base|.*hip|.*thigh|Head_upper|Head_lower`（`unitree_go2_custom_env.py:317-320`，`terminate_contacts` 默认 True） |
 | 评估摔倒 | `base`、髋、大腿、头任一接触即终止 |
 | 重置 | 初始姿态在"趴下"和"站立"之间随机插值（腿关节用名称构造的版本，轮子保持默认），再加 ±0.1 rad 扰动；出生朝向随机（`reset_joints_train_by_name`，Go2-W 补丁） |
 
 ### 3.6 课程学习
 
 - Isaac Lab 默认的**地形难度课程**在 GRAM 中被关闭，训练全程在平地（精读 [02 §3.4](../gram/code/02_environment.CN.md)）。
-- GRAM 里有一个隐含的"课程"：**对抗推力的强度从 0 线性增加到 1 m/s**（`gram_adversary.py:151-154`），让鲁棒环境一开始容易、逐步变难（07 章）。
+- GRAM 里有一个隐含的"课程"：**对抗推力的强度从 0 线性增加到 1 m/s**（`gram_adversary.py:151-154`，调用在 `gram_on_policy_runner.py:360`，进度 = 已完成迭代 / 10000），让鲁棒环境一开始容易、逐步变难（07 章）。
 - 没有奖励权重课程或指令范围课程。
 
 ---

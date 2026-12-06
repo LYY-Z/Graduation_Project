@@ -63,6 +63,34 @@
 | 25 | HTML 校验：Python `html.parser` 检查标签闭合；确认无外部 `src`/`href` 资源加载（论文链接只是普通超链接）；用 node + 极简 DOM 桩运行页面脚本，逐个点击 47 个节点，详情面板均正常生成 | 通过 | 浏览器里的实际外观未目视检查 |
 | 26 | `details.py` 里的 42 条引文再用同一方法对照全部综述原文核对 | 42/42 通过 | — |
 
+
+### 2026-12-05 至 12-06（第二部分：邻近领域 + 2026 年综述专项）
+
+起因：学生问"为什么只看足式综述，别的领域能不能用"。约定：问题（适应、鲁棒、执行器故障后恢复）在邻近领域研究得更久；只找那边成熟、而学习型足式 / 轮足还没用的想法，并判断"没迁移"是不是有原因。仍然只做文献，不碰服务器、不提交 git。
+
+| # | 动作 | 结果 | 决定与原因 |
+|---|---|---|---|
+| 27 | WebSearch："survey reinforcement learning fault-tolerant control review arXiv" | 无 RL 容错专门综述；命中机械臂容错综述 arXiv 2402.02980、航空 RL 综述 2211.02147 | 2402.02980 入选 N3；航空 RL 综述只有一节容错，不选 |
+| 28 | WebSearch：Johansen & Fossen 2013 PDF；NTNU 开放仓库接受稿 | 只有元数据；未找到合法开放版本 | 列入 TODO #3；用 Blaha 2023 + Stolte 2021 替代 |
+| 29 | WebSearch：Zhang & Jiang 2008 PDF（含作者 Concordia 主页） | 只有元数据（dblp、typeset 等） | 列入 TODO #2；用 Abbaspour 2020 替代 |
+| 30 | WebSearch："fault-tolerant control allocation survey over-actuated" | 找到 Stolte 2021 车辆执行器容错综述（arXiv）、Blaha 2023 航空控制分配综述（MDPI） | 两篇都入选 N2：前者是"功能冗余"的唯一系统综述 |
+| 31 | arXiv API：标题 fault tolerant AND (survey OR review)；fault AND learning AND (survey OR review)；"control allocation" AND (survey OR review OR tutorial) | 前两条只有 2103.13671、2402.02980 与机器人相关；第三条 0 条 | 控制圈的容错 / 分配综述大多不在 arXiv，必须走期刊 |
+| 32 | WebSearch：*Annual Reviews in Control* 与 *Annu. Rev. CRAS* 的容错综述 2022–2026 | 找到 Sheikhi 等 2026（*Annu. Rev. CRAS* 9，TU Delft 仓库有正式版）；Yu & Jiang 2015、Jiang & Yu 2012 只有元数据 | Sheikhi 入选 N1；另两篇列入 TODO #13 |
+| 33 | WebSearch：多旋翼容错综述、四轮独立驱动电动车容错综述、韧性机器人综述、机器人失败检测综述 | Fourlas & Karras 2021（*Machines*）、Zhang 2017 Resilient Robots；电动车方向只有一手论文；失败检测找到 AweRoFaM 清单（24 篇综述），其中没有学习型策略失败检测的专门综述 | Fourlas 入选 N6；Zhang 入选 N3；Visinsky 1994、Khalastchi 2018 列入 TODO |
+| 34 | Semantic Scholar 批量接口查 24 篇候选的引用数、出处、开放获取链接 | 一次成功；发现 Khan 等 2025 *AI Review* 开放获取（引用 42）、Visinsky 1994 有 Rice 仓库链接 | Khan 入选 N1 |
+| 35 | curl 下载 18 个 PDF，`pdftotext` 两种模式转文字（存 scratchpad `survey_txt/`，命名 S_ / R_） | MDPI 直链被拦，改用 mdpi-res 附件地址后成功；Rice 仓库 403（已迁移）；ScienceDirect 两篇只返回网页 | 15 篇入选并读全文；Visinsky 列入 TODO #14 |
+| 36 | 写 `tools/CARD_BRIEF_NEIGHBOR.md`（邻近领域卡片模板：领域方法族编号、"前提假设"列、"可借鉴点"小节）；扩展 `verify_quotes.py` 的映射 | — | 统一编号，便于拼 05 的小树 |
+| 37 | 派 5 个阅读代理写 15 张邻近领域卡（按领域分组）；1 个代理检索"19 个想法是否已进入学习型足式 / 轮足"（arXiv API 45 条检索式 + WebSearch 13 次，结果写入 `_neighbor_transfer_check.CN.md`） | 全部完成 | — |
+| 38 | 学生追加要求：每个领域（含主链）专门找 2026 年综述；写一份图书馆待办清单 | 派 1 个代理做 2026 专项检索：arXiv API 按提交时间倒序筛 2026；Crossref 拉 *Annu. Rev. CRAS* 第 9 卷全目录（25 篇）及 *Annual Reviews in Control*、*IEEE CSM*、*Prog. Aerosp. Sci.*、*Science Robotics*、*IJRR*、*T-RO*、*Automatica*、*RAS* 的 2026 目录；Unpaywall 查开放获取 | 结果见 `01_survey_list.CN.md` 第四节 |
+| 39 | 2026 专项检索结果 | **找到 Frey 等 2026 *Science Robotics*（ETH Hutter 组）**，更正第 9 轮"2026 年没有顶级组足式综述"的说法；N2、N3 没有 2026 年专门综述；8 篇 2026 综述付费或脚本 403 | Frey 加入主链（R9c）；另 5 篇 2026 综述（Physical AI、Milz & Looye、Wang 等、No Free Checker、Zheng 等）入选并写卡；拿不到的列入 TODO |
+| 40 | 按主编者的成本要求，6 张 2026 卡片改派 Sonnet 阅读代理（每个代理 1–3 篇） | 全部完成 | — |
+| 41 | 核对所有新卡：`verify_quotes.py` 全部跑一遍；另写页码脚本（找到引文实际所在 PDF 页，与卡片标注对照）；Frey 卡 3 条、其他 2026 卡各 1 条引文读上下文 | 21 张新卡共约 650 条英文引文；剩余"失败"共 9 条，均为 arXiv 元数据字符串、参考文献题名、检索词列表、被拆开的表格单元格、跨页（Hsu 卡 1 条，人工核对属实）；页码不一致的全部是"论文题名在参考文献页"或第二份原文（QD 书章）未纳入脚本 | 无需删改引文 |
+| 42 | 核对出版状态：Crossref 查 Frey（*Sci. Robot.* 11(116):eaee0787, 2026-07-29）、Zheng（*Annu. Rev. Control* 63:101086，卷年 2027）、Blaha（*Actuators* 12:282，DOI 10.3390/act12070282）、Brunke（*Annu. Rev. CRAS* 5:411–444）、Gu 2025 人形综述（*T-Mech* 31:2300–2330，DOI 10.1109/TMECH.2025.3579247）；arXiv API 查 2026 综述的 comment / journal-ref | 全部核到；Gu 人形综述的出处从"很可能"改为"已核" | 已改 Frey、Zheng 卡的状态行与 `01` 主链第 7 行 |
+| 43 | 树：`tree_data.py` 加 NB 枝（5 个领域节点 + 15 个想法节点，颜色表示"迁移状态"）和 R9c、R11 两轮；`details.py` 加 NB 节点说明（引文全部取自已核卡片），并给 L5、L6、L14 各补一条 Frey 引文；`gen_tree.py` 让最终图的 🆕 仍只标 R10 节点；模板加 NB 枝的图例 | 详情里 70 条引文对照原文 68 条通过，另 2 条是 Gravina 一手论文（不在综述原文里，此前已核 PDF） | — |
+| 44 | 重新生成并校验：Mermaid 语法脚本（02 中 11 个、03 中 9 个、05 中 6 个、生成文件 21 个，全部 0 错误）；HTML 标签闭合、无外部资源；node + DOM 桩逐个点击 67 个节点，详情面板均正常 | 通过 | 浏览器外观与 GitHub 渲染仍未目视检查 |
+| 45 | 写 `TODO_for_student.CN.md`（29 项，按重要性排序）、`05_neighbor_fields.CN.md`、02 的 R9c 节、`01` 第四、五节、`04` 第三部分 | 05 中 35 条英文引文片段全部对照原文通过 | — |
+| 46 | 写完后对照 `STATUS.CN.md` 决策日志，发现本组 12-05 已用准静态受力可行性模型做过事先定规则的预测检验且未通过（`05_experiments/wheel_leg_redundancy.CN.md` §9） | 初稿把 T5（可达力集）排为最值得迁移、并给 A 的 S5 加 1，与本组实验矛盾 | 更正：T5 降为机理解释工具；A 维持 19 分；05 第 3–5 节与 04 第三部分已改 |
+
 ## 卡片完成与核对
 
 | 卡片 | 引文数 | 脚本核对 | 备注 |
@@ -83,14 +111,15 @@
 ## 五、没能做到或没能核实的事
 
 1. 引用数只用了 Semantic Scholar（OpenAlex 被限流）；S2 对 Tang 等的 venue 字段有误（显示 AAAI），引用数仅作参考。
-2. Gu 等的正式发表信息未在期刊官网核实；Bjelonic 等轮足综述（ETH，2022）没拿到全文；preprints.org 的容错综述没拿到全文和作者。
-3. 2026 年没有找到顶级组写的足式综述，第 9 轮证据偏弱。
+2. ~~Gu 等的正式发表信息未在期刊官网核实~~（2026-12-06 已由 Crossref 核到）；Bjelonic 等轮足综述（ETH，2022）没拿到全文；preprints.org 的容错综述没拿到全文和作者。
+3. ~~2026 年没有找到顶级组写的足式综述，第 9 轮证据偏弱~~（2026-12-06 第二次检索找到 Frey 等 2026 *Science Robotics*，加为 R9c）。
 4. "综述之后"一轮的大部分一手论文只核到 arXiv 记录和摘要；IEEE Xplore 原生检索、Google Scholar、OpenReview、知网 / 万方未覆盖；12 月的新 arXiv 可能遗漏。
 5. Mermaid 图没有在 GitHub 上实际渲染，只做了语法检查；HTML 没有在浏览器里目视检查外观。
+6. 第二部分（邻近领域）：三篇锚点文献（Zhang & Jiang 2008、Johansen & Fossen 2013、Blanke 教材）和 8 篇 2026 综述没拿到全文，统一列在 [`TODO_for_student.CN.md`](TODO_for_student.CN.md)；迁移核查同样没有覆盖 IEEE Xplore、Google Scholar、OpenReview、知网。
 
 ## 六、文件与工具
 
-- `tools/CARD_BRIEF.md`：阅读卡片的统一模板与节点词表。
+- `tools/CARD_BRIEF.md`：阅读卡片的统一模板与节点词表；`tools/CARD_BRIEF_NEIGHBOR.md`：邻近领域卡片的补充模板（领域方法族编号）。
 - `tools/verify_quotes.py`：引文核对（需要先把综述 PDF 下载并用 `pdftotext` 转成 txt，路径在脚本开头）。
 - `tools/tree_data.py`、`tools/details.py`、`tools/gen_tree.py`、`tools/tree_template.html`、`tools/02_template.md`、`tools/03_template.md`：树的数据、生成器与文档模板。改数据后运行 `python gen_tree.py <输出目录>`，再把生成的图贴回模板（本次的拼装步骤见日志第 22 条）。
 
