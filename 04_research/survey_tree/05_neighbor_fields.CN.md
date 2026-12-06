@@ -378,6 +378,41 @@ graph LR
 ## 6. 本文件的不确定性
 
 - 迁移表的"检索未见"依据 arXiv API + WebSearch，没有 IEEE Xplore、Google Scholar、OpenReview、知网（列在 TODO 第 23–26 项）。模型基足式的老工作（只在 IEEE / Springer、不在 arXiv）可能漏掉，所以 (b) 栏偏少。
-- 三篇锚点文献没有拿到全文（Zhang & Jiang 2008、Johansen & Fossen 2013、Blanke 教材），N1、N2 的"原领域成熟度"判断依据替代综述，可靠度中等。
+- ~~三篇锚点文献没有拿到全文（Zhang & Jiang 2008、Johansen & Fossen 2013、Blanke 教材）~~（2026-12-06：Johansen & Fossen 2013、Blanke 教材已读全文；Zhang & Jiang 只拿到 2003 会议版。见第 7 节）。
 - N5、N4 的 2026 综述（Wang、No Free Checker、Physical AI）都是 arXiv 预印本，未同行评审。
 - "多旋翼丢桨放弃偏航"是常见例子，但本次读的综述里没有出现，未作为证据。
+
+## 7. 2026-12-06 全文补读后的修订
+
+输入：学生下载的 12 份邻近领域全文（卡片见下表），以及三篇最近的学习型足式容错一手论文全文（`cards/P_2026_*`）。上面第 0–6 节保持原样，下面只写变化。所有引文已过 `verify_quotes.py`，主编者逐卡抽查页码（`00_method_and_log.CN.md` 第 53 条起）。
+
+### 7.1 各领域新增的卡
+
+| 领域 | 新卡（全文） | 这篇补上了什么 |
+|---|---|---|
+| N1 容错控制 | [Blanke 教材第 3 版](cards/N1_2016_blanke_textbook.CN.md)（只读第 1、4、5、8、9 章）；[Zhang & Jiang 2003 会议版](cards/N1_2003_zhang_reconfigftc.CN.md)；[Yu & Jiang 2015](cards/N1_2015_yu_safetyftc.CN.md)；[Noun 等 2026 RL 容错](cards/N1_2026_noun_rlftc.CN.md)；[Khalastchi & Kalech 2018](cards/N1_2018_khalastchi_robotfdd.CN.md)；[Pillai 等 2026（预印本）](cards/N1_2026_pillai_robotpdm.CN.md) | 可诊断性 / 可恢复性的**形式定义**（Blanke）；诊断延迟与误报的经典表述（Zhang 2003、Yu 2015）；"RL 容错在控制圈做到哪"（Noun）；机器人 FDD 里"区分内部故障与外部事件"（Khalastchi） |
+| N2 控制分配 | [Johansen & Fossen 2013](cards/N2_2013_johansen_controlallocation.CN.md) | 锚点综述；把锁死执行器写成"上下限等于锁死值"（p.7）；足式行走 = 效率矩阵随接触周期变化（p.13） |
+| N3 冗余与损伤 | [French 等 2026 机械臂故障检测](cards/N3_2026_french_manipulatorfd.CN.md) | N3 的第一篇 2026 综述；评测问题（70 篇中 49 篇只用一条轨迹，p.19） |
+| N4 安全 | [Manchester 等 2026](cards/N4_2026_manchester_nnloop.CN.md)；[Robey 等 2026（观点文章）](cards/N4_2026_robey_contextsafety.CN.md) | 稳定性 / 鲁棒性"内建于网络"的路线及其代价（规模、保守）；与执行器故障无关 |
+| N6 车辆与无人机 | [Liu 等 2026 轮毂电机](cards/N6_2026_liu_inwheelmotor.CN.md)；[Wang 等 2026 轮力感知](cards/N6_2026_wang_wheelforce.CN.md)；[Aner 等 2026 UAV](cards/N6_2026_aner_uavftc.CN.md) | 轮毂电机故障后的转矩重分配被列为仍需研究（Liu p.40）；"置信度不足就切回被动容错"被列为未来方向（Liu p.39）；UAV 学习型容错 60.5% 只有仿真、要求报告误报 / 漏检 / 延迟（Aner p.1、p.18、表 6） |
+
+**仍然没有轮足**：12 份全文的正文里"wheeled-legged"出现 0 次；"legged"在 Johansen 2013（§4.4 一段）、Noun 2026（两篇四足 RL 容错）、Pillai 2026（3 篇足式检测 / 容错）中出现，均不涉及异类执行器冗余。
+
+### 7.2 迁移表（第 3 节）逐行修订
+
+| # | 原判断 | 全文之后 | 依据 |
+|---|---|---|---|
+| T4 连续估计执行器效率 | 部分；"已发表的只有二值" | 部分（不变），但理由更正：**学习型 RL 策略**里已发表的仍只有二值（FT-WBC 的 FE 是逐关节二值标签监督，p.4）；SG-CPG 的严重度是给定的不是估计的（p.3）；**模型基 / 混合足式**已有连续"力矩保留率"在线估计（Liu 等 RA-L 2025，Pillai p.15 转述，原文未读） | 卡 P_2026_ftwbc、P_2026_sgcpg、N1_2026_pillai_robotpdm |
+| T5 可达集 | 学习型未见；模型基有（未核） | 不变；模型基 (b) 已核一篇：Yang 2002 给出静步态锁死第一关节时容错步态存在且唯一（Theorem 1，p.511），只是运动学判据。Blanke 的可恢复性（能控性 + 代价允许线 + 单调配置格，PDF 370、379）给了"事先判断能否补偿"的形式版本，但只适用于线性模型 | 卡 P_2002_yang_ftgaits、N1_2016_blanke_textbook |
+| T3 分配层分离 | 未见；没迁移有原因 | 不变，原因更充分：Johansen 2013 自己指出高层控制与分配"cannot always be independent"（p.2），足式的效率矩阵随接触周期变化（p.13）；Blanke 指出重分配只在剩余执行器能产生同方向作用时精确成立（例 9.1，PDF 409） | 卡 N2_2013_johansen、N1_2016_blanke |
+| T7 功能冗余 | 学习型轮足未见 | 不变；Liu 2026 把"驱动、制动、转向、悬架协同"列为未来方向（p.39），Noun 2026 只有一例 DDQN 在四个轮毂电机之间分配转矩（Deng 2023，p.9） | 卡 N6_2026_liu、N1_2026_noun |
+| T17 误诊 / 延迟 | 学习型足式未见 | 不变（🔴），⭐ 新增：FT-WBC、MoE 全文确认无误诊 / 延迟实验，SG-CPG 只有一次实机偶然观察（p.6）；邻近领域 2026 综述明确要求报告（Aner p.18、表 6）或列为方向（Liu p.39）；Yu & Jiang 2015："even a short detection delay may significantly affect the stability"（p.7）；Blanke：可恢复性部分取决于诊断延迟（PDF 454），但书里**没有**误诊的闭环代价分析 | 卡 P_2026_*、N6_2026_aner、N1_2015_yu、N1_2016_blanke |
+| T10 可诊断性 | 学习型足式未见 | 不变（🔴），⭐ 新增：SG-CPG 只有一句可观测性陈述（力矩上限型故障在需求低于上限时本体感知看不见，p.4）；Blanke 把诊断歧义界定为系统的性质（PDF 34），并给出结构可隔离性判据（PDF 197）和"被动分不开就主动加激励"的条件（Lemma 5.3，PDF 208）；Khalastchi 2018 与 Zhang 2003 都把"区分故障与环境 / 工况变化"列为挑战 | 卡 P_2026_sgcpg、N1_2016_blanke、N1_2018_khalastchi、N1_2003_zhang |
+| T18 统一评测 | 部分 | 不变；FT-WBC 只有两档严重度、无种子数（表 2）；Aner 2026 给出最低报告清单（表 6，p.22）；French 2026 指出多数检测论文只用一条轨迹（p.19） | 卡 P_2026_ftwbc、N6_2026_aner、N3_2026_french |
+| T8 多模型切换 | 部分 | 不变；MoE 是按诊断 one-hot 硬切换（p.3），不是按似然加权；Blanke 的 PACT（为每个"最小可恢复配置"配一个控制律、兼顾更轻故障，PDF 381）是减少策略数量的现成思路 | 卡 P_2026_moe、N1_2016_blanke |
+
+### 7.3 对第 4 节排序的影响（判断）
+
+- **T17 误诊 / 延迟注入**：从第 2 位**升为与 T7 并列第 1**。理由：三篇最近的学习型足式容错都走"检测 → 条件策略"路线（FT-WBC 的 FE、MoE 的 one-hot 诊断、SG-CPG 的严重度输入），却都没测诊断出错的代价；MoE 公开了代码（p.1），可以直接作为被测对象；两篇 2026 邻近综述把它写成必须报告的项目。
+- **T10 经验可诊断性**：维持第 3，但有了形式依据（Blanke 的签名矩阵与"成组可隔离"），分析章节可以写成"结构分析给出候选的分不开组合 → 用实验检验"。
+- 其余排序不变。T5、T3 仍不推荐作为方法核心（理由见第 4、5 节和 7.2）。

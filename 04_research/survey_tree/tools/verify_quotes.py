@@ -37,7 +37,31 @@ MAP = {
  "N4_2026_wang_safetycert": ["S_N4_Wang_Bansal_HJ_CBF.txt"],
  "N5_2026_nofreechecker": ["S_N5_NoFreeChecker.txt"],
  "N6_2026_zheng_contingency": ["S_N6_Zheng_contingency_AV.txt"],
+ # 2026-12-06 full-text batch (student downloads; text in ../ft1206/, Pxx numbering in ft1206/index.txt)
+ "2022_bjelonic_wheeledlegged": ["../ft1206/S_P01.txt"],
+ "N1_2026_pillai_robotpdm": ["../ft1206/S_P02.txt"],
+ "N6_2026_aner_uavftc": ["../ft1206/S_P03.txt"],
+ "N4_2026_robey_contextsafety": ["../ft1206/S_P05.txt"],
+ "N1_2003_zhang_reconfigftc": ["../ft1206/S_P06.txt"],
+ "N2_2013_johansen_controlallocation": ["../ft1206/S_P07.txt"],
+ "N6_2026_wang_wheelforce": ["../ft1206/S_P08.txt"],
+ "N1_2016_blanke_textbook": ["../ft1206/S_P09.txt"],
+ "2026_gu_humanoid_scirob": ["../ft1206/S_P10.txt"],
+ "P_2026_ftwbc": ["../ft1206/S_P11.txt"],
+ "N3_2026_french_manipulatorfd": ["../ft1206/S_P12.txt"],
+ "N6_2026_liu_inwheelmotor": ["../ft1206/S_P13.txt"],
+ "N1_2015_yu_safetyftc": ["../ft1206/S_P14.txt"],
+ "P_2002_yang_ftgaits": ["../ft1206/S_P15.txt"],
+ "2026_cao_humanoid_unstructured": ["../ft1206/S_P16.txt"],
+ "2026_kurniawan_perceptive": ["../ft1206/S_P17.txt"],
+ "N4_2026_manchester_nnloop": ["../ft1206/S_P18.txt"],
+ "P_2026_moe_ftloco": ["../ft1206/S_P19.txt"],
+ "N1_2018_khalastchi_robotfdd": ["../ft1206/S_P20.txt"],
+ "N1_2026_noun_rlftc": ["../ft1206/S_P21.txt"],
+ "P_2026_sgcpg": ["../ft1206/S_P22.txt"],
 }
+# Frey card upgraded to the official Science Robotics PDF on 2026-12-06 (old author-version text kept as fallback)
+MAP["2026_frey_legged_scirob"] = ["../ft1206/S_P04.txt", "S_G0_Frey_legged_SciRob.txt"]
 def norm(s):
     s = s.replace("ﬁ", "fi").replace("ﬂ", "fl").replace("ﬀ", "ff").replace("ﬃ", "ffi")
     # drop hyphen at line end
@@ -69,6 +93,6 @@ for card in sorted(glob.glob(CARDS + "*.CN.md")):
             ok += 1
         else:
             bad += 1; bad_total += 1
-            print(f"  [FAIL] {key}: {q[:110]}")
+            print(f"  [FAIL] {key}: {q[:110]}".encode("ascii","replace").decode())
     print(f"[{key}] quotes ok={ok} fail={bad}")
 print("TOTAL FAIL", bad_total)

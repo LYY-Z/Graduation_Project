@@ -52,6 +52,7 @@ NODES = {
     "L10a": ("自信地估错 原因误判", "D", "L"),
     "M11F": ("故障下恢复与容错统一", "D", "L"),
     "M12W": ("轮足执行器故障容错", "D", "L"),
+    "L19": ("感知失效 本体感知回退", "D", "L"),  # added R12 (2026-12-06, Kurniawan 2026)
 
     "M8": ("M8 学习+模型基控制", "E", "M"),
     "M13": ("M13 运动先验 模仿", "E", "M"),
@@ -145,3 +146,12 @@ ROUNDS.append(dict(id="R11", year="邻近领域", title="邻近领域综述 19 �
             "NT6": "part", "NT4": "part", "NT18": "part", "NT15": "part", "NT16": "open", "NT8": "part",
             "NT11": "part", "NT13": "done", "NT14": "done"},
     star={"NT9", "NT18", "NT15", "NT5"}))
+
+# R12 is also a side round: full texts downloaded by the student on 2026-12-06 (22 PDFs: Bjelonic 2022 wheeled-legged survey,
+# 3 legged/humanoid 2026 surveys, Frey official version, 12 neighbouring-field surveys/book, 4 primary papers).
+# No colour changes were justified by the full texts (see 02 R12 for the reasons); it adds one node (L19) and stars.
+ROUNDS.append(dict(id="R12", year="全文补读", title="2026-12-06 全文补读 22 个 PDF：轮足综述 2026 足式与人形综述 容错与分配经典 三篇最近的一手论文",
+    card="06_fulltext_update_2026-12-06.CN.md",
+    new={"L19"},
+    status={"L19": "part"},
+    star={"L15", "L6", "L12", "M16", "M11", "L19", "NT17", "NT10"}))

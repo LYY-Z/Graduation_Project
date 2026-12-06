@@ -1,6 +1,6 @@
 # 最终的树：学习型足式 / 轮足运动控制的适应、鲁棒与失败恢复（截至 2026-12-06）
 
-由 8 篇主链综述（2020–2026）+ 3 篇 2026 补充综述逐年长成，最后用 2025–2026 一手论文核对。**2026-12-06 更新**：(1) 补入 Frey 等 2026 *Science Robotics*（ETH，R9c），填上"2026 年没有顶级组足式综述"的缺口；(2) 新增一枝"NB 邻近领域可借鉴"（R11，19 篇邻近领域综述，见 [`05_neighbor_fields.CN.md`](05_neighbor_fields.CN.md)）。生长过程见 [逐轮迭代](02_tree_iterations.CN.md)，每个节点的原文引用见 [卡片](cards/)。可交互版本（点节点看原文引用、出处和逐轮状态）：[final_tree.html](final_tree.html)（单文件，下载后用浏览器直接打开）。
+由 8 篇主链综述（2020–2026）+ 3 篇 2026 补充综述逐年长成，最后用 2025–2026 一手论文核对。**2026-12-06 更新**：(1) 补入 Frey 等 2026 *Science Robotics*（ETH，R9c），填上"2026 年没有顶级组足式综述"的缺口；(2) 新增一枝"NB 邻近领域可借鉴"（R11，19 篇邻近领域综述，见 [`05_neighbor_fields.CN.md`](05_neighbor_fields.CN.md)）。**2026-12-06 晚再更新（R12 全文补读）**：学生用学校账号下载的 22 个 PDF 全部读完、写卡、抽查（总结见 [`06_fulltext_update_2026-12-06.CN.md`](06_fulltext_update_2026-12-06.CN.md)）。全文**没有改变任何节点的颜色**；新增 1 个节点（L19 感知失效，与本课题关系远），给 L15、L6、L12、M16、M11、L19 和 NB 枝的 NT17、NT10 加了 ⭐；轮足执行器故障容错（M12W）在三篇最近的一手论文全文里确认仍空白。生长过程见 [逐轮迭代](02_tree_iterations.CN.md)，每个节点的原文引用见 [卡片](cards/)。可交互版本（点节点看原文引用、出处和逐轮状态）：[final_tree.html](final_tree.html)（单文件，下载后用浏览器直接打开）。
 
 ## 图例
 
@@ -22,10 +22,10 @@
 
 | 局限 | 第一次出现 | 被哪些综述点名 | 2026-12 状态 |
 |---|---|---|---|
-| L6 评测不统一、无鲁棒性指标 | R1 2020 | Zhao、Moos、Beck、Tang、Gu、Aljalbout、Chang（7 篇） | 🔴 |
+| L6 评测不统一、无鲁棒性指标 | R1 2020 | Zhao、Moos、Beck、Tang、Gu、Aljalbout、Chang（7 篇）；R12 又加 Gu 等 2026 Sci. Robot.、Cao 等 2026 RAM、Frey 2026（正式版） | 🔴 |
 | L5 无安全 / 稳定保证 | R1 2020 | Zhao、Ibarz、Moos、Ha、Tang、Gu、Chang | 🔴 |
 | L9 真机试错风险、复位、硬件损耗 | R1 2020 | Zhao、Ibarz、Ha、Tang、Gu、Aljalbout、Wu | 🔴 |
-| L15 多因素同时变化、复合故障 | R3 2022 | Moos、Wu（相隔 4 年） | 🔴 |
+| L15 多因素同时变化、复合故障 | R3 2022 | Moos、Wu（相隔 4 年）；R12：FT-WBC 作者在局限段自认未处理（p.8） | 🔴 |
 | L10 不知估计是否可信 → 自信地估错 | R2 2021 | Ibarz、Beck、Chang；R10 只部分解决 | 🟡，其中"自信地估错、原因误判"🔴 |
 | L12 轮足 → 轮足鲁棒性评测、轮足故障容错 | R5 2024 | Ha；一手论文 Gravina 等 2026 | 基本运动 🟡；鲁棒性与故障 🔴 |
 | L11 多技能整合、恢复接回 → 故障下恢复 | R5 2024 | Ha、Gu、Wu；Gravina 等 2026 | 🟡；故障下恢复 🔴 |
@@ -129,6 +129,8 @@ graph LR
     D -.-> M11F
     M12W["轮足执行器故障容错 🔴 ⭐ 🆕"]
     D -.-> M12W
+    L19["感知失效 本体感知回退 🟡 ⭐"]
+    D -.-> L19
     M8["M8 学习+模型基控制 ⭐"]
     E --> M8
     M13["M13 运动先验 模仿"]
@@ -198,6 +200,7 @@ graph LR
     class L10a open
     class M11F open
     class M12W open
+    class L19 part
     class M8 meth
     class M13 meth
     class M15 meth
@@ -352,6 +355,8 @@ graph LR
     D -.-> M11F
     M12W["轮足执行器故障容错 🔴 ⭐ 🆕"]
     D -.-> M12W
+    L19["感知失效 本体感知回退 🟡 ⭐"]
+    D -.-> L19
     classDef meth fill:#eef2ff,stroke:#6670aa,color:#222
     classDef open fill:#ffe1e1,stroke:#c62828,color:#222
     classDef part fill:#fff6cc,stroke:#b58900,color:#222
@@ -371,6 +376,7 @@ graph LR
     class L10a open
     class M11F open
     class M12W open
+    class L19 part
 ```
 
 ### E 结构、先验与平台
@@ -457,9 +463,9 @@ graph LR
     NB -.-> NT7
     NT3["分配层分离 故障只改分配层 🔴"]
     NB -.-> NT3
-    NT17["对误诊和检测延迟鲁棒 被动转主动 🔴"]
+    NT17["对误诊和检测延迟鲁棒 被动转主动 🔴 ⭐"]
     NB -.-> NT17
-    NT10["可诊断性 电机失效与低摩擦能否区分 🔴"]
+    NT10["可诊断性 电机失效与低摩擦能否区分 🔴 ⭐"]
     NB -.-> NT10
     NT9["主动诊断 探测动作 🔴 ⭐"]
     NB -.-> NT9
@@ -600,6 +606,8 @@ graph LR
     D -.-> M11F
     M12W["轮足执行器故障容错 🔴 ⭐ 🆕"]
     D -.-> M12W
+    L19["感知失效 本体感知回退 🟡 ⭐"]
+    D -.-> L19
     M8["M8 学习+模型基控制 ⭐"]
     E --> M8
     M13["M13 运动先验 模仿"]
@@ -638,9 +646,9 @@ graph LR
     NB -.-> NT7
     NT3["分配层分离 故障只改分配层 🔴"]
     NB -.-> NT3
-    NT17["对误诊和检测延迟鲁棒 被动转主动 🔴"]
+    NT17["对误诊和检测延迟鲁棒 被动转主动 🔴 ⭐"]
     NB -.-> NT17
-    NT10["可诊断性 电机失效与低摩擦能否区分 🔴"]
+    NT10["可诊断性 电机失效与低摩擦能否区分 🔴 ⭐"]
     NB -.-> NT10
     NT9["主动诊断 探测动作 🔴 ⭐"]
     NB -.-> NT9
@@ -710,6 +718,7 @@ graph LR
     class L10a open
     class M11F open
     class M12W open
+    class L19 part
     class M8 meth
     class M13 meth
     class M15 meth
@@ -764,7 +773,8 @@ graph LR
 | 四足跌倒后起身 | ✅ | "However, both jumping and fall recovery have only been validated on flat surfaces so far."（Tang 等 §4.1.1，2024 时） | FR-Net（RA-L 2025）复杂地形 |
 | 足式单执行器故障 | ✅ | "While current systems can handle single-point failures quite well ..."（Wu 等 §5.2） | FT-Net、RJM、DreamFLEX、Gravina 等 |
 | 故障下恢复与容错统一 | 🔴⭐🆕 | 综述未提 | Gravina 等（IROS 2026）列为未来工作 |
-| 轮足执行器故障容错 | 🔴⭐🆕 | 综述未提 | Gravina 等列为未来工作；未见正式发表 |
+| 轮足执行器故障容错 | 🔴⭐🆕 | 综述未提（R12 全文复核：Bjelonic 2022 轮足综述、Noun 2026 RL 容错综述、Pillai 2026 机器人维护综述均 0 次） | Gravina 等列为未来工作；未见正式发表；FT-WBC、MoE、SG-CPG 全文确认都是普通 Go2、无轮、不利用异类冗余 |
+| 感知失效、本体感知回退（R12 新增） | 🟡⭐ | "Similarly, there is a scarcity of research addressing perception failures and adverse visual conditions."（Kurniawan 等 2026 RAM，p.14） | Miki 等 2022 已有感知失效容忍策略；与执行器故障课题关系远 |
 | L12 轮足研究少 | 🟡 | "While this research field is still very young ..."（Ha 等 §8.5） | Sci. Robot. 2024 + 多篇 RA-L 2026 |
 | 轮足鲁棒性系统评测 | 🔴🆕 | 综述未提 | 2025–26 会议轮足 × sim2real / 安全 0 篇 |
 | L6 评测不统一 | 🔴 | "First, no coherent baseline exists for comparing different robust RL methods."（Moos 等 §4.2）；"two policies with the same success rate might differ significantly in robustness ..."（Aljalbout 等 §5.2） | RoboGauge（RSS 2026）只部分相关 |

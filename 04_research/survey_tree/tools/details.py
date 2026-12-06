@@ -219,6 +219,55 @@ DETAILS = {
    "solved": "已进入学习型足式：Agile But Safe、One Filter to Deploy Them All（Go1）、CBF-RL（人形）。轮足只见按摩擦调速。故障下的滤波器检索未见。"},
 }
 
+# ---------- 2026-12-06 full-text batch (round R12). Quotes copied from cards written from the student's PDFs
+# (cards/P_*, N*_2026_*, N1_2016_blanke, N2_2013_johansen ...); every quote passed verify_quotes.py against the
+# ft1206 text and the editor spot-checked its PDF page.
+FTWBC = "FT-WBC（arXiv 2606.24466v2；仓库记为 CoRL 2026 录用）"; MOE = "MoE-RL（arXiv 2606.25965v2，IIT）"
+SGCPG = "SG-CPG（arXiv 2609.25687v1）"; ANER = "Aner 等 2026（Aerosp. Sci. Technol.）"; LIUW = "Liu 等 2026（Meas. Sci. Technol. 轮毂电机综述）"
+BLK = "Blanke 等 2016（教材第 3 版）"; JOH = "Johansen & Fossen 2013（Automatica）"; NOUN = "Noun 等 2026（Annu. Rev. Control）"
+YUJ = "Yu & Jiang 2015（Annu. Rev. Control）"; BJE = "Bjelonic 等 2022（CLAWAR，ETH）"; KUR = "Kurniawan 等 2026（IEEE RAM）"
+GU26 = "Gu 等 2026（Sci. Robot. 人形）"; KHA = "Khalastchi & Kalech 2018（ACM CSUR）"
+
+def _add(k, quotes=(), solved_append=None, papers=()):
+    d = DETAILS.setdefault(k, {"what": "", "quotes": [], "papers": []})
+    d.setdefault("quotes", []).extend(quotes)
+    d.setdefault("papers", []).extend(papers)
+    if solved_append:
+        d["solved"] = (d.get("solved", "") + " ｜12-06 全文补读：" + solved_append).strip(" ｜")
+
+_add("M12W", [q("First, it currently targets single-actuator failures and does not yet address concurrent multi-joint failures, where the possible fault combinations become high-dimensional.", FTWBC + " §6 p8"),
+              q("There is a research gap for wheeled-legged robots. Most of the robots using actuated wheels do not consider the whole-body's dynamic model, including the wheels.", BJE + " p89（PDF 115）")],
+     "三篇最近的学习型足式容错全文（FT-WBC、MoE、SG-CPG）都是普通 Go2，'wheel' 在 FT-WBC、SG-CPG 中 0 次，MoE 只在引言对比一句；都不利用异类执行器冗余。轮足综述（Bjelonic 2022）、RL 容错综述（Noun 2026）、机器人维护综述（Pillai 2026）都没有轮足故障内容。结论不变：仍开放。CoRL 2026 'Damage-Aware Quadruped Locomotion' 拿不到全文，仅按标题是普通四足，低权重风险。",
+     [p("FT-WBC: Learning Fault-Tolerant Whole-Body Control for Legged Loco-Manipulation", "arXiv 2606.24466（仓库记 CoRL 2026）", "https://arxiv.org/abs/2606.24466", "全文已核"),
+      p("Mixture-of-Experts RL for Fault-Tolerant Legged Locomotion", "arXiv 2606.25965（预印本）", "https://arxiv.org/abs/2606.25965", "全文已核"),
+      p("SG-CPG: Severity-Gated Central Pattern Generators", "arXiv 2609.25687（预印本）", "https://arxiv.org/abs/2609.25687", "全文已核")])
+_add("L15", [q("First, it currently targets single-actuator failures and does not yet address concurrent multi-joint failures, where the possible fault combinations become high-dimensional.", FTWBC + " §6 p8")],
+     "FT-WBC 作者自认未处理多关节同时故障；MoE 只有'两条后腿同时失效'一种组合；SG-CPG 只测单关节。仍开放，且被最近的一手论文作者点名。")
+_add("NT17", [q("a controller that assumes exact fault information may overstate deployability unless it includes delay, false alarms, missed detections, or bounded estimation error in the proof and validation.", ANER + " §7.2 p18"),
+              q("Once a misjudgment occurs, it may trigger unpredictable system behavior.", LIUW + " §6.3 p39"),
+              q("uncertainty quantification methods should be introduced to enable the diagnostic model to provide confidence levels alongside fault judgments. When the confidence level is insufficient, the system can automatically switch to a conservative passive fault-tolerant strategy", LIUW + " §6.3 p39"),
+              q("It is found that even a short detection delay may significantly affect the stability.", YUJ + " §3.2.1 p7")],
+     "FT-WBC、MoE 全文确认没有误诊 / 延迟注入实验；SG-CPG 只有一次实机偶然观察（估计 0.36 对真值 0.85，策略仍能走），策略没有在错误估计上训练。两篇 2026 邻近综述把'报告延迟、误报、漏检'列为必须（Aner）或未来方向（Liu）。状态不变（🔴），⭐ 新增。")
+_add("NT10", [q("Hence, the ambiguity of the diagnostic result is caused by the system and not by the diagnoser, because the system generates the same information for both faults.", BLK + " PDF 34（书 15）"),
+              q("While the PD demand stays within the lowered limit the joint moves exactly as a healthy one would, so the fault sits in a dead band that proprioception cannot see, which is why ceiling carries our main results.", SGCPG + " p4"),
+              q("At the diagnosis level, constructing a multimodal perception and joint diagnosis framework by fusing multiple sources of information, such as current, vibration, and temperature, will help distinguish environmental disturbances from actual faults.", LIUW + " §6.4 p39")],
+     "SG-CPG 给出一条可观测性陈述（力矩上限型故障在需求低于上限时看不见），但没有做'故障 vs 低摩擦'的区分分析；Blanke 教材给了形式化依据（歧义是系统性质）。状态不变（🔴），⭐ 新增（Liu 2026 §6.4 列为未来方向）。")
+_add("NT4", [q("SG-CPG is evaluated with the severity of a single weakened joint provided as true or hand-set information.", SGCPG + " p3")],
+     "SG-CPG 的严重度不是在线估计（仿真真值、实机手工设定）。Pillai 2026 综述（p15、表 11）转述 Liu 等 RA-L 2025 用连续'力矩保留率'在线估计并自适应补偿（A1 四足，非 RL；原文未读），所以'已发表只有二值'只对学习型 RL 策略成立。状态不变（🟡）。")
+_add("NT5", [], "Yang 2002（T-SMC-C）全文：第一关节锁死时静步态容错步态存在且唯一，第二、三关节锁死且着地时无解；只是运动学判据、稳定裕度为边界值，检测假定已完成。属模型基 (b) 栏，学习型仍未见。")
+_add("NT3", [q("The control effectiveness matrix B is time-varying due to the cyclic contact patter of the walk.", JOH + " §4.4 p13（原文拼写 patter）")],
+     "控制分配的权威综述早在 2013 年就把足式行走写成'效率矩阵随接触周期变化'的分配问题，并指出高层控制与分配不总能独立设计（p2）。这加强了'没被搬过来是有原因的'的判断；状态不变。")
+_add("NT18", [q("Standardized tests for recovery, fall rate, and impact severity (257), beyond average performance, are needed to evaluate robustness, especially in rare failure cases (258).", GU26 + " p12")],
+     "FT-WBC 只有两档严重度、无种子数；MoE 只报累计奖励；SG-CPG 每臂 1 个训练种子。2026 人形综述（Gu 等）与 UAV 综述（Aner 等）都点名需要标准化评测。状态不变（🟡）。")
+_add("L6", [q("Standardized tests for recovery, fall rate, and impact severity (257), beyond average performance, are needed to evaluate robustness, especially in rare failure cases (258).", GU26 + " p12")])
+_add("L12", [q("There is a research gap for wheeled-legged robots. Most of the robots using actuated wheels do not consider the whole-body's dynamic model, including the wheels.", BJE + " p89（PDF 115）")],
+     "Bjelonic 等 2022 轮足综述全文：故障、冗余、分配均 0 次。")
+DETAILS["L19"] = {"what": "感知（相机 / 激光）失效或恶劣视觉条件下的运动：本体感知作为回退。属于'出事时兜底'的另一类（传感器侧，不是执行器侧）。",
+    "quotes": [q("Proprioception is essential for locomotion and can provide a fallback in case of exteroception failures [20].", KUR + " p9"),
+               q("Similarly, there is a scarcity of research addressing perception failures and adverse visual conditions.", KUR + " p14")],
+    "papers": [p("Learning robust perceptive locomotion for quadrupedal robots in the wild", "Sci. Robot. 2022", "https://doi.org/10.1126/scirobotics.abk2822", "综述引用")],
+    "solved": "部分：Miki 等 2022 有感知失效容忍策略（综述引用）；系统研究稀少（Kurniawan 2026 点名）。与本课题（执行器故障）关系较远，只作完整性记录。"}
+
 # closes-links for NB idea nodes (which main-tree open node they could help close)
 import importlib.util as _ilu, os as _os
 _spec = _ilu.spec_from_file_location("tree_data", _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "tree_data.py"))

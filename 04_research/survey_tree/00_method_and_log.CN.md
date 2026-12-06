@@ -91,6 +91,52 @@
 | 45 | 写 `TODO_for_student.CN.md`（29 项，按重要性排序）、`05_neighbor_fields.CN.md`、02 的 R9c 节、`01` 第四、五节、`04` 第三部分 | 05 中 35 条英文引文片段全部对照原文通过 | — |
 | 46 | 写完后对照 `STATUS.CN.md` 决策日志，发现本组 12-05 已用准静态受力可行性模型做过事先定规则的预测检验且未通过（`05_experiments/wheel_leg_redundancy.CN.md` §9） | 初稿把 T5（可达力集）排为最值得迁移、并给 A 的 S5 加 1，与本组实验矛盾 | 更正：T5 降为机理解释工具；A 维持 19 分；05 第 3–5 节与 04 第三部分已改 |
 
+### 2026-12-06（第三部分：学生用学校账号下载的 22 个全文 PDF）
+
+起因：学生把 TODO 中的大部分文献下载到 `01_papers/survey_tree/`（22 个文件，不移动、不改名）。约定：阅读由 Sonnet 代理按全文写卡，主编者逐卡抽查引文（每卡 ≥ 3 条）对照 PDF 原文；只做文献，不碰服务器、不提交 git。
+
+| # | 动作 | 结果 | 决定与原因 |
+|---|---|---|---|
+| 47 | `pdfinfo` + `pdftotext`（-layout 与 -raw 两种）把 22 个 PDF 转成文字，存 scratchpad `ft1206/`（S_Pxx / R_Pxx，`index.txt` 记编号→文件名→页数） | 全部成功 | 编号 P01–P22 按文件名字母序 |
+| 48 | 核对每个文件到底是什么 | **三处与预期不符**：(1) `A Survey of Wheeled-Legged Robots.pdf`（Git LFS，约 100 MB）是整本 CLAWAR 2022 论文集（633 页），Bjelonic 综述在 PDF 第 109–119 页（书页 83–93）；同书 PDF 第 145–153 页另有 Lee、Bjelonic、Hutter 的轮足 RL 论文。(2) 原以为含两篇的 Jiang & Yu 文件实际**只有 Yu & Jiang 2015**（12 页，Annu. Rev. Control 39:46–57），**Jiang & Yu 2012 不在其中**。(3) `Bibliographical review on reconfigurable FTC` 是 **2003 年 IFAC SAFEPROCESS 会议版**（12 页，扫描 OCR），不是 2008 年 *Annual Reviews in Control* 期刊版（24 页） | (2)(3) 在 TODO 中标为"部分完成"，卡片注明读的是哪个版本 |
+| 49 | Blanke 教材（701 页）定位章节：第 1 章 PDF 20–54、第 4 章 94–133、第 5 章 134–228、第 8 章 356–400、第 9 章 401–478 | — | 只读第 1、4、5、8、9 章中与可诊断性、容错结构、重构与冗余有关的部分 |
+| 50 | 写 `tools/CARD_BRIEF_FULLTEXT_1206.md`（全文批次的补充模板：一手论文卡 9 节、"专项检索"关键词组、"与旧卡的差别"） | — | — |
+| 51 | 协调者决定：TODO #6（CoRL 2026 "Damage-Aware Quadruped Locomotion"）学生用学校账号也检索不到，**关闭为"拿不到全文"**，只保留为低权重风险备注，不再花检索 | — | 见下方 TODO 更新 |
+| 52 | 会话中断一次；重启后确认 `cards/` 中尚无新卡，重新派出全部阅读代理 | — | — |
+| 53 | 派 9 个 Sonnet 阅读代理（每个 1–3 个 PDF；Blanke 教材、三篇一手论文各单独或一组）；`verify_quotes.py` 增加 22 个新卡到 ft1206 文本的映射，Frey 卡改为对照正式版 | 21 张新卡 + Frey 卡升级，全部写完 | — |
+| 54 | 主编者核对：`verify_quotes.py` 全量跑；另写 `spot1206.py`（找出每条引文实际所在 PDF 页，与卡片标注对照）；每张卡至少抽查 3 条引文的页码，三篇一手论文另外核对关键事实（故障类型、真值 / 估计、误诊实验、表 2 平均值） | 新卡引文全部逐字通过；剩余"失败"均为关键词列表、文件名、参考文献题名、OCR 版权行。**改了 2 处**：Manchester 卡 SDP 引文页码 p.8 → p.10；Liu 轮毂电机卡一处 "to" → "into"（原文 "phase lag into the motor drive system"）。Kurniawan 卡 1 条跨页引文（中间夹页眉）人工核对属实。FT-WBC 表 2 在提取文本中行错位，只核了平均行（91.8 = 六个关节"Ours"的均值） | 核对明细见下方"第三部分卡片核对"表 |
+| 55 | 发现需要更正的旧说法 9 条（TODO #2、#7、#13 文件内容；迁移表 T4、T18；MoE 权重的仓库记录；Gu 2026 第一作者；Frey 正式版计数；"Pillai 是唯一含足式的容错综述"） | 写入 02 的 R12 节 | — |
+| 56 | 填 `_neighbor_transfer_check.CN.md` 的"未核"格（T1、T4、T5、T6、T8、T10、T17、T18 共 10 处，标 [全文已核 12-06]），补置信度说明第 3、4、6、7 条 | — | — |
+| 57 | 树：`tree_data.py` 加节点 L19 和旁支轮 R12（无颜色变化，⭐ 8 个）；`details.py` 末尾加 12-06 补充块（M12W、L15、NT17、NT10、NT4、NT5、NT3、NT18、L6、L12 的新引文与说明，新节点 L19）。改前备份在 scratchpad | `gen_tree.py` 重新生成；`final_tree.html` HTML 标签闭合检查 0 错误、无外部资源、node + DOM 桩点击 68 个节点全部正常；02、03、05 共 27 个 Mermaid 块语法脚本 0 错误 | 03 只替换了 4 个变化的图块（总图两张、D 枝、NB 枝） |
+| 58 | 写 02 R12 节、03 头部与速查表、05 第 7 节、04 第四部分（重新打分）、TODO 末节（还缺什么）、`06_fulltext_update_2026-12-06.CN.md`；STATUS 决策日志加一条 | 分数只改一处：F 的 S5 3 → 4（18 → 19）；无切入点被关闭 | 理由见 04 第四部分 B |
+
+### 第三部分卡片核对（2026-12-06）
+
+| 卡片 | 版本 | 脚本逐字核对 | 主编者页码抽查 |
+|---|---|---|---|
+| P_2026_ftwbc | arXiv v2 | 20/20 | 5 条 + 表 2 平均行 + "w/o FE"两处矛盾描述，全部属实 |
+| P_2026_moe_ftloco | arXiv v2 | 21/21 | 3 条 + "诊断网络用仿真真值标签监督"（p.4）原文上下文 |
+| P_2026_sgcpg | arXiv v1 | 32/32 | 4 条 + "100% 只对 flown pair"、表 IV 离线估计 |
+| P_2002_yang_ftgaits | IEEE 期刊版 | 19/19（1 条关键词） | 3 条，按单页提取核对印刷页码 |
+| 2022_bjelonic_wheeledlegged | LNNS 章节 | 37/37 | 5 条 |
+| 2026_frey_legged_scirob（升级） | Sci. Robot. 正式版 | 只对正式版：68/68 | 6 条 |
+| 2026_gu_humanoid_scirob | Sci. Robot. 正式版 | 45/45 | 4 条 |
+| 2026_kurniawan_perceptive | RAM 正式版 | 46/47（1 条跨页，人工属实） | 4 条 |
+| 2026_cao_humanoid_unstructured | RAM 早期访问版 | 47/47 | 4 条 |
+| N1_2016_blanke_textbook | 第 3 版 | 78/80（2 条关键词） | 6 条 |
+| N1_2003_zhang_reconfigftc | IFAC 2003 会议版（OCR） | 31/33（版权行、表格词） | 5 条 |
+| N1_2015_yu_safetyftc | 期刊版 | 44/48（文件名、参考文献片段） | 4 条 |
+| N1_2026_noun_rlftc | 期刊版 | 61/62（1 条关键词） | 5 条 |
+| N1_2026_pillai_robotpdm | Preprints.org v1 | 35/35 | 6 条 |
+| N1_2018_khalastchi_robotfdd | ACM CSUR | 37/37 | 3 条 |
+| N3_2026_french_manipulatorfd | RAS 期刊版 | 40/40 | 6 条 |
+| N2_2013_johansen_controlallocation | Automatica | 59/60（1 条关键词） | 5 条 |
+| N6_2026_aner_uavftc | AST 期刊版 | 73/73 | 6 条 |
+| N6_2026_liu_inwheelmotor | MST 期刊版 | 32/32（改 1 处后） | 4 条 |
+| N6_2026_wang_wheelforce | Annu. Rev. Control | 33/33 | 4 条 |
+| N4_2026_manchester_nnloop | Annu. Rev. CRAS | 35/35 | 6 条（改 1 处页码） |
+| N4_2026_robey_contextsafety | Sci. Robot. 观点文章 | 27/27 | 5 条 |
+
 ## 卡片完成与核对
 
 | 卡片 | 引文数 | 脚本核对 | 备注 |
@@ -116,6 +162,8 @@
 4. "综述之后"一轮的大部分一手论文只核到 arXiv 记录和摘要；IEEE Xplore 原生检索、Google Scholar、OpenReview、知网 / 万方未覆盖；12 月的新 arXiv 可能遗漏。
 5. Mermaid 图没有在 GitHub 上实际渲染，只做了语法检查；HTML 没有在浏览器里目视检查外观。
 6. 第二部分（邻近领域）：三篇锚点文献（Zhang & Jiang 2008、Johansen & Fossen 2013、Blanke 教材）和 8 篇 2026 综述没拿到全文，统一列在 [`TODO_for_student.CN.md`](TODO_for_student.CN.md)；迁移核查同样没有覆盖 IEEE Xplore、Google Scholar、OpenReview、知网。
+
+7. 第三部分（12-06 全文补读）：Blanke 教材只读 5 章；Pillai 转述的 Liu RA-L 2025、Wang TIE 2025、Allard Nat. Commun. 2026 原文未读；Zhang & Jiang 只有 2003 会议版、Jiang & Yu 2012 缺；`final_tree.html` 仍未在浏览器里目视检查。
 
 ## 六、文件与工具
 
