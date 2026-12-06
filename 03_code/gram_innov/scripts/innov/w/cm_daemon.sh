@@ -22,7 +22,7 @@ while true; do
   [ -f $RD/STOP_DAEMON ] && { echo "daemon stop file seen $(date -Is)" >> $ST; exit 0; }
   timeout 120 $PY $SC/cm_qstatus.py > /dev/null 2>&1
   cmp -s $RD/.blocks_done $RD/.blocks_summarized || summ
-  if ps -u $(id -u) -o args= | grep -v grep | grep -q -e cm_worker.sh -e cm_train.sh; then idle=0; else idle=$((idle + 1)); fi
+  if ps -u $(id -u) -o args= | grep -v grep | grep -q -e cm_worker.sh -e cm_train.sh -e rl_worker.sh -e rl_train.sh; then idle=0; else idle=$((idle + 1)); fi
   if [ $idle -ge 2 ]; then summ; echo "daemon: no workers/trainers left, exit $(date -Is)" >> $ST
     timeout 120 $PY $SC/cm_qstatus.py > /dev/null 2>&1; exit 0; fi
   sleep 120

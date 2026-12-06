@@ -541,7 +541,9 @@ def main():
             tfall = torch.full((n,), -1, device=dev, dtype=torch.long)
             fail_pg = torch.zeros((n, 3), device=dev); fail_h = torch.zeros(n, device=dev); fail_v = torch.zeros((n, 3), device=dev)
             power = torch.zeros(n, device=dev)
-            up_at = {250: torch.zeros(n, device=dev), 500: torch.zeros(n, device=dev), T - 1: torch.zeros(n, device=dev)}
+            # (12-06 fix) the last step T-1 is the time-out step: the env is reset inside step(), so its robot state is the
+            # reset pose and wl is 0 -> 'upright at 20 s' was always 0. Record the end value at T-2 (19.96 s) instead.
+            up_at = {250: torch.zeros(n, device=dev), 500: torch.zeros(n, device=dev), T - 2: torch.zeros(n, device=dev)}
             up_run = torch.zeros(n, device=dev); t_rec = torch.full((n,), -1, device=dev, dtype=torch.long)
             win = {k: torch.zeros(n, device=dev) for k in ("verr_5_10", "n_5_10", "verr_10_20", "n_10_20", "prog_5_20", "upfrac")}
             q0a = torch.zeros((n, robot.num_joints), device=dev)
@@ -786,7 +788,7 @@ def main():
             if MASK is not None:
                 npz["fmask"] = MASK.cpu().numpy(); npz["fgrp"] = fgrp.cpu().numpy()
             if INIT or NOTERM:
-                print(f"[CM] {mode} upright@5s {m['upright']['250']:.3f} @10s {m['upright']['500']:.3f} @end {m['upright'][str(T - 1)]:.3f}"
+                print(f"[CM] {mode} upright@5s {m['upright']['250']:.3f} @10s {m['upright']['500']:.3f} @end {m['upright'][str(T - 2)]:.3f}"
                       f" | recovered (0.5 s upright) {(t_rec >= 0).float().mean().item():.3f}", flush=True)
             # breakdown by faulted actuator kind and by actuator
             if ftype != "none" and MASK is None:

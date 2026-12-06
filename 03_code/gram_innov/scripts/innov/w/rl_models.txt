@@ -1,0 +1,5 @@
+# robot_lab models (12-06): key|run tag (robot_lab/logs/rsl_rl/*/*_<tag>)|task|checkpoint
+RLr1|rl_rough_s1|RobotLab-Isaac-Velocity-Rough-Unitree-Go2W-v0|model_19999.pt
+RLr2|rl_rough_s2|RobotLab-Isaac-Velocity-Rough-Unitree-Go2W-v0|model_19999.pt
+RLf1|rl_flat_s1|RobotLab-Isaac-Velocity-Flat-Unitree-Go2W-v0|model_4999.pt
+RLf2|rl_flat_s2|RobotLab-Isaac-Velocity-Flat-Unitree-Go2W-v0|model_4999.pt

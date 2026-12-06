@@ -1,0 +1,6 @@
+# robot_lab trainings (12-06): tag|timeout_h|task|max_iterations (robot_lab default)|seed
+# order 17:10: flat s1 moved before rough s2 so that one K2 policy is ready by 12-07 (rough at ~9 s/iteration while 6 trainings share the GPUs)
+rl_rough_s1|60|RobotLab-Isaac-Velocity-Rough-Unitree-Go2W-v0|20000|1
+rl_flat_s1|24|RobotLab-Isaac-Velocity-Flat-Unitree-Go2W-v0|5000|1
+rl_rough_s2|60|RobotLab-Isaac-Velocity-Rough-Unitree-Go2W-v0|20000|2
+rl_flat_s2|24|RobotLab-Isaac-Velocity-Flat-Unitree-Go2W-v0|5000|2

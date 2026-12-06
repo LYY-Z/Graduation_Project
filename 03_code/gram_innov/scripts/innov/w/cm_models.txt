@@ -13,3 +13,5 @@ RRL|go2w_rrl_nofault_s1|robust_rl|gram|model_9999.pt
 CRL|go2w_crl_nofault_s1|contextual_rl|gram|model_14999.pt
 M0s2|go2w_dr_nofault_s2|domain_rand|gram|model_9999.pt
 M1s2|go2w_gram_nofault_s2|gram|gram,zero,full|model_14999.pt
+M0s3|go2w_dr_nofault_s3|domain_rand|gram|model_9999.pt
+M1s3|go2w_gram_nofault_s3|gram|gram,zero,full|model_14999.pt

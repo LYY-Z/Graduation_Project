@@ -23,15 +23,20 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 RD, OUT = sys.argv[1], sys.argv[2]
-os.makedirs(OUT + "/figs", exist_ok=True)
+os.makedirs(OUT + "/figs", exist_ok=True); os.makedirs(OUT + "/figs_appendix", exist_ok=True)
 DT, T = 0.02, 1000
 MODELS = [("M0", "原生 DR"), ("M1", "GRAM"), ("M2s1", "GRAM+故障 s1"), ("M2s2", "GRAM+故障 s2"), ("M2s4", "GRAM+故障 s4"),
           ("M3", "DR+故障"), ("M4s1", "GRAM+故障族 s1"), ("M4s2", "GRAM+故障族 s2"),
-          ("RRL", "鲁棒 RL"), ("CRL", "情境 RL"), ("M0s2", "原生 DR s2"), ("M1s2", "GRAM s2")]
-GRAMS = {"M1", "M2s1", "M2s2", "M2s4", "M4s1", "M4s2", "M1s2"}
+          ("RRL", "鲁棒 RL"), ("CRL", "情境 RL"), ("M0s2", "原生 DR s2"), ("M1s2", "GRAM s2"), ("M0s3", "原生 DR s3"),
+          ("M1s3", "GRAM s3"), ("RLr1", "robot_lab 粗糙 s1"), ("RLr2", "robot_lab 粗糙 s2"), ("RLf1", "robot_lab 平地 s1"),
+          ("RLf2", "robot_lab 平地 s2")]
+GRAMS = {"M1", "M2s1", "M2s2", "M2s4", "M4s1", "M4s2", "M1s2", "M1s3"}
 COL = {"M0": "#444444", "M1": "#1f77b4", "M2s1": "#d62728", "M2s2": "#ff7f0e", "M2s4": "#e377c2", "M3": "#2ca02c",
-       "M4s1": "#9467bd", "M4s2": "#8c564b", "RRL": "#17becf", "CRL": "#bcbd22", "M0s2": "#999999", "M1s2": "#6baed6"}
+       "M4s1": "#9467bd", "M4s2": "#8c564b", "RRL": "#17becf", "CRL": "#bcbd22", "M0s2": "#999999", "M1s2": "#6baed6",
+       "M0s3": "#bbbbbb", "M1s3": "#9ecae1", "RLr1": "#e6550d", "RLr2": "#fd8d3c", "RLf1": "#31a354", "RLf2": "#74c476"}
 S, tier = axes()
+from rl_gen import RLAX  # noqa: E402
+S["B3_rl_terrain"] = RLAX; tier["B3_rl_terrain"] = 2
 
 
 def metrics(model, suite, tag):
@@ -59,8 +64,8 @@ def metrics(model, suite, tag):
             m["fall_fwd"] = float((pg[:, 0] > 0).mean()) if fell.any() else np.nan
             m["fall_h"] = float(np.median(z[mode + "_fail_h"][fell])) if fell.any() else np.nan
             m["power"] = float(z[mode + "_power"].mean())
-            for k, key in ((250, "up5"), (500, "up10"), (T - 1, "up20")):
-                m[key] = float(z[f"{mode}_up{k}"].mean())
+            for k, key in ((250, "up5"), (500, "up10"), (T - 2, "up20")):   # up998 since the 12-06 fix; old runs (up999) were invalid
+                m[key] = float(z[f"{mode}_up{k}"].mean()) if f"{mode}_up{k}" in z else np.nan
             tr = z[mode + "_trec"]; m["rec"] = float((tr >= 0).mean()); m["rec_t"] = float(np.median(tr[tr >= 0]) * DT) if (tr >= 0).any() else np.nan
         out[mode] = m
     return out
@@ -180,8 +185,8 @@ for suite in ORDER1 + [s for s in S if s not in ORDER1]:
         fig.legend(h, lb, fontsize=7, loc="lower center", ncol=min(4, max(1, len(lb))), frameon=False)
         fig.suptitle(f"{suite}: {ylab} (single seed per model)", fontsize=9)
         fig.tight_layout(rect=(0, 0.12, 1, 0.93))
-        fig.savefig(f"{OUT}/figs/{suite}_{'surv' if metric == 'primary' else 'ret'}.png", dpi=80); plt.close(fig)
-open(OUT + "/tables.md", "w").write("\n".join(L))
+        fig.savefig(f"{OUT}/figs_appendix/{suite}_{'surv' if metric == 'primary' else 'ret'}.png", dpi=80); plt.close(fig)
+open(OUT + "/tables_appendix.md", "w").write("\n".join(L))
 
 # ---------------- gap list ----------------
 G = ["# gap 清单（自动生成，事实）", "",
@@ -344,5 +349,6 @@ for suite, sw, rr in SW:
             for (d1, a), (d2, b) in zip(vv, vv[1:]):
                 if b - a > 0.15:
                     G.append(f"| {lab[m]} | {md} | {suite} | {sw} | {d1} → {a:.2f} | {d2} → {b:.2f} |")
-open(OUT + "/gaps.md", "w").write("\n".join(G))
+open(OUT + "/gaps_appendix.md", "w").write("\n".join(G))
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "cm_summ_k.py"), encoding="utf-8").read())
 print(f"runs found: {len(R)}; models: {present}; wrote {OUT}/tables.md, gaps.md, cm_all.csv, figs/")

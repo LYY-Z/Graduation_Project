@@ -3,3 +3,5 @@ go2w_crl_nofault_s1|20|model_14999.pt|--task Isaac-Velocity-Custom-Unitree-Go2W-
 go2w_rrl_nofault_s1|16|model_9999.pt|--task Isaac-Velocity-Custom-Unitree-Go2W-v0 --alg_name robust_rl --id_context default --num_envs 4096 --seed 1
 go2w_gram_nofault_s2|20|model_14999.pt|--task Isaac-Velocity-Custom-Unitree-Go2W-v0 --alg_name gram --id_context default --num_envs 4096 --seed 2
 go2w_dr_nofault_s2|16|model_9999.pt|--task Isaac-Velocity-Custom-Unitree-Go2W-v0 --alg_name domain_rand --id_context default --num_envs 4096 --seed 2
+go2w_gram_nofault_s3|20|model_14999.pt|--task Isaac-Velocity-Custom-Unitree-Go2W-v0 --alg_name gram --id_context default --num_envs 4096 --seed 3
+go2w_dr_nofault_s3|16|model_9999.pt|--task Isaac-Velocity-Custom-Unitree-Go2W-v0 --alg_name domain_rand --id_context default --num_envs 4096 --seed 3

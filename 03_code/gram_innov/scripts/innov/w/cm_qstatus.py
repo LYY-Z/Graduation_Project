@@ -30,11 +30,19 @@ for l in read_lines(f"{SC}/cm_models.txt"):
         ready = bool(runs) and os.path.isfile(f"{runs[-1]}/{ck}")
         models[k] = (suf, ck, ready)
 
-jobs = []
-for l in read_lines(f"{SC}/cm_jobs.txt"):
+RLW = "/data3/robotic_dog/lyy_ws/robot_lab_ws/robot_lab"
+for l in read_lines(f"{SC}/rl_models.txt"):      # robot_lab models (12-06): key|run tag|task|checkpoint
     if l and not l.startswith("#"):
-        p, m, s, t = l.split("|")[:4]
-        jobs.append((int(p), m, s, t))
+        k, tag_, task_, ck = l.split("|")[:4]
+        runs = sorted(glob.glob(f"{RLW}/logs/rsl_rl/*/*_{tag_}"))
+        models[k] = (tag_, ck, bool(runs) and os.path.isfile(f"{runs[-1]}/{ck}"))
+
+jobs = []
+for fn, off in (("cm_jobs.txt", 0), ("rl_jobs.txt", 10)):
+    for l in read_lines(f"{SC}/{fn}"):
+        if l and not l.startswith("#"):
+            p, m, s, t = l.split("|")[:4]
+            jobs.append((int(p) + off, m, s, t))
 
 stat = defaultdict(Counter)          # prio -> counts
 block = defaultdict(lambda: [0, 0])  # (m, s) -> [done, total]
@@ -86,7 +94,8 @@ except Exception:
 # subshells of a script show the same args: count distinct command lines
 uniq = lambda pat: sorted({l.split(None, 2)[2] for l in ps if pat in l and "grep" not in l and len(l.split(None, 2)) == 3})
 wk, tr, dm = uniq("cm_worker.sh"), uniq("cm_train.sh"), uniq("cm_daemon.sh")
-trainings = [l for l in ps if "source.train" in l and "timeout" not in l and "/bin/python" in l]
+rwk, rtr = uniq("rl_worker.sh"), uniq("rl_train.sh")
+trainings = [l for l in ps if ("source.train" in l or "rsl_rl/train.py" in l) and "timeout" not in l and "/bin/python" in l]
 
 try:
     g = subprocess.run(["nvidia-smi", "--query-gpu=index,utilization.gpu,memory.used,memory.total",
@@ -97,14 +106,15 @@ except Exception:
     gpus = "nvidia-smi n/a"
 
 L = [f"QUEUE_STATUS  updated {time.strftime('%Y-%m-%d %H:%M:%S %Z')}  (rewritten after every finished job/training and every 2 min)",
-     f"processes: {len(wk)} eval workers, {len(tr)} training slots, {len(trainings)} trainings running, "
+     f"processes: {len(wk)} eval workers + {len(rwk)} robot_lab eval workers, {len(tr)} + {len(rtr)} robot_lab training slots, "
+     f"{len(trainings)} trainings running, "
      f"daemon {'alive' if dm else 'NOT RUNNING'} | {gpus}",
      f"eval throughput: {last60} jobs in the last 60 min (avg {last180:.0f}/h over 3 h)", "",
-     "== eval jobs by priority (P1 first 3 models x priority axes; P2 RRL/CRL/M3/M4s1/M0s2/M1s2 x priority axes;",
-     "   P3 remaining axes+combos x main models; P4 extra seeds M2s2/M2s4/M4s2 x priority axes; P5 filler) ==",
+     "== eval jobs by priority (12-06 refocus: P1 GRAM-original M1 + native DR M0 seed 1, P2 seed 2, P3 seed 3, all axes;",
+     "   RL1.. = robot_lab Go2-W policies (K2), see rl_jobs.txt) ==",
      "prio   done  running  ready  wait_model  gave_up   total   est. finish of this prio (at current rate)"]
 cum = 0
-names = {1: "P1", 2: "P2", 3: "P3", 4: "P4", 5: "P5"}
+names = {1: "P1", 2: "P2", 3: "P3", 4: "P4", 5: "P5", 11: "RL1", 12: "RL2", 13: "RL3", 14: "RL4"}
 tot = Counter()
 for p in sorted(stat):
     c = stat[p]; total = sum(c.values()); tot.update(c)
@@ -144,6 +154,28 @@ for l in read_lines(f"{SC}/cm_train.txt"):
             it += f", ETA {ts(now + float(me[-1]))}"
         state = ("RUNNING" + it) if alive else (f"FAILED x{nf[0]}" if nf else "queued")
     L.append(f"  {tag:24s} {state}")
+for l in read_lines(f"{SC}/rl_train.txt"):
+    if not l or l.startswith("#"):
+        continue
+    tag, hrs, task_, iters, seed_ = l.split("|")[:5]
+    runs = sorted(glob.glob(f"{RLW}/logs/rsl_rl/*/*_{tag}"))
+    if runs and (os.path.isfile(f"{runs[-1]}/model_{int(iters) - 1}.pt") or os.path.isfile(f"{runs[-1]}/model_{iters}.pt")):
+        state = "DONE"
+    else:
+        nf = read_lines(f"{RD}/.tlock/{tag}/failed")
+        alive = any(f"--run_name {tag}" in x for x in ps if "train.py" in x and "timeout" not in x)
+        tail = ""
+        try:
+            with open(f"/data3/robotic_dog/lyy_ws/robot_lab_ws/console/{tag}.log", "rb") as f:
+                f.seek(0, 2); f.seek(max(0, f.tell() - 30000)); tail = f.read().decode("utf-8", "replace")
+        except OSError:
+            pass
+        mi_ = re.findall(r"Learning iteration (\d+)/(\d+)", tail); me = re.findall(r"ETA: ([\d.:]+)", tail)
+        it = f" iter {mi_[-1][0]}/{mi_[-1][1]}" if mi_ else ""
+        if me and alive:
+            it += f", ETA {me[-1]}"
+        state = ("RUNNING" + it) if alive else (f"FAILED x{nf[0]}" if nf else "queued")
+    L.append(f"  {tag + ' (robot_lab)':24s} {state}")
 mi = []
 try:
     with open(f"{I}/runs/_console/go2w_dr_nofault_s1.log", "rb") as f:
