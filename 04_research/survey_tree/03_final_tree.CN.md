@@ -1,6 +1,6 @@
-# 最终的树：学习型足式 / 轮足运动控制的适应、鲁棒与失败恢复（截至 2026-12-06）
+# 最终的树：学习型足式 / 轮足运动控制的适应、鲁棒与失败恢复（截至 2026-12-07）
 
-由 8 篇主链综述（2020–2026）+ 3 篇 2026 补充综述逐年长成，最后用 2025–2026 一手论文核对。**2026-12-06 更新**：(1) 补入 Frey 等 2026 *Science Robotics*（ETH，R9c），填上"2026 年没有顶级组足式综述"的缺口；(2) 新增一枝"NB 邻近领域可借鉴"（R11，19 篇邻近领域综述，见 [`05_neighbor_fields.CN.md`](05_neighbor_fields.CN.md)）。**2026-12-06 晚再更新（R12 全文补读）**：学生用学校账号下载的 22 个 PDF 全部读完、写卡、抽查（总结见 [`06_fulltext_update_2026-12-06.CN.md`](06_fulltext_update_2026-12-06.CN.md)）。全文**没有改变任何节点的颜色**；新增 1 个节点（L19 感知失效，与本课题关系远），给 L15、L6、L12、M16、M11、L19 和 NB 枝的 NT17、NT10 加了 ⭐；轮足执行器故障容错（M12W）在三篇最近的一手论文全文里确认仍空白。生长过程见 [逐轮迭代](02_tree_iterations.CN.md)，每个节点的原文引用见 [卡片](cards/)。可交互版本（点节点看原文引用、出处和逐轮状态）：[final_tree.html](final_tree.html)（单文件，下载后用浏览器直接打开）。
+由 8 篇主链综述（2020–2026）+ 3 篇 2026 补充综述逐年长成，最后用 2025–2026 一手论文核对。**2026-12-06 更新**：(1) 补入 Frey 等 2026 *Science Robotics*（ETH，R9c），填上"2026 年没有顶级组足式综述"的缺口；(2) 新增一枝"NB 邻近领域可借鉴"（R11，19 篇邻近领域综述，见 [`05_neighbor_fields.CN.md`](05_neighbor_fields.CN.md)）。**2026-12-06 晚再更新（R12 全文补读）**：学生用学校账号下载的 22 个 PDF 全部读完、写卡、抽查（总结见 [`06_fulltext_update_2026-12-06.CN.md`](06_fulltext_update_2026-12-06.CN.md)）。全文**没有改变任何节点的颜色**；新增 1 个节点（L19 感知失效，与本课题关系远），给 L15、L6、L12、M16、M11、L19 和 NB 枝的 NT17、NT10 加了 ⭐；轮足执行器故障容错（M12W）在三篇最近的一手论文全文里确认仍空白。**2026-12-07 凌晨再更新（R13 补薄处）**：补了五类此前薄弱的综述 / 基准（DR 对在线适应与辨识、运行时保证、RL 的 OOD、元 / 上下文 RL、鲁棒 RL 基准，以及一篇只讲被动轮的 2026 轮足综述），并把两条学生手测新线索的一手论文挂上树。新增 5 个节点：L10b 何时信任适应（🟡）、L10c 动力学层 OOD（🟡）、L21 无激励时辨识不出（🔴）、L12b 轮足边走边转（🔴）、L12c 零指令站立与轮子蠕动（🟡）；**已有节点颜色都不变**，L15、L2、L3、L8、NT13、NT15、L12a 加 ⭐。各候选 gap"已知方法用上之后还剩多少"见 [`../novelty/gap_solution_map_2026-12-07.CN.md`](../novelty/gap_solution_map_2026-12-07.CN.md)。生长过程见 [逐轮迭代](02_tree_iterations.CN.md)，每个节点的原文引用见 [卡片](cards/)。可交互版本（点节点看原文引用、出处和逐轮状态）：[final_tree.html](final_tree.html)（单文件，下载后用浏览器直接打开）。
 
 ## 图例
 
@@ -11,7 +11,7 @@
 | 🟡 黄框、虚线 | 部分解决（某些平台或条件下解决） |
 | ✅ 绿框、虚线 | 已解决 |
 | ⭐ | 至少被一篇综述（或 R10 中的一手论文）点名为未来方向 |
-| 🆕 | R10（综述之后）才长出来的节点：综述没写，一手论文检索得出 |
+| 🆕 | R10（综述之后）或 R13（2026-12-07 补薄处）才长出来的节点：综述没写或刚写，主要由一手论文检索得出 |
 | NB 枝 | 颜色表示"迁移状态"：🔴 学习型足式 / 轮足中检索未见；🟡 部分迁移；✅ 已进入学习型足式（轮足未见） |
 
 ## 一页读图指南
@@ -95,12 +95,14 @@ graph LR
     C --> M14
     L3["L3 OOD 外推差 🟡 ⭐"]
     C -.-> L3
-    L8["L8 部署中持续适应 突变 漂移 🟡"]
+    L8["L8 部署中持续适应 突变 漂移 🟡 ⭐"]
     C -.-> L8
     L8a["训练范围内参数变化的在线适应 ✅"]
     C -.-> L8a
     L15["L15 多因素同时变化 复合故障 🔴 ⭐"]
     C -.-> L15
+    L21["无激励时辨识不出 静止时估计漂移 🔴 🆕"]
+    C -.-> L21
     L4["L4 样本贵 真机数据贵 🔴"]
     C -.-> L4
     M9["M9 安全 约束 复位 回退 ⭐"]
@@ -131,6 +133,10 @@ graph LR
     D -.-> M12W
     L19["感知失效 本体感知回退 🟡 ⭐"]
     D -.-> L19
+    L10b["何时信任适应 何时退回鲁棒 适应可能比不适应差 🟡 ⭐ 🆕"]
+    D -.-> L10b
+    L10c["动力学层 OOD 与时序检测 关系变了 🟡 ⭐ 🆕"]
+    D -.-> L10c
     M8["M8 学习+模型基控制 ⭐"]
     E --> M8
     M13["M13 运动先验 模仿"]
@@ -145,8 +151,12 @@ graph LR
     E --> NI
     L12["L12 轮足研究少 🟡 ⭐"]
     E -.-> L12
-    L12a["轮足鲁棒性系统评测 🔴 🆕"]
+    L12a["轮足鲁棒性系统评测 🔴 ⭐ 🆕"]
     E -.-> L12a
+    L12b["轮足边走边转 偏航交付不足 组合指令少评测 🔴 🆕"]
+    E -.-> L12b
+    L12c["零指令站立 姿态保持 轮子蠕动 🟡 🆕"]
+    E -.-> L12c
     L7["L7 奖励 课程靠人工 🔴"]
     E -.-> L7
     L13["L13 黑箱 不可解释 🔴"]
@@ -186,6 +196,7 @@ graph LR
     class L8 part
     class L8a done
     class L15 open
+    class L21 open
     class L4 open
     class M9 meth
     class M10 meth
@@ -201,6 +212,8 @@ graph LR
     class M11F open
     class M12W open
     class L19 part
+    class L10b part
+    class L10c part
     class M8 meth
     class M13 meth
     class M15 meth
@@ -209,6 +222,8 @@ graph LR
     class NI meth
     class L12 part
     class L12a open
+    class L12b open
+    class L12c part
     class L7 open
     class L13 open
     class L6 open
@@ -298,12 +313,14 @@ graph LR
     C --> M14
     L3["L3 OOD 外推差 🟡 ⭐"]
     C -.-> L3
-    L8["L8 部署中持续适应 突变 漂移 🟡"]
+    L8["L8 部署中持续适应 突变 漂移 🟡 ⭐"]
     C -.-> L8
     L8a["训练范围内参数变化的在线适应 ✅"]
     C -.-> L8a
     L15["L15 多因素同时变化 复合故障 🔴 ⭐"]
     C -.-> L15
+    L21["无激励时辨识不出 静止时估计漂移 🔴 🆕"]
+    C -.-> L21
     L4["L4 样本贵 真机数据贵 🔴"]
     C -.-> L4
     classDef meth fill:#eef2ff,stroke:#6670aa,color:#222
@@ -321,6 +338,7 @@ graph LR
     class L8 part
     class L8a done
     class L15 open
+    class L21 open
     class L4 open
 ```
 
@@ -357,6 +375,10 @@ graph LR
     D -.-> M12W
     L19["感知失效 本体感知回退 🟡 ⭐"]
     D -.-> L19
+    L10b["何时信任适应 何时退回鲁棒 适应可能比不适应差 🟡 ⭐ 🆕"]
+    D -.-> L10b
+    L10c["动力学层 OOD 与时序检测 关系变了 🟡 ⭐ 🆕"]
+    D -.-> L10c
     classDef meth fill:#eef2ff,stroke:#6670aa,color:#222
     classDef open fill:#ffe1e1,stroke:#c62828,color:#222
     classDef part fill:#fff6cc,stroke:#b58900,color:#222
@@ -377,6 +399,8 @@ graph LR
     class M11F open
     class M12W open
     class L19 part
+    class L10b part
+    class L10c part
 ```
 
 ### E 结构、先验与平台
@@ -398,8 +422,12 @@ graph LR
     E --> NI
     L12["L12 轮足研究少 🟡 ⭐"]
     E -.-> L12
-    L12a["轮足鲁棒性系统评测 🔴 🆕"]
+    L12a["轮足鲁棒性系统评测 🔴 ⭐ 🆕"]
     E -.-> L12a
+    L12b["轮足边走边转 偏航交付不足 组合指令少评测 🔴 🆕"]
+    E -.-> L12b
+    L12c["零指令站立 姿态保持 轮子蠕动 🟡 🆕"]
+    E -.-> L12c
     L7["L7 奖励 课程靠人工 🔴"]
     E -.-> L7
     L13["L13 黑箱 不可解释 🔴"]
@@ -418,6 +446,8 @@ graph LR
     class NI meth
     class L12 part
     class L12a open
+    class L12b open
+    class L12c part
     class L7 open
     class L13 open
 ```
@@ -483,7 +513,7 @@ graph LR
     NB -.-> NT8
     NT11["行为库试错 QD IT&E 🟡"]
     NB -.-> NT11
-    NT13["Simplex 备份控制器 ✅"]
+    NT13["Simplex 备份控制器 ✅ ⭐"]
     NB -.-> NT13
     NT14["CBF HJ 安全滤波 ✅"]
     NB -.-> NT14
@@ -572,12 +602,14 @@ graph LR
     C --> M14
     L3["L3 OOD 外推差 🟡 ⭐"]
     C -.-> L3
-    L8["L8 部署中持续适应 突变 漂移 🟡"]
+    L8["L8 部署中持续适应 突变 漂移 🟡 ⭐"]
     C -.-> L8
     L8a["训练范围内参数变化的在线适应 ✅"]
     C -.-> L8a
     L15["L15 多因素同时变化 复合故障 🔴 ⭐"]
     C -.-> L15
+    L21["无激励时辨识不出 静止时估计漂移 🔴 🆕"]
+    C -.-> L21
     L4["L4 样本贵 真机数据贵 🔴"]
     C -.-> L4
     M9["M9 安全 约束 复位 回退 ⭐"]
@@ -608,6 +640,10 @@ graph LR
     D -.-> M12W
     L19["感知失效 本体感知回退 🟡 ⭐"]
     D -.-> L19
+    L10b["何时信任适应 何时退回鲁棒 适应可能比不适应差 🟡 ⭐ 🆕"]
+    D -.-> L10b
+    L10c["动力学层 OOD 与时序检测 关系变了 🟡 ⭐ 🆕"]
+    D -.-> L10c
     M8["M8 学习+模型基控制 ⭐"]
     E --> M8
     M13["M13 运动先验 模仿"]
@@ -622,8 +658,12 @@ graph LR
     E --> NI
     L12["L12 轮足研究少 🟡 ⭐"]
     E -.-> L12
-    L12a["轮足鲁棒性系统评测 🔴 🆕"]
+    L12a["轮足鲁棒性系统评测 🔴 ⭐ 🆕"]
     E -.-> L12a
+    L12b["轮足边走边转 偏航交付不足 组合指令少评测 🔴 🆕"]
+    E -.-> L12b
+    L12c["零指令站立 姿态保持 轮子蠕动 🟡 🆕"]
+    E -.-> L12c
     L7["L7 奖励 课程靠人工 🔴"]
     E -.-> L7
     L13["L13 黑箱 不可解释 🔴"]
@@ -666,7 +706,7 @@ graph LR
     NB -.-> NT8
     NT11["行为库试错 QD IT&E 🟡"]
     NB -.-> NT11
-    NT13["Simplex 备份控制器 ✅"]
+    NT13["Simplex 备份控制器 ✅ ⭐"]
     NB -.-> NT13
     NT14["CBF HJ 安全滤波 ✅"]
     NB -.-> NT14
@@ -704,6 +744,7 @@ graph LR
     class L8 part
     class L8a done
     class L15 open
+    class L21 open
     class L4 open
     class M9 meth
     class M10 meth
@@ -719,6 +760,8 @@ graph LR
     class M11F open
     class M12W open
     class L19 part
+    class L10b part
+    class L10c part
     class M8 meth
     class M13 meth
     class M15 meth
@@ -727,6 +770,8 @@ graph LR
     class NI meth
     class L12 part
     class L12a open
+    class L12b open
+    class L12c part
     class L7 open
     class L13 open
     class L6 open
@@ -764,7 +809,12 @@ graph LR
 | L3 OOD 外推差 | 🟡 | "In the case where a novel task cannot be represented using the task representations learned during meta-training, task inference methods fail"（Beck 等 §3.3） | GRAM（RA-L 2026）、PROOF（CoRL 2026） |
 | L8 部署中持续适应 | 🟡 | "In extreme cases of locomotion, a learned policy can stop working after merely a few weeks due to significant robot dynamic changes."（Ibarz 等 §4.7.3） | LocoFormer（CoRL 2025）、SimDist（RSS 2026）；突变评测弱 |
 | 训练范围内参数变化适应 | ✅ | "accurately measuring or estimating factors like payload weight or friction coefficient is nearly impossible, but crucial for the policy to be robust or adaptive."（Ha 等 §4.4，作为动机） | 教师-学生隐式适应（RMA 等） |
-| L15 多因素同时变化 | 🔴 | "However, realistic problems are rarely restricted to variations of single parameters."（Moos 等 §4.2）；"handling multiple simultaneous faults or more subtle degradations remains an area of active research."（Wu 等 §5.2） | DMCM、REA 未测组合 |
+| L15 多因素同时变化 | 🔴 | "However, realistic problems are rarely restricted to variations of single parameters."（Moos 等 §4.2）；"handling multiple simultaneous faults or more subtle degradations remains an area of active research."（Wu 等 §5.2）；R13："only a few works consider more complex scenarios that more than one disruptors are involved"（Robust Gymnasium，ICLR 2025，p.19） | DMCM、REA 未测组合；Robust Gymnasium 支持组合扰动但实验一次只开一类 |
+| 何时信任适应、何时退回鲁棒（L10b，R13 新增） | 🟡⭐ | "A model-based in-context planner may infer the wrong latent dynamics from stale history and then plan confidently under that wrong model."（Run & Ding 2026 §6.8 p.27）；"a continually adapting policy is inherently non-stationary and difficult to verify."（Bao 等 2025 §IV-A p.8） | 按价值 / 回报 / 共形分位数切换：SAC-Loco、Zeng & Dixit、Conformal Policy Learning；同一策略隐变量对自身鲁棒点的秒级门控未见 |
+| 动力学层 OOD 与时序检测（L10c，R13 新增） | 🟡⭐ | "Such prediction models are unlikely to detect temporally-correlated anomalies which may only have a minor effect on the transition dynamics."（Nasvytis 等 AAMAS 2024 §2.0.2 p.2） | DEXTER 等只在小型仿真环境；足式 / 轮足未见 |
+| 无激励时辨识不出（L21，R13 新增） | 🔴 | "when data is collected from static postures of a robot, it inherently lacks complete information concerning the robot's inertial properties, irrespective of their structural identifiability."（Lee 等 2024 Annu. Rev. CRAS p.7） | 只有旁证：RMA 类策略零速度指令下仍向前走（2401.16889 p.15）；历史编码器静止时的行为未见分析 |
+| 轮足边走边转（L12b，R13 新增） | 🔴 | 综述未提 | Go2-W 低层 RL 只交付 0.76 的偏航力矩（2606.26313 p.5）；没有论文比较组合指令与单轴跟踪 |
+| 零指令站立、轮子蠕动（L12c，R13 新增） | 🟡 | 综述未提 | 腿：站立奖励 + 静止指令采样已是常规（robot_lab、2404.19173）；轮子蠕动无带数字的研究 |
 | L5 无安全保证 | 🔴 | "With the extension to high dimensional problems with non-linear function approximation, these guarantees are mostly invalid."（Moos 等 §4.2） | 安全滤波器增多，认证仍缺 |
 | L9 真机试错风险 | 🔴 | "To date, human-in-the-loop learning (for resets and safety) is currently the only alternative ..."（Tang 等 §5） | 反复摔倒的损耗很少报告（Wu 等 §4.2.3） |
 | L10 不知估计是否可信 | 🟡 | "Ideally, OOD methods make use of their inductive bias where possible, and fail gracefully ..."（Beck 等 §6.1） | GRAM 单一标量；本体动力学按来源分开未见 |

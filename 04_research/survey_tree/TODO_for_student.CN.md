@@ -87,3 +87,49 @@
 **已关闭、不用再做**：第 6 项 CoRL 2026 "Damage-Aware Quadruped Locomotion"（见表中说明，只在 CoRL 2026 论文集公开后由我们复查一次）。
 
 **你下载的文件里有三处和清单不一样**（不是你的错，只是记录）：(1) `A Survey of Wheeled-Legged Robots.pdf` 是整本 CLAWAR 2022 论文集（633 页），综述在 PDF 第 109–116 页；同书第 145–153 页还有一篇 Lee、Bjelonic、Hutter 的轮足 RL 论文，已顺带看过。(2) `Fault-tolerant control systems_A comparative study ..._A survey of ...pdf` 只有 2015 那一篇。(3) `Bibliographical review ...pdf` 是 2003 年会议版。
+
+## 六、2026-12-07 凌晨：候选 gap"解法地图"之后的统一清单
+
+背景：7 个候选 gap（含你昨晚的两条手测线索）的解法地图见 [`../novelty/gap_solution_map_2026-12-07.CN.md`](../novelty/gap_solution_map_2026-12-07.CN.md)。下表是这一轮**拿不到全文**的条目，按对排序的影响排列。DOI 都于 2026-12-07 经 Crossref 核过题名与刊名（Breach 一条 Crossref 未命中，已标）。
+
+### 6.1 付费 / 被拦的全文
+
+| 优先 | 文献（准确题名） | DOI / 位置 | 为什么要 |
+|---|---|---|---|
+| 高 | "Residual Policy Optimization With Trust Region Constraints: A Learning Framework for Stable and Agile Wheel-Legged Locomotion"，*IEEE T-ASE* 2025（上一轮已列，仍缺） | 10.1109/TASE.2025.3620908 | 候选 #2：唯一可能做过轮足推扰评测的期刊文；Crossref 无摘要 |
+| 高 | 轮腿 "Contrastive History-Aware RL"，*Machines* 14(5):568，2026（开放获取，但 MDPI 对脚本返回 403） | 10.3390/machines14050568 | #2、#7：摘要提到用髋关节偏离惩罚抑制摩擦引起的偏航；浏览器直接下载即可 |
+| 中 | Safonov & Tsao, "The unfalsified control concept and learning", *IEEE TAC* 42(6), 1997 | 10.1109/9.587340 | #1：按闭环后果证伪控制器的源头，想法方向用到它 |
+| 中 | Anderson 等, "Multiple model adaptive control with safe switching", *Int. J. Adaptive Control and Signal Processing* 2001 | 10.1002/acs.684 | #1：多模型切换的覆盖条件 |
+| 中 | 转弯时的步态策略（生物力学，bioRxiv 2026） | 10.64898/2026.01.12.699101（bioRxiv 对脚本 403） | #6：跨领域看"边走边转"为何难 |
+| 低 | Sha, "Using simplicity to control complexity", *IEEE Software* 2001 | 10.1109/MS.2001.936213 | #1：Simplex 源头，目前只用 Hobbs 2023 的转述 |
+| 低 | Annpureddy 等, "S-TaLiRo: A Tool for Temporal Logic Falsification for Hybrid Systems", TACAS 2011 | 10.1007/978-3-642-19835-9_21 | #3：证伪式测试的源头 |
+| 低 | Donzé, "Breach, A Toolbox for Verification and Parameter Synthesis of Hybrid Systems", CAV 2010 | Crossref 未命中，SpringerLink 按题名搜 | #3 同上 |
+| 低 | Grabisch & Roubens, "An axiomatic approach to the concept of interaction among players in cooperative games", *Int. J. Game Theory* 1999 | 10.1007/s001820050125 | #3：Shapley 交互指数（≥ 3 个因素时才需要） |
+| 低 | Burgess 等, "Classifying ecosystem stressor interactions: Theory highlights the data limitations of the additive null model and the difficulty in revealing ecological surprises", *Global Change Biology* 2021 | 10.1111/gcb.15630 | #3：零模型选择的第二个来源 |
+| 低 | Gomes & Pinto, "Systematic Literature Review on Hybrid Robotic Vehicles", *Robotics* 13(3):34, 2024（MDPI 开放获取，但对脚本返回 403） | 10.3390/robotics13030034 | 2024–2026 唯一找到的腿-轮混合综述候选（非学习专题）；主动轮足的学习型综述检索未见。浏览器直接下载即可 |
+| 低 | Sculley 等, "Winner's Curse? On Pace, Progress, and Empirical Rigor", ICLR 2018 Workshop | OpenReview 按题名搜 | 方法笔记：只有题录 |
+
+### 6.2 新主题的检索式（直接粘贴）
+
+IEEE Xplore（Command Search）：
+- 门控 / 切换：`("adaptive" AND ("robust policy" OR "fallback" OR "switching")) AND ("legged" OR "quadruped") AND ("reinforcement learning")`
+- 侧向力：`("wheel-legged" OR "wheeled-legged" OR "wheeled quadruped") AND ("lateral" OR "rollover" OR "push" OR "disturbance") AND ("reinforcement learning" OR "learning")`
+- 组合扰动：`("legged" OR "quadruped") AND ("combined" OR "compound" OR "multiple simultaneous") AND ("disturbance" OR "perturbation" OR "fault") AND "reinforcement learning"`
+- 边走边转：`("wheel-legged" OR "wheeled quadruped" OR "skid-steer") AND ("turning" OR "yaw rate" OR "cornering") AND ("velocity tracking" OR "reinforcement learning")`
+- 站立漂移：`("wheel-legged" OR "wheeled-legged" OR "wheeled quadruped") AND ("standstill" OR "zero velocity command" OR "stand still" OR "standing") AND "reinforcement learning"`
+- 整体变弱：`("legged" OR "quadruped") AND ("motor degradation" OR "torque limit" OR "actuator weakening" OR "loss of effectiveness") AND ("reinforcement learning" OR "reference governor")`
+
+Google Scholar（2024 至今）：
+- `"wheeled-legged" OR "wheel-legged" lateral push robustness reinforcement learning`
+- `quadruped "zero velocity command" standing drift reinforcement learning`
+- `"history encoder" OR "adaptation module" stationary "persistent excitation" legged`
+- `legged locomotion "trust" adaptation fallback "robust policy" uncertainty gate`
+
+知网（主题 + 2024–2026）：`轮腿 AND (侧向 OR 侧翻 OR 推扰)`；`轮腿 AND (原地转向 OR 差速转向 OR 转弯) AND 强化学习`；`四足 AND (静止 OR 零速) AND 强化学习`；`四足 AND (电机退化 OR 力矩受限 OR 执行器故障) AND 强化学习`。
+
+OpenReview（CoRL 2025/2026、ICLR 2026、NeurIPS 2025 全文检索）：`wheeled-legged`、`wheel-legged push`、`compound perturbation locomotion`、`adaptation fallback legged`。
+
+### 6.3 不用账号、明天顺手能做的
+
+- 打开 robot_lab 的 Go2-W 资产（或本地 `03_code/gram_innov/scripts/innov/w/mech/go2w_description.urdf`）确认轮距：主编者按 URDF 算出轮接地点距中线约 0.142 m（轮距约 0.28 m），与赛车论文表里的 0.55 m 不一致——这决定侧翻力是约 70 N 还是约 100 N，会改变候选 #2 的判断。
+- 在实机上看：零指令站立时，是**腿在变形**还是**轮子在慢慢滚**？这能把 #7 拆成"加奖励就好"和"轮子蠕动"两半。

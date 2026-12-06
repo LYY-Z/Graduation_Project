@@ -1,6 +1,6 @@
 # 文档总索引
 
-更新：2026-12-06。**按最近修改时间排序**（新的在上）。只列当前在用的文档；已不用的都在 [99_archive/](99_archive/README.md)。
+更新：2026-12-07。**按最近修改时间排序**（新的在上）。只列当前在用的文档；已不用的都在 [99_archive/](99_archive/README.md)。
 
 ## 1. 我想做什么 → 打开哪个
 
@@ -17,12 +17,18 @@
 | 看机器狗录像 | 仓库外 `D:/LYY/Graduation_Project_videos/2026-12-05/`，先读其中 `index.md` |
 | 用服务器、找原始结果 | [server_guide.CN.md](02_learning/platform/server_guide.CN.md)；结果在服务器 `/data3/robotic_dog/lyy_ws/gram_innov/results/` |
 | 学 GRAM 论文和代码 | [02_learning/gram/README.md](02_learning/gram/README.md) |
+| 看每个候选 gap 用上已知方法后还剩多少 | [gap_solution_map_2026-12-07.CN.md](04_research/novelty/gap_solution_map_2026-12-07.CN.md) |
 | 查某个方向有没有人做过 | [novelty/fault_tolerance_check.md](04_research/novelty/fault_tolerance_check.md)、[_neighbor_transfer_check.CN.md](04_research/survey_tree/_neighbor_transfer_check.CN.md) |
 
 ## 2. 当前在用的文档（按最近修改时间，新的在上）
 
 | 日期 | 文档 | 一句话说明 | 状态 |
 |---|---|---|---|
+| 2026-12-07 | [04_research/novelty/gap_solution_map_2026-12-07.CN.md](04_research/novelty/gap_solution_map_2026-12-07.CN.md) | 7 个候选 gap（含两条手测新线索）的解法地图：已知方法用上之后还剩多少、最便宜的决定性实验、审稿人反对、排序与明天数据的改判条件 | 当前 |
+| 2026-12-07 | [04_research/method_notes_gap_finding.CN.md](04_research/method_notes_gap_finding.CN.md) | 找 gap 的方法文献（种子方差、多重比较、赢家诅咒等）与我们做法的违规表、最小改动清单 | 当前 |
+| 2026-12-07 | [04_research/survey_tree/03_final_tree.CN.md](04_research/survey_tree/03_final_tree.CN.md)、[02 R13](04_research/survey_tree/02_tree_iterations.CN.md)、[05 §8](04_research/survey_tree/05_neighbor_fields.CN.md)、[final_tree.html](04_research/survey_tree/final_tree.html) | 综述树 R13 补薄处：11 张新卡（DR 对适应、运行时保证、RL 的 OOD、元 / 上下文 RL、鲁棒 RL 基准、被动轮足综述），新增节点 L10b、L10c、L21、L12b、L12c | 当前 |
+| 2026-12-07 | [04_research/survey_tree/TODO_for_student.CN.md](04_research/survey_tree/TODO_for_student.CN.md) §六 | 本轮拿不到的全文（题名 + DOI + 为什么）与新主题的 Xplore / Scholar / 知网 / OpenReview 检索式 | 当前 |
+| 2026-12-07 | [05_experiments/capability_map.CN.md](05_experiments/capability_map.CN.md) 顶部"阶段性结果（12-07 早）"与 §1b"评估设计 v2" | 三模型强弱表、候选 gap 多种子判定、学生四个印象的核对、v2 新轴（组合指令、站立、逐配置关电机、扰动×指令、撤除、随机场景搜索）；视频 [D:/LYY/Graduation_Project_videos/2026-12-07/00_README.md](../Graduation_Project_videos/2026-12-07/00_README.md) | 进行中 |
 | 2026-12-06 | [STATUS.CN.md](STATUS.CN.md) | 当前状态、下一步、12-04 起的决策日志（接手先读） | 当前 |
 | 2026-12-06 | [04_research/novelty/candidate_gaps_prior_art_2026-12-06.CN.md](04_research/novelty/candidate_gaps_prior_art_2026-12-06.CN.md) | 候选 gap 1/2/3/7 的跨领域查新（门控、侧向力、组合交互、偏航）、改分理由、下载清单与覆盖缺口 | 当前 |
 | 2026-12-06 | [05_experiments/capability_map/candidate_gaps.CN.md](05_experiments/capability_map/candidate_gaps.CN.md) | 10 个候选 gap（地图 → 成因 → 查新 → 打分），单种子 | 进行中 |

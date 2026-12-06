@@ -38,6 +38,8 @@ CLASSDEF = ["    classDef meth fill:#eef2ff,stroke:#6670aa,color:#222",
             "    classDef br fill:#f4f4f4,stroke:#555,color:#111,font-weight:bold"]
 
 R10_NEW = next(r["new"] for r in R if r["id"] == "R10")
+# 2026-12-07: nodes first grown in R13 (primary papers for the two new leads + thin-branch surveys) are also marked 🆕 in the final diagrams
+R10_NEW = R10_NEW | next((r["new"] for r in R if r["id"] == "R13"), set())
 
 def mermaid(k, branches=None, root=True, newset=None):
     present, status, stars, first = state_upto(k)

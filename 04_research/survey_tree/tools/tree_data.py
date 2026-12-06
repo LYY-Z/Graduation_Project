@@ -37,6 +37,7 @@ NODES = {
     "L8": ("L8 部署中持续适应 突变 漂移", "C", "L"),
     "L8a": ("训练范围内参数变化的在线适应", "C", "L"),
     "L15": ("L15 多因素同时变化 复合故障", "C", "L"),
+    "L21": ("无激励时辨识不出 静止时估计漂移", "C", "L"),  # added R13
     "L4": ("L4 样本贵 真机数据贵", "C", "L"),
 
     "M9": ("M9 安全 约束 复位 回退", "D", "M"),
@@ -53,6 +54,9 @@ NODES = {
     "M11F": ("故障下恢复与容错统一", "D", "L"),
     "M12W": ("轮足执行器故障容错", "D", "L"),
     "L19": ("感知失效 本体感知回退", "D", "L"),  # added R12 (2026-12-06, Kurniawan 2026)
+    # added R13 (2026-12-07): thin-branch surveys + primary papers for the two new leads
+    "L10b": ("何时信任适应 何时退回鲁棒 适应可能比不适应差", "D", "L"),
+    "L10c": ("动力学层 OOD 与时序检测 关系变了", "D", "L"),
 
     "M8": ("M8 学习+模型基控制", "E", "M"),
     "M13": ("M13 运动先验 模仿", "E", "M"),
@@ -62,6 +66,8 @@ NODES = {
     "NI": ("运动平台持续扰动", "E", "M"),
     "L12": ("L12 轮足研究少", "E", "L"),
     "L12a": ("轮足鲁棒性系统评测", "E", "L"),
+    "L12b": ("轮足边走边转 偏航交付不足 组合指令少评测", "E", "L"),  # added R13 (student lead 1)
+    "L12c": ("零指令站立 姿态保持 轮子蠕动", "E", "L"),  # added R13 (student lead 4)
     "L7": ("L7 奖励 课程靠人工", "E", "L"),
     "L13": ("L13 黑箱 不可解释", "E", "L"),
 
@@ -155,3 +161,13 @@ ROUNDS.append(dict(id="R12", year="全文补读", title="2026-12-06 全文补读
     new={"L19"},
     status={"L19": "part"},
     star={"L15", "L6", "L12", "M16", "M11", "L19", "NT17", "NT10"}))
+
+# R13 is a side round (2026-12-07): surveys for the branches that were thin for the NON-fault candidate gaps
+# (wheeled-legged, DR vs adaptation / SysID, runtime assurance, OOD for RL, meta/in-context RL, robust-RL benchmarks),
+# plus primary papers found by the gap "solution map" agents for the two new leads (turning, standing still).
+# Evidence: 02 R13 section and 04_research/novelty/gap_solution_map_2026-12-07.CN.md. No existing colour changes.
+ROUNDS.append(dict(id="R13", year="补薄处", title="2026-12-07 补薄处：轮足 sim2real 与适应 运行时保证 RL 的 OOD 元 RL 鲁棒 RL 基准 + 两条新线索",
+    card="../novelty/gap_solution_map_2026-12-07.CN.md",
+    new={"L10b", "L10c", "L21", "L12b", "L12c"},
+    status={"L10b": "part", "L10c": "part", "L21": "open", "L12b": "open", "L12c": "part"},
+    star={"L10b", "L10c", "L15", "L2", "NT13", "NT15", "L3", "L8", "L12a"}))

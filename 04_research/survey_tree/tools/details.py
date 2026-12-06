@@ -268,6 +268,79 @@ DETAILS["L19"] = {"what": "感知（相机 / 激光）失效或恶劣视觉条�
     "papers": [p("Learning robust perceptive locomotion for quadrupedal robots in the wild", "Sci. Robot. 2022", "https://doi.org/10.1126/scirobotics.abk2822", "综述引用")],
     "solved": "部分：Miki 等 2022 有感知失效容忍策略（综述引用）；系统研究稀少（Kurniawan 2026 点名）。与本课题（执行器故障）关系较远，只作完整性记录。"}
 
+# ---------- R13 (2026-12-07): thin-branch surveys + primary papers for the two new leads.
+# Survey quotes: cards 2025_bao_sim2real_adapt, 2024_lee_sim2real_adapt_sysid, 2023_kirk_zsg, 2026_run_icrl, N4_2023_hobbs_rta,
+# N4_2026_zhengx_rta, N5_2025_hodge_oodsafety, N5_2024_nasvytis_oodrl, 2024_schott_robustdrl, 2025_gu_robustgymnasium
+# (all checked by script against pdftotext; pages spot-checked by the editor). Primary-paper quotes: solution-map drafts,
+# checked the same way (scratchpad/sol1207/txt). Summary: ../novelty/gap_solution_map_2026-12-07.CN.md
+BAO = "Bao 等 2025（arXiv 预印本，双足 sim2real 书章）"; LEE24 = "Lee 等 2024（Annu. Rev. CRAS 7）"; KIRK = "Kirk 等 2023（JAIR 76）"
+RUN = "Run & Ding 2026（arXiv 预印本，非平稳 ICRL 综述）"; HOB = "Hobbs 等 2023（IEEE Control Systems 43(2)）"; ZHX = "Zheng 等 2026（arXiv 预印本，学习型 CPS 保证议程）"
+HOD = "Hodge 等 2025（arXiv 预印本，OOD 与安全保证综述）"; NAS = "Nasvytis 等 2024（AAMAS）"; SCH = "Schott 等 2024/2026（arXiv 预印本，鲁棒 DRL 综述）"
+RGY = "Gu 等 2025 Robust Gymnasium（ICLR 2025）"
+
+def _add13(k, quotes=(), solved_append=None, papers=()):
+    d = DETAILS.setdefault(k, {"what": "", "quotes": [], "papers": []})
+    d.setdefault("quotes", []).extend(quotes)
+    d.setdefault("papers", []).extend(papers)
+    if solved_append:
+        d["solved"] = (d.get("solved", "") + " ｜12-07 R13：" + solved_append).strip(" ｜")
+
+DETAILS["L10b"] = {"what": "自适应策略（RMA / GRAM 一类）在训练外情况下可能比'不适应'的鲁棒策略更差；问题是部署时何时信任适应、何时退回鲁棒。与 L10a 的区别：L10a 问'估计会不会自信地错'，本节点问'门控决策对不对、用什么信号'。",
+    "quotes": [q("A model-based in-context planner may infer the wrong latent dynamics from stale history and then plan confidently under that wrong model.", RUN + " §6.8 p27"),
+               q("In an explicit system, trust may be implemented by a reliability score, uncertainty gate, value-fusion weight, safety filter, or regime posterior.", RUN + " §5.3 p21"),
+               q("A strong policy with a weak context manager can fail, while a modest policy with a good validity filter can recover quickly.", RUN + " §10.3 p47"),
+               q("a continually adapting policy is inherently non-stationary and difficult to verify.", BAO + " §IV-A p8")],
+    "papers": [p("Risk-Aware RL with Bandit-Based Adaptation for Quadrupedal Locomotion（'neither the most conservative policy nor nominal PPO is uniformly optimal'，p5）", "arXiv 预印本", "https://arxiv.org/abs/2510.14338", "已读全文"),
+               p("SAC-Loco（学到的安全价值切换策略，价值切换 90.77% 对规则切换 68.38%，p7）", "arXiv 预印本", "https://arxiv.org/abs/2509.23223", "已读全文"),
+               p("Conformal Policy Learning（学到的仲裁在 OOD 不如手写阈值开关，p2、表 I p5）", "arXiv 预印本", "https://arxiv.org/abs/2311.01457", "已读全文"),
+               p("GRAM（§IX 承认极端 OOD 可能失败）", "RA-L 2026", "https://arxiv.org/abs/2412.04323", "已读全文")],
+    "solved": "部分：'按回报 / 价值 / 共形分位数切换'在足式与其他领域已有；'同一策略的自适应隐变量 vs 自身鲁棒点、秒级、信号不依赖隐变量方差'的门控与系统记录未见（解法地图 G1）。Run 2026 把'上下文有效性过滤'列为未来方向（⭐）。"}
+DETAILS["L10c"] = {"what": "检测'关系变了'（动力学 / 语义层）的 OOD，而不只是'输入看起来没见过'（观测层）；以及跨多步累积的时序检测。输入层不确定性对前者原理上不敏感。",
+    "quotes": [q("semantic shifts which change the environment dynamics (such as changing the coefficient of friction on the tyres) and represent a knowledge gap (epistemic uncertainty).", HOD + " §3.7 p9"),
+               q("A semantic shift can be detected at run-time by OOD detection using a safety wrapper that analyses the consistency of the observed behaviour against the learned behaviour.", HOD + " §3.7 p9"),
+               q("Such prediction models are unlikely to detect temporally-correlated anomalies which may only have a minor effect on the transition dynamics.", NAS + " §2.0.2 p2"),
+               q("First, our evaluations are limited to simulated environments. Future work should test on sim-to-real settings.", NAS + " §8 p8")],
+    "papers": [p("Rethinking Out-of-Distribution Detection for Reinforcement Learning（DEXTER，时序检测）", "AAMAS 2024", "https://arxiv.org/abs/2404.07099", "已读全文")],
+    "solved": "部分：RL 里已有区分观测层 / 动力学层异常的定义与时序检测器（Nasvytis），但只在小型仿真环境；足式 / 轮足未见；两篇都没检验'输入层认知不确定性能否发现动力学变化'。"}
+DETAILS["L21"] = {"what": "在线辨识 / 隐式适应需要'激励'（数据里要有足够的动态信息）。机器人静止或只做单调运动时，很多参数原理上辨不出，历史编码器的估计可能漂移。与新线索'零指令站姿漂移'和'持续激励'（自适应控制）相关。",
+    "quotes": [q("when data is collected from static postures of a robot, it inherently lacks complete information concerning the robot's inertial properties, irrespective of their structural identifiability.", LEE24 + " p7"),
+               q("collecting sufficiently rich, dynamic data is often unattainable compared to the case for, e.g., fixed-based robot manipulators.", LEE24 + " p10")],
+    "papers": [p("Reinforcement Learning for Versatile, Dynamic, and Robust Bipedal Locomotion Control（RMA 风格策略零速度指令下仍向前走，p15）", "IJRR（arXiv 2401.16889，卷期未核）", "https://arxiv.org/abs/2401.16889", "已读相关章节")],
+    "solved": "未见：Lee 2024 讨论的是离线辨识；RL 历史编码器在无激励时的行为没有找到专门分析（解法地图 G7 §5 检索记录）。"}
+DETAILS["L12b"] = {"what": "轮足机器人（轮子不能转向，如 Go2-W）同时前进和转弯：偏航只能靠左右轮差速和抬脚，载荷转移大；学习型策略多只练窄偏航范围、单轴测试。来自学生手测线索（斜着走灵活、边走边转笨拙）与能力地图偏航轴。",
+    "quotes": [],
+    "papers": [p("Racing a Wheeled Quadruped（Go2-W，低层 RL 策略只交付 0.76 的偏航力矩，p5）", "arXiv 预印本（AVEC'26 录用，未核）", "https://arxiv.org/abs/2606.26313", "已读全文"),
+               p("Rapid Locomotion via RL（'simultaneous running and turning are much more demanding'，p4；网格自适应指令课程）", "RSS 2022", "https://arxiv.org/abs/2205.02824", "已读相关章节"),
+               p("全向轮式四足（'each command is tested in isolation'，p5）", "arXiv 预印本", "https://arxiv.org/abs/2601.10723", "已读相关章节"),
+               p("Go2-W 长距离导航（平地策略偏航指令只练 ±0.5 rad/s，表 7）", "arXiv 预印本", "https://arxiv.org/abs/2606.21387", "已读相关章节")],
+    "solved": "未见：没有找到在轮足上比较'前进 + 转弯组合跟踪 vs 单轴跟踪'、或比较鲁棒 / 自适应与普通 DR 转向能力的论文。很可能主要是训练配置问题（指令分布、角速度奖励权重），待固定指令网格实验区分。"}
+DETAILS["L12c"] = {"what": "零速度指令时站稳不动：腿保持默认姿态、轮子不蠕动。常见做法是零指令静止奖励、关节偏离惩罚、训练中采样静止指令，或单独的站立策略 / 模式切换。来自学生手测线索（站着时姿态逐渐扭曲）。",
+    "quotes": [],
+    "papers": [p("Revisiting Reward Design and Evaluation for Robust Humanoid Standing and Walking（'do not have a native standing mode and instead walk in place'，p2；漂移评测协议）", "arXiv 预印本", "https://arxiv.org/abs/2404.19173", "已读全文"),
+               p("robot_lab Go2-W 配置（stand_still 只作用于腿，第 170–171 行；轮速惩罚权重 0，第 157、174 行）", "GitHub main 分支", "https://github.com/fan-ziqi/robot_lab", "主编者已核源码"),
+               p("Go2-W 长距离导航（单独训练 Stance 站立策略，指令范围 0，表 7）", "arXiv 预印本", "https://arxiv.org/abs/2606.21387", "已读相关章节"),
+               p("Integral action for RL controllers（IASA，稳态误差改善 > 50%，电网 / 电机，非足式）", "arXiv 2201.13331", "https://arxiv.org/abs/2201.13331", "已读全文")],
+    "solved": "部分：腿的站立靠奖励与静止指令采样已是社区常规（工程问题）；轮足零指令下轮子蠕动 / 制动、以及隐变量在静止时的行为未见带数字的研究。"}
+_add13("L15", [q("only a few works consider more complex scenarios that more than one disruptors are involved", RGY + " p19"),
+               q("They show that agents trained against single-modality adversaries remain vulnerable to such mixed perturbations", SCH + " §6.2 p57")],
+       "2025 年的鲁棒 RL 基准（Robust Gymnasium）支持组合扰动但正文实验一次只开一类；鲁棒 DRL 综述只有一段讲混合扰动，没有量化交互。状态不变（🔴），⭐ 新增。")
+_add13("L2", [q("selecting effective randomization ranges remains a poorly scaled, heuristic-driven process.", BAO + " §IV-A p8"),
+              q("This initial alignment allows for narrower and more targeted randomization, mitigating the policy conservatism often associated with DR.", BAO + " §IV-B p8")])
+_add13("L3", [q("In more difficult protocols which involve extrapolation of some form, zero-shot generalisation is unlikely to occur at all with standard RL methods, as there is no reason to expect a policy to generalise correctly to entirely unseen values.", KIRK + " §4.3 p25")])
+_add13("NT13", [q("real-world systems generally deviate from their models. When this deviation is significant, safety guarantees derived from the models are invalid.", HOB + " p6"),
+                q("Determining the appropriate way to include RTA in the training process is still an area of active research.", HOB + " p56")],
+       "Hobbs 2023（运行时保证教程）的监视器只看安全（越界、轨迹预测、可达管），不看性能；切换抖振靠滞回或插值缓解。")
+_add13("NT15", [q("Increasing uncertainty may tighten admissible operating conditions, cause individual actions to be shielded, or ultimately trigger transfer to the safe controller.", ZHX + " p21"),
+                q("A distribution shift may not immediately imply unsafe operation, for example, but it may invalidate the empirical calibration supporting a runtime threshold.", ZHX + " p25")],
+       "2026 议程论文把'不确定性升高 → 切到安全控制器'写进 Simplex 层，但承认阈值只是经验校准。")
+
+
+PET = "Petri & Lacey 2026（Front. Robot. AI 13，被动轮足综述）"
+_add13("L12a", [q("Moreover, key aspects such as robustness to disturbances, terrain variability, braking performance, manoeuvrability, and long-term reliability are rarely quantified in a standardized manner.", PET + " §4 p10")],
+       "2026 被动轮足综述点名'抗扰鲁棒性、制动、机动性很少被标准化量化'并呼吁统一基准（p10–11）；范围是被动轮，Go2-W 是主动轮，只能作旁证。")
+_add13("M16", [q("Most of the literature focuses on the actuated or active-wheel variant because it is simpler to control.", PET + " 摘要 p1"),
+               q("The adoption of learned controllers in skating robotics remains in its early stages compared to their widespread implementation in conventional legged systems.", PET + " §3 p10")])
+
 # closes-links for NB idea nodes (which main-tree open node they could help close)
 import importlib.util as _ilu, os as _os
 _spec = _ilu.spec_from_file_location("tree_data", _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "tree_data.py"))
