@@ -30,6 +30,13 @@ MAP = {
  "N4_2024_hsu_safetyfilter": ["S_A_2309.05837.txt"],
  "N5_2022_lockwood_uncertaintyrl": ["S_A_2208.09052.txt"],
  "N5_2022_sinha_systemood": ["S_A_2212.14020.txt"],
+ # 2026 additions
+ "2026_frey_legged_scirob": ["S_G0_Frey_legged_SciRob.txt"],
+ "N5_2026_physicalai": ["S_G0_PhysicalAI_survey.txt"],
+ "N2_2026_milz_ndi": ["S_N2_Milz_Looye_NDI.txt"],
+ "N4_2026_wang_safetycert": ["S_N4_Wang_Bansal_HJ_CBF.txt"],
+ "N5_2026_nofreechecker": ["S_N5_NoFreeChecker.txt"],
+ "N6_2026_zheng_contingency": ["S_N6_Zheng_contingency_AV.txt"],
 }
 def norm(s):
     s = s.replace("ﬁ", "fi").replace("ﬂ", "fl").replace("ﬀ", "ff").replace("ﬃ", "ffi")

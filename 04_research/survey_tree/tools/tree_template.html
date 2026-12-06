@@ -47,10 +47,10 @@
 <body>
 <header>
   <h1>综述生长树：学习型足式 / 轮足运动控制中的适应、鲁棒与失败恢复</h1>
-  <p>由 8 篇主链综述（2020–2026）+ 2 篇 2026 补充综述逐年长成，最后一轮用 2025–2026 一手论文核对。状态截至 2026-12-05。</p>
+  <p>由 8 篇主链综述（2020–2026）+ 3 篇 2026 补充综述（含 Frey 等 2026 <i>Science Robotics</i>）逐年长成，最后一轮用 2025–2026 一手论文核对。另有一枝"NB 邻近领域可借鉴"：来自容错控制、控制分配、冗余与损伤恢复、安全 RL、OOD、无人机与车辆容错的 19 篇综述（R11）。状态截至 2026-12-06。</p>
   <p class="legend">
     <span class="lg-open">🔴 仍开放</span><span class="lg-part">🟡 部分解决</span><span class="lg-done">✅ 已解决</span><span class="lg-meth">方法族（蓝）</span>
-    ⭐ 被作者点名为未来方向　🆕 最后一轮新长出的节点
+    ⭐ 被作者点名为未来方向　🆕 综述之后（R10）新长出的节点<br>NB 枝的颜色含义不同：🔴 = 该想法在学习型足式 / 轮足中检索未见，🟡 = 部分迁移，✅ = 已进入学习型足式（轮足仍未见）
   </p>
   <div class="toolbar">
     <button id="expandAll">全部展开</button><button id="collapseAll">全部收起</button>
@@ -67,6 +67,8 @@ const DATA = /*__DATA__*/null;
 const MARK = {open:"🔴", part:"🟡", done:"✅"};
 const STXT = {open:"仍开放", part:"部分解决", done:"已解决"};
 function esc(s){ return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c])); }
+const STXT_NB = {open:"学习型足式 / 轮足中检索未见", part:"部分迁移到学习型足式", done:"已进入学习型足式（轮足未见）"};
+function stxt(nd){ return (nd.branch === "NB" ? STXT_NB : STXT)[nd.status]; }
 function roundName(id){ const r = DATA.rounds.find(x => x.id === id); return r ? (r.id + " " + r.year + " " + r.title) : id; }
 
 function build(){
@@ -107,15 +109,15 @@ function show(n, el){
   const nd = DATA.nodes[n]; let h = "";
   h += "<h2>" + esc(nd.label) + (nd.status ? " " + MARK[nd.status] : "") + (nd.star ? " ⭐" : "") + "</h2>";
   h += '<div class="meta">' + (nd.kind === "M" ? "方法族" : "局限 / 开放问题") + "｜所在枝：" + esc(DATA.branches[nd.branch]) +
-       "｜首次出现：" + esc(roundName(nd.first)) + (nd.status ? "｜当前状态：" + STXT[nd.status] : "") + "</div>";
+       "｜首次出现：" + esc(roundName(nd.first)) + (nd.status ? "｜当前状态：" + stxt(nd) : "") + "</div>";
   if (nd.what) h += "<div>" + esc(nd.what) + "</div>";
   if (nd.quotes && nd.quotes.length){
     h += '<div class="sec">综述原文（逐字，已与全文核对）</div>';
     for (const q of nd.quotes) h += "<blockquote>“" + esc(q.q) + "”<span class=\"src\">— " + esc(q.src) + "</span></blockquote>";
   } else if (nd.kind === "L") {
-    h += '<div class="sec">综述原文</div><div class="note">没有综述提到这一点；它是在"综述之后"一轮由一手论文检索得出的（见下方依据）。</div>';
+    h += '<div class="sec">综述原文</div><div class="note">' + (nd.branch === "NB" ? "见下方说明与 05_neighbor_fields.CN.md。" : "没有综述提到这一点；它是在\"综述之后\"一轮由一手论文检索得出的（见下方依据）。") + '</div>';
   }
-  if (nd.solved) h += '<div class="sec">现在的状态与依据（截至 2026-12-05）</div><div>' + esc(nd.solved) + "</div>";
+  if (nd.solved) h += '<div class="sec">' + (nd.branch === "NB" ? "迁移状态与依据（截至 2026-12-06）" : "现在的状态与依据（截至 2026-12-05）") + '</div><div>' + esc(nd.solved) + "</div>";
   if (nd.disagree) h += '<div class="sec">综述之间的分歧</div><div>' + esc(nd.disagree) + "</div>";
   if (nd.papers && nd.papers.length){
     h += '<div class="sec">相关论文</div><ul>';

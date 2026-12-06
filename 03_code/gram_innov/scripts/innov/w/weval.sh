@@ -14,7 +14,7 @@ grep -v '^#' $SCF | while IFS='|' read -r tag ft fs on wr args ex; do
   [ -z "$tag" ] && continue
   KD=$I/cache/kit/w_${NAME}_$tag; mkdir -p $KD
   W_EXTRA="${ex:-}" W_FAULT="${ft:-none}" W_SET="${fs:-all}" W_ONSET="${on:-0}" WRENCH="$wr" W_MODES=$MODES W_OUT=$R/$tag \
-  timeout --signal=INT --kill-after=60 2h $PY -u -m source.w_eval --task $TASK --alg_name gram --id_context ${IDC:-default} \
+  timeout --signal=INT --kill-after=60 2h $PY -u -m source.w_eval --task $TASK --alg_name ${ALG:-gram} --id_context ${IDC:-default} \
      --load_run "$RUN" --run_name w_$tag --logger tensorboard --device cuda:0 --headless --seed 1 --num_envs $NE \
      $args --kit_args "--/app/userConfigPath=$KD/u.json --/app/userDataPath=$KD/d --/app/userCachePath=$C/cache/kit/cache --/log/file=$KD/kit.log" \
      > $I/logs_console/w_${NAME}_$tag.log 2>&1 < /dev/null

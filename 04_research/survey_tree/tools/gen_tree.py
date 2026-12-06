@@ -37,9 +37,11 @@ CLASSDEF = ["    classDef meth fill:#eef2ff,stroke:#6670aa,color:#222",
             "    classDef done fill:#dcf5dc,stroke:#2e7d32,color:#222",
             "    classDef br fill:#f4f4f4,stroke:#555,color:#111,font-weight:bold"]
 
-def mermaid(k, branches=None, root=True):
+R10_NEW = next(r["new"] for r in R if r["id"] == "R10")
+
+def mermaid(k, branches=None, root=True, newset=None):
     present, status, stars, first = state_upto(k)
-    newset = R[k]["new"]
+    if newset is None: newset = R[k]["new"]
     lines = ["```mermaid", "graph LR"]
     if root: lines.append('    ROOT["学习型足式运动控制 适应 鲁棒 恢复"]')
     used = [b for b in B if (branches is None or b in branches) and any(N[n][1] == b for n in present)]
@@ -65,9 +67,12 @@ with open(os.path.join(OUT, "rounds.md"), "w", encoding="utf-8") as f:
 # ---- final diagrams per branch
 K = len(R) - 1
 with open(os.path.join(OUT, "final.md"), "w", encoding="utf-8") as f:
-    f.write("<!-- overview -->\n" + mermaid(K) + "\n\n")
+    # 🆕 in the final diagrams keeps its original meaning: first appeared in R10 (primary-paper round).
+    # NB-branch nodes come from the side round R11 and are recognisable by their branch.
+    f.write("<!-- overview without NB -->\n" + mermaid(K, branches=set(B) - {"NB"}, newset=R10_NEW) + "\n\n")
+    f.write("<!-- overview with NB -->\n" + mermaid(K, newset=R10_NEW) + "\n\n")
     for b in B:
-        f.write(f"<!-- branch {b} -->\n" + mermaid(K, branches={b}, root=False) + "\n\n")
+        f.write(f"<!-- branch {b} -->\n" + mermaid(K, branches={b}, root=False, newset=R10_NEW) + "\n\n")
 
 # ---- status history table
 present, status, stars, first = state_upto(K)

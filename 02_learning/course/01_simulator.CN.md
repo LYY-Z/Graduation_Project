@@ -100,7 +100,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  subgraph 一个策略步 0.02 s
+  subgraph STEP[一个策略步 0.02 s]
     A[策略读观测 输出动作] --> B[物理子步 1 0.005 s]
     B --> C[物理子步 2]
     C --> D[物理子步 3]
@@ -184,7 +184,7 @@ flowchart TB
 
 仓库里的副本：`03_code/gram_innov/`（补丁在 `patches/`，脚本在 `scripts/innov/`，评估与可视化工具在 `scripts/innov/w/`）。**仓库副本可能落后于服务器**：例如仓库的 `weval.sh` 比服务器少了 `ALG` 环境变量（见 03 章）。以服务器为准。
 
-服务器共用：同一个 Linux 账号下还有别人的训练和评估（`ps` 能看到十几个 `source.w_eval`），所以**只停自己的进程，并用唯一的名字匹配**。操作入门见 [`02_learning/platform/server_guide.CN.md`](../platform/server_guide.CN.md)（登录、`nvidia-smi`、tmux、TensorBoard 隧道），不在此重复。
+服务器共用：同一个 Linux 账号下还有别人的训练和评估（`ps` 能同时看到多个 `source.w_eval` 和训练进程），所以**只停自己的进程，并用唯一的名字匹配**。操作入门见 [`02_learning/platform/server_guide.CN.md`](../platform/server_guide.CN.md)（登录、`nvidia-smi`、tmux、TensorBoard 隧道），不在此重复。
 
 ---
 

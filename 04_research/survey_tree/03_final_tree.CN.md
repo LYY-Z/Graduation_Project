@@ -1,6 +1,6 @@
-# 最终的树：学习型足式 / 轮足运动控制的适应、鲁棒与失败恢复（截至 2026-12-05）
+# 最终的树：学习型足式 / 轮足运动控制的适应、鲁棒与失败恢复（截至 2026-12-06）
 
-由 8 篇主链综述（2020–2026）+ 2 篇 2026 补充综述逐年长成，最后用 2025–2026 一手论文核对。生长过程见 [逐轮迭代](02_tree_iterations.CN.md)，每个节点的原文引用见 [卡片](cards/)。可交互版本（点节点看原文引用、出处和逐轮状态）：[final_tree.html](final_tree.html)（单文件，下载后用浏览器直接打开）。
+由 8 篇主链综述（2020–2026）+ 3 篇 2026 补充综述逐年长成，最后用 2025–2026 一手论文核对。**2026-12-06 更新**：(1) 补入 Frey 等 2026 *Science Robotics*（ETH，R9c），填上"2026 年没有顶级组足式综述"的缺口；(2) 新增一枝"NB 邻近领域可借鉴"（R11，19 篇邻近领域综述，见 [`05_neighbor_fields.CN.md`](05_neighbor_fields.CN.md)）。生长过程见 [逐轮迭代](02_tree_iterations.CN.md)，每个节点的原文引用见 [卡片](cards/)。可交互版本（点节点看原文引用、出处和逐轮状态）：[final_tree.html](final_tree.html)（单文件，下载后用浏览器直接打开）。
 
 ## 图例
 
@@ -11,7 +11,8 @@
 | 🟡 黄框、虚线 | 部分解决（某些平台或条件下解决） |
 | ✅ 绿框、虚线 | 已解决 |
 | ⭐ | 至少被一篇综述（或 R10 中的一手论文）点名为未来方向 |
-| 🆕 | 最后一轮（综述之后）才长出来的节点：综述没写，一手论文检索得出 |
+| 🆕 | R10（综述之后）才长出来的节点：综述没写，一手论文检索得出 |
+| NB 枝 | 颜色表示"迁移状态"：🔴 学习型足式 / 轮足中检索未见；🟡 部分迁移；✅ 已进入学习型足式（轮足未见） |
 
 ## 一页读图指南
 
@@ -37,7 +38,7 @@
 **读图时要记住的三点**：
 - 🔴/🟡/✅ 是我们根据综述原文和一手论文做的判断，不是综述作者打的分；每个判断的依据在 [逐轮迭代](02_tree_iterations.CN.md) 的变化表里。
 - 🆕 的四个节点没有任何综述提到，是"检索没找到"得出的空白，置信度低于综述原文支持的节点。
-- 第 9 轮（2026）的两篇综述分量较低；2026 年没有找到顶级组写的足式综述。
+- 第 9 轮（2026）原有的两篇综述分量较低；2026-12-06 补入的 Frey 等 2026 *Science Robotics*（R9c，ETH）分量高，但它**对 D 枝同样沉默**（执行器故障、不确定性、轮足均未讨论），只新增了对 L1、L14（仿真覆盖）和 L5（安全认证）的点名，没有改变任何节点的颜色。
 
 ## 总图
 
@@ -66,11 +67,11 @@ graph LR
     A --> SBI
     DA["域适应 视觉特征对齐 ⭐"]
     A --> DA
-    L1["L1 sim2real 差距 🟡"]
+    L1["L1 sim2real 差距 🟡 ⭐"]
     A -.-> L1
     L1a["四足盲走零样本上真机 ✅"]
     A -.-> L1a
-    L14["L14 仿真本身局限 接触 软地形 🔴"]
+    L14["L14 仿真本身局限 接触 软地形 🔴 ⭐"]
     A -.-> L14
     M1["M1 域随机化 ⭐"]
     B --> M1
@@ -227,11 +228,11 @@ graph LR
     A --> SBI
     DA["域适应 视觉特征对齐 ⭐"]
     A --> DA
-    L1["L1 sim2real 差距 🟡"]
+    L1["L1 sim2real 差距 🟡 ⭐"]
     A -.-> L1
     L1a["四足盲走零样本上真机 ✅"]
     A -.-> L1a
-    L14["L14 仿真本身局限 接触 软地形 🔴"]
+    L14["L14 仿真本身局限 接触 软地形 🔴 ⭐"]
     A -.-> L14
     classDef meth fill:#eef2ff,stroke:#6670aa,color:#222
     classDef open fill:#ffe1e1,stroke:#c62828,color:#222
@@ -430,6 +431,319 @@ graph LR
     class XB br
     class L6 open
 ```
+
+### NB 邻近领域可借鉴（2026-12-06 新增）
+
+这一枝不是从足式综述长出来的，而是读了 19 篇邻近领域综述（容错控制、控制分配、冗余与损伤恢复、安全 RL、不确定性 / OOD、无人机与车辆容错）后，把其中**可能搬到学习型足式 / 轮足**的想法挂上来。详细的方法树、迁移表和理由见 [`05_neighbor_fields.CN.md`](05_neighbor_fields.CN.md)，检索证据见 [`_neighbor_transfer_check.CN.md`](_neighbor_transfer_check.CN.md)。
+
+**这一枝的颜色含义与其他枝不同**：🔴 = 这个想法在学习型足式 / 轮足里**检索未见**（还没人搬过来）；🟡 = 部分搬过来；✅ = 已进入学习型足式（但轮足仍未见）。蓝框是五个邻近领域本身。🔴 不等于"值得做"：有的想法没被搬过来是有原因的（需要准确模型、线性假设等），见 05 的迁移表。
+
+```mermaid
+graph LR
+    NB["NB 邻近领域可借鉴"]
+    N1F["N1 容错控制 被动 主动 FDI"]
+    NB --> N1F
+    N2A["N2 控制分配 过驱动系统"]
+    NB --> N2A
+    N3R["N3 冗余与损伤恢复 试错 行为库"]
+    NB --> N3R
+    N4S["N4 安全 RL 安全滤波 Simplex"]
+    NB --> N4S
+    N5U["N5 不确定性 系统级 OOD"]
+    NB --> N5U
+    NT5["可达力集 事先判断哪些故障可补偿 🔴 ⭐"]
+    NB -.-> NT5
+    NT7["异类执行器互替 轮顶腿 功能冗余 🔴"]
+    NB -.-> NT7
+    NT3["分配层分离 故障只改分配层 🔴"]
+    NB -.-> NT3
+    NT17["对误诊和检测延迟鲁棒 被动转主动 🔴"]
+    NB -.-> NT17
+    NT10["可诊断性 电机失效与低摩擦能否区分 🔴"]
+    NB -.-> NT10
+    NT9["主动诊断 探测动作 🔴 ⭐"]
+    NB -.-> NT9
+    NT6["故障后降级 命令按剩余能力收缩 🟡"]
+    NB -.-> NT6
+    NT4["执行器效率连续估计 🟡"]
+    NB -.-> NT4
+    NT18["统一容错评测 降级曲线 功能范围 🟡 ⭐"]
+    NB -.-> NT18
+    NT15["看闭环后果的 OOD 监控 🟡 ⭐"]
+    NB -.-> NT15
+    NT16["认知与偶然不确定性分离 🔴"]
+    NB -.-> NT16
+    NT8["多模型概率加权切换 MMAE 🟡"]
+    NB -.-> NT8
+    NT11["行为库试错 QD IT&E 🟡"]
+    NB -.-> NT11
+    NT13["Simplex 备份控制器 ✅"]
+    NB -.-> NT13
+    NT14["CBF HJ 安全滤波 ✅"]
+    NB -.-> NT14
+    classDef meth fill:#eef2ff,stroke:#6670aa,color:#222
+    classDef open fill:#ffe1e1,stroke:#c62828,color:#222
+    classDef part fill:#fff6cc,stroke:#b58900,color:#222
+    classDef done fill:#dcf5dc,stroke:#2e7d32,color:#222
+    classDef br fill:#f4f4f4,stroke:#555,color:#111,font-weight:bold
+    class NB br
+    class N1F meth
+    class N2A meth
+    class N3R meth
+    class N4S meth
+    class N5U meth
+    class NT5 open
+    class NT7 open
+    class NT3 open
+    class NT17 open
+    class NT10 open
+    class NT9 open
+    class NT6 part
+    class NT4 part
+    class NT18 part
+    class NT15 part
+    class NT16 open
+    class NT8 part
+    class NT11 part
+    class NT13 done
+    class NT14 done
+```
+
+<details><summary>含 NB 枝的完整总图（很大，点开看）</summary>
+
+```mermaid
+graph LR
+    ROOT["学习型足式运动控制 适应 鲁棒 恢复"]
+    A["A 让仿真更像真机"]
+    ROOT --> A
+    B["B 让策略不怕差距"]
+    ROOT --> B
+    C["C 让策略会适应"]
+    ROOT --> C
+    D["D 出事时兜底"]
+    ROOT --> D
+    E["E 结构 先验 平台"]
+    ROOT --> E
+    XB["X 横向问题"]
+    ROOT --> XB
+    NB["NB 邻近领域可借鉴"]
+    ROOT --> NB
+    M2["M2 系统辨识 执行器建模"]
+    A --> M2
+    SD["系统设计 低增益 观测选择"]
+    A --> SD
+    DS["可微仿真 ⭐"]
+    A --> DS
+    SBI["仿真参数后验推断 SBI ⭐"]
+    A --> SBI
+    DA["域适应 视觉特征对齐 ⭐"]
+    A --> DA
+    L1["L1 sim2real 差距 🟡 ⭐"]
+    A -.-> L1
+    L1a["四足盲走零样本上真机 ✅"]
+    A -.-> L1a
+    L14["L14 仿真本身局限 接触 软地形 🔴 ⭐"]
+    A -.-> L14
+    M1["M1 域随机化 ⭐"]
+    B --> M1
+    M3["M3 鲁棒 对抗 RL ⭐"]
+    B --> M3
+    CU["课程学习 逐步加扰动"]
+    B --> CU
+    REG["策略平滑正则"]
+    B --> REG
+    L2["L2 DR 保守 范围靠人定 🟡 ⭐"]
+    B -.-> L2
+    M4["M4 教师-学生 隐式适应"]
+    C --> M4
+    M5["M5 元学习 上下文适应 ⭐"]
+    C --> M5
+    M6["M6 显式参数估计"]
+    C --> M6
+    M7["M7 真机训练 持续学习 ⭐"]
+    C --> M7
+    M14["M14 世界模型 ⭐"]
+    C --> M14
+    L3["L3 OOD 外推差 🟡 ⭐"]
+    C -.-> L3
+    L8["L8 部署中持续适应 突变 漂移 🟡"]
+    C -.-> L8
+    L8a["训练范围内参数变化的在线适应 ✅"]
+    C -.-> L8a
+    L15["L15 多因素同时变化 复合故障 🔴 ⭐"]
+    C -.-> L15
+    L4["L4 样本贵 真机数据贵 🔴"]
+    C -.-> L4
+    M9["M9 安全 约束 复位 回退 ⭐"]
+    D --> M9
+    M10["M10 不确定性 OOD 检测 ⭐"]
+    D --> M10
+    M11["M11 跌倒 推扰恢复 ⭐"]
+    D --> M11
+    M12["M12 执行器故障容错 ⭐"]
+    D --> M12
+    L5["L5 无安全 稳定保证 🔴 ⭐"]
+    D -.-> L5
+    L9["L9 真机试错风险 复位 损耗 🔴 ⭐"]
+    D -.-> L9
+    L10["L10 不知估计是否可信 🟡"]
+    D -.-> L10
+    L11["L11 多技能整合 恢复接回 🟡 ⭐"]
+    D -.-> L11
+    L16["足式单执行器故障后继续走 ✅"]
+    D -.-> L16
+    L17["四足跌倒后起身 ✅"]
+    D -.-> L17
+    L10a["自信地估错 原因误判 🔴 🆕"]
+    D -.-> L10a
+    M11F["故障下恢复与容错统一 🔴 ⭐ 🆕"]
+    D -.-> M11F
+    M12W["轮足执行器故障容错 🔴 ⭐ 🆕"]
+    D -.-> M12W
+    M8["M8 学习+模型基控制 ⭐"]
+    E --> M8
+    M13["M13 运动先验 模仿"]
+    E --> M13
+    M15["M15 基础模型 大模型 ⭐"]
+    E --> M15
+    M16["M16 轮足混合运动 ⭐"]
+    E --> M16
+    M17["M17 感知运动"]
+    E --> M17
+    NI["运动平台持续扰动"]
+    E --> NI
+    L12["L12 轮足研究少 🟡 ⭐"]
+    E -.-> L12
+    L12a["轮足鲁棒性系统评测 🔴 🆕"]
+    E -.-> L12a
+    L7["L7 奖励 课程靠人工 🔴"]
+    E -.-> L7
+    L13["L13 黑箱 不可解释 🔴"]
+    E -.-> L13
+    L6["L6 评测不统一 无鲁棒性指标 🔴 ⭐"]
+    XB -.-> L6
+    N1F["N1 容错控制 被动 主动 FDI"]
+    NB --> N1F
+    N2A["N2 控制分配 过驱动系统"]
+    NB --> N2A
+    N3R["N3 冗余与损伤恢复 试错 行为库"]
+    NB --> N3R
+    N4S["N4 安全 RL 安全滤波 Simplex"]
+    NB --> N4S
+    N5U["N5 不确定性 系统级 OOD"]
+    NB --> N5U
+    NT5["可达力集 事先判断哪些故障可补偿 🔴 ⭐"]
+    NB -.-> NT5
+    NT7["异类执行器互替 轮顶腿 功能冗余 🔴"]
+    NB -.-> NT7
+    NT3["分配层分离 故障只改分配层 🔴"]
+    NB -.-> NT3
+    NT17["对误诊和检测延迟鲁棒 被动转主动 🔴"]
+    NB -.-> NT17
+    NT10["可诊断性 电机失效与低摩擦能否区分 🔴"]
+    NB -.-> NT10
+    NT9["主动诊断 探测动作 🔴 ⭐"]
+    NB -.-> NT9
+    NT6["故障后降级 命令按剩余能力收缩 🟡"]
+    NB -.-> NT6
+    NT4["执行器效率连续估计 🟡"]
+    NB -.-> NT4
+    NT18["统一容错评测 降级曲线 功能范围 🟡 ⭐"]
+    NB -.-> NT18
+    NT15["看闭环后果的 OOD 监控 🟡 ⭐"]
+    NB -.-> NT15
+    NT16["认知与偶然不确定性分离 🔴"]
+    NB -.-> NT16
+    NT8["多模型概率加权切换 MMAE 🟡"]
+    NB -.-> NT8
+    NT11["行为库试错 QD IT&E 🟡"]
+    NB -.-> NT11
+    NT13["Simplex 备份控制器 ✅"]
+    NB -.-> NT13
+    NT14["CBF HJ 安全滤波 ✅"]
+    NB -.-> NT14
+    classDef meth fill:#eef2ff,stroke:#6670aa,color:#222
+    classDef open fill:#ffe1e1,stroke:#c62828,color:#222
+    classDef part fill:#fff6cc,stroke:#b58900,color:#222
+    classDef done fill:#dcf5dc,stroke:#2e7d32,color:#222
+    classDef br fill:#f4f4f4,stroke:#555,color:#111,font-weight:bold
+    class A br
+    class B br
+    class C br
+    class D br
+    class E br
+    class XB br
+    class NB br
+    class M2 meth
+    class SD meth
+    class DS meth
+    class SBI meth
+    class DA meth
+    class L1 part
+    class L1a done
+    class L14 open
+    class M1 meth
+    class M3 meth
+    class CU meth
+    class REG meth
+    class L2 part
+    class M4 meth
+    class M5 meth
+    class M6 meth
+    class M7 meth
+    class M14 meth
+    class L3 part
+    class L8 part
+    class L8a done
+    class L15 open
+    class L4 open
+    class M9 meth
+    class M10 meth
+    class M11 meth
+    class M12 meth
+    class L5 open
+    class L9 open
+    class L10 part
+    class L11 part
+    class L16 done
+    class L17 done
+    class L10a open
+    class M11F open
+    class M12W open
+    class M8 meth
+    class M13 meth
+    class M15 meth
+    class M16 meth
+    class M17 meth
+    class NI meth
+    class L12 part
+    class L12a open
+    class L7 open
+    class L13 open
+    class L6 open
+    class N1F meth
+    class N2A meth
+    class N3R meth
+    class N4S meth
+    class N5U meth
+    class NT5 open
+    class NT7 open
+    class NT3 open
+    class NT17 open
+    class NT10 open
+    class NT9 open
+    class NT6 part
+    class NT4 part
+    class NT18 part
+    class NT15 part
+    class NT16 open
+    class NT8 part
+    class NT11 part
+    class NT13 done
+    class NT14 done
+```
+
+</details>
 
 ## 节点依据速查
 

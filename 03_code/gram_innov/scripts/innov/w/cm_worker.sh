@@ -6,6 +6,7 @@
 # worker, (c) failed < 2 times and (d) whose model checkpoint exists. After each job it restarts from the top, so the
 # list order is the priority order and jobs of a model still in training start as soon as the checkpoint appears.
 # Resumable: finished jobs are skipped. Stop all workers with:  touch $I/results/cmap/STOP
+# v2 (12-06): writes owner info into the lock dir and rewrites logs_console/QUEUE_STATUS.txt after every job.
 set -u
 GPU=$1; WID=$2; JOBS=$3
 I=/data3/robotic_dog/lyy_ws/gram_innov; C=/data3/robotic_dog/lyy_ws/gram_compatibility; PY=$C/envs/lyy_gram_smoke_py311/bin/python
@@ -34,6 +35,7 @@ while true; do
     nf=$(cat $RD/.fail/$key 2>/dev/null || echo 0); [ "$nf" -ge 2 ] && continue
     model_info $model || { pending=1; continue; }
     mkdir $RD/.lock/$key 2>/dev/null || { pending=1; continue; }
+    echo "w$WID gpu$GPU $(date +%s)" > $RD/.lock/$key/owner
     mkdir -p $RD/$model/$suite; KD=$I/cache/kit/cm_w$WID; mkdir -p $KD; LOG=$LD/$key.log; t0=$(date +%s)
     ( cd $I/code/gram_w
       for e in $envs; do export "$e"; done
@@ -49,7 +51,9 @@ while true; do
       echo $((nf + 1)) > $RD/.fail/$key
       echo "FAILED $key exit=$ex ${dt}s gpu$GPU w$WID $(date +%m-%d_%H:%M) tb=$(grep -c Traceback $LOG) | $(grep -h 'Error' $LOG | tail -1 | cut -c1-200)" >> $ST
     fi
-    rmdir $RD/.lock/$key; ran=1; break
+    rm -rf $RD/.lock/$key; ran=1
+    timeout 120 $PY $I/scripts/cmap/cm_qstatus.py > /dev/null 2>&1
+    break
   done < $JOBS
   if [ $ran = 0 ]; then
     if [ $pending = 0 ]; then echo "worker $WID: nothing left $(date -Is)" >> $ST; exit 0; fi

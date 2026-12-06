@@ -26,10 +26,11 @@ RD, OUT = sys.argv[1], sys.argv[2]
 os.makedirs(OUT + "/figs", exist_ok=True)
 DT, T = 0.02, 1000
 MODELS = [("M0", "原生 DR"), ("M1", "GRAM"), ("M2s1", "GRAM+故障 s1"), ("M2s2", "GRAM+故障 s2"), ("M2s4", "GRAM+故障 s4"),
-          ("M3", "DR+故障"), ("M4s1", "GRAM+故障族 s1"), ("M4s2", "GRAM+故障族 s2")]
-GRAMS = {"M1", "M2s1", "M2s2", "M2s4", "M4s1", "M4s2"}
+          ("M3", "DR+故障"), ("M4s1", "GRAM+故障族 s1"), ("M4s2", "GRAM+故障族 s2"),
+          ("RRL", "鲁棒 RL"), ("CRL", "情境 RL"), ("M0s2", "原生 DR s2"), ("M1s2", "GRAM s2")]
+GRAMS = {"M1", "M2s1", "M2s2", "M2s4", "M4s1", "M4s2", "M1s2"}
 COL = {"M0": "#444444", "M1": "#1f77b4", "M2s1": "#d62728", "M2s2": "#ff7f0e", "M2s4": "#e377c2", "M3": "#2ca02c",
-       "M4s1": "#9467bd", "M4s2": "#8c564b"}
+       "M4s1": "#9467bd", "M4s2": "#8c564b", "RRL": "#17becf", "CRL": "#bcbd22", "M0s2": "#999999", "M1s2": "#6baed6"}
 S, tier = axes()
 
 
@@ -211,7 +212,8 @@ for suite in ORDER1 + [s for s in S if s not in ORDER1]:
         if anyv:
             G.append(f"| {suite} | {sw} | " + " | ".join(cells) + " |")
 G += ["", "在 GRAM+故障 s1（M2s1）部署模式第一次低于 0.9 的剂量处（没有低于则取最重剂量）比较各模型的主指标：", ""]
-cmpc = [("M0", "gram"), ("M1", "gram"), ("M1", "full"), ("M2s1", "gram"), ("M2s1", "zero"), ("M2s1", "full")]
+cmpc = [("M0", "gram"), ("RRL", "gram"), ("CRL", "gram"), ("M3", "gram"), ("M1", "gram"), ("M1", "full"), ("M2s1", "gram"),
+        ("M2s1", "zero"), ("M2s1", "full"), ("M4s1", "gram"), ("M4s1", "full")]
 cmpc = [c for c in cmpc if c[0] in present]
 G.append("| 轴 | 序列 | 剂量 | " + " | ".join(f"{lab[mk]}{'' if md == 'gram' else (' z=0' if md == 'zero' else ' 教师')}" for mk, md in cmpc)
          + " | M2s1 教师−部署 | M2s1−M0 | M2s1−M1 |")
@@ -239,5 +241,108 @@ for suite in ORDER1 + [s for s in S if s not in ORDER1]:
                  + dd(vals.get(("M2s1", "full"), np.nan), vals.get(("M2s1", "gram"), np.nan)) + " | "
                  + dd(vals.get(("M2s1", "gram"), np.nan), vals.get(("M0", "gram"), np.nan)) + " | "
                  + dd(vals.get(("M2s1", "gram"), np.nan), vals.get(("M1", "gram"), np.nan)) + " |")
+
+# ---- (12-06) ceiling at each GRAM-type model's own collapse doses, ranked lists, seed counts ----
+MAINM = [m for m in ["M0", "RRL", "CRL", "M3", "M1", "M2s1", "M4s1"] if m in present]
+FAM = {"M0": ["M0", "M0s2"], "M1": ["M1", "M1s2"], "M2s1": ["M2s1", "M2s2", "M2s4"], "M4s1": ["M4s1", "M4s2"]}
+TEACH = [m for m in ["M1", "M2s1", "M4s1", "M1s2", "M2s2", "M2s4", "M4s2"] if m in present]
+
+
+def pv(mk, suite, tag, md="gram"):
+    m = R.get((mk, suite, tag), {}).get(md)
+    return primary(suite, m) if m is not None else np.nan
+
+
+def seeds(mk, suite, tag):
+    """value string with seed count: s1 value, plus range over the family's seeds that have this result"""
+    fam = [x for x in FAM.get(mk, [mk]) if not np.isnan(pv(x, suite, tag))]
+    v = [pv(x, suite, tag) for x in fam]
+    if len(v) <= 1:
+        return f"{pv(mk, suite, tag):.2f}（1 种子）"
+    return f"{pv(mk, suite, tag):.2f}（{len(v)} 种子 {min(v):.2f}–{max(v):.2f}）"
+
+
+SW = []   # (suite, sweep, rows)
+for suite in ORDER1 + [s for s in S if s not in ORDER1]:
+    seen = []
+    for r in S[suite]:
+        if r[3] not in seen:
+            seen.append(r[3])
+    for sw in seen:
+        rr = [r for r in S[suite] if r[3] == sw]
+        if len(rr) >= 2 and sw not in ("struct", "struct_w", "cmd_combo", "cmd_reverse"):
+            SW.append((suite, sw, rr))
+
+G += ["", "## 各 GRAM 类模型在**自己的**崩溃点处：部署 → 教师（教师 − 部署 = 拿到真实信息时还能多保住的比例，即上限）", "",
+      "格子：剂量: 部署 → 教师（差）。'—' = 该模型在这个序列上没有低于阈值或还没测。", ""]
+G.append("| 轴 | 序列 | " + " | ".join(f"{lab[m]} @<0.9 | {lab[m]} @<0.5" for m in TEACH) + " |")
+G.append("|" + "---|" * (2 + 2 * len(TEACH)))
+CEIL = []
+for suite, sw, rr in SW:
+    cells, anyv = [], False
+    for m in TEACH:
+        for thr in (0.9, 0.5):
+            r = next((r for r in rr if pv(m, suite, r[0]) < thr), None)
+            if r is None:
+                cells.append("—"); continue
+            a, b = pv(m, suite, r[0]), pv(m, suite, r[0], "full"); anyv = True
+            cells.append(f"{r[4]}: {a:.2f} → {b:.2f}（{b - a:+.2f}）" if not np.isnan(b) else f"{r[4]}: {a:.2f} → —")
+    if anyv:
+        G.append(f"| {suite} | {sw} | " + " | ".join(cells) + " |")
+    for m in TEACH:          # all doses, for the ranked ceiling list
+        for r in rr:
+            a, b = pv(m, suite, r[0]), pv(m, suite, r[0], "full")
+            if not (np.isnan(a) or np.isnan(b)):
+                CEIL.append((b - a, m, suite, sw, r[4], a, b))
+
+G += ["", "## 排序：最大的 gap（事实，自动生成）", "",
+      "**(1) 所有主模型（原生 DR、鲁棒 RL、情境 RL、DR+故障、GRAM、GRAM+故障 s1、GRAM+故障族 s1）都低于 0.5 的条件**，"
+      "按最好那个模型的部署值从低到高；每个序列只列最轻的这种剂量。种子数 = 这个模型族里已有该结果的种子数。只统计 ≥5 个主模型已测的剂量。", "",
+      "| # | 轴 | 序列 | 剂量 | 已测主模型数 | 最好的模型 | 最好值 | 最差的模型 | 最差值 |", "|---|---|---|---|---|---|---|---|---|"]
+U = []
+for suite, sw, rr in SW:
+    for r in rr:
+        v = {m: pv(m, suite, r[0]) for m in MAINM}
+        v = {m: x for m, x in v.items() if not np.isnan(x)}
+        if len(v) >= 5 and max(v.values()) < 0.5:
+            b = max(v, key=v.get); w_ = min(v, key=v.get)
+            U.append((v[b], suite, sw, r[4], len(v), b, w_, v[w_], r[0])); break
+for i, (bv, suite, sw, d, n, b, w_, wv, tag) in enumerate(sorted(U)[:20], 1):
+    G.append(f"| {i} | {suite} | {sw} | {d} | {n} | {lab[b]} | {seeds(b, suite, tag)} | {lab[w_]} | {wv:.2f} |")
+G += ["", "**(2) 主模型之间差别最大的条件**（部署值，最好 − 最差，每个序列取差最大的剂量，前 20）：", "",
+      "| # | 轴 | 序列 | 剂量 | 最好的模型 | 最好值 | 最差的模型 | 最差值 | 差 |", "|---|---|---|---|---|---|---|---|---|"]
+DIF = []
+for suite, sw, rr in SW:
+    best = None
+    for r in rr:
+        v = {m: pv(m, suite, r[0]) for m in MAINM}
+        v = {m: x for m, x in v.items() if not np.isnan(x)}
+        if len(v) >= 5:
+            b = max(v, key=v.get); w_ = min(v, key=v.get)
+            c = (v[b] - v[w_], suite, sw, r[4], b, w_, v[w_], r[0])
+            if best is None or c[0] > best[0]:
+                best = c
+    if best:
+        DIF.append(best)
+for i, (dv, suite, sw, d, b, w_, wv, tag) in enumerate(sorted(DIF, reverse=True)[:20], 1):
+    G.append(f"| {i} | {suite} | {sw} | {d} | {lab[b]} | {seeds(b, suite, tag)} | {lab[w_]} | {seeds(w_, suite, tag)} | {dv:+.2f} |")
+G += ["", "**(3) 教师 − 部署最大的条件**（GRAM 类模型，全部剂量，前 20；正值 = 部署时的估计比真实信息差）：", "",
+      "| # | 模型 | 轴 | 序列 | 剂量 | 部署 | 教师 | 差 |", "|---|---|---|---|---|---|---|---|"]
+for i, (dv, m, suite, sw, d, a, b) in enumerate(sorted(CEIL, reverse=True)[:20], 1):
+    G.append(f"| {i} | {lab[m]} | {suite} | {sw} | {d} | {a:.2f} | {b:.2f} | {dv:+.2f} |")
+G += ["", "**(4) 教师比部署更差的条件**（差 ≤ −0.10，前 10）：", "",
+      "| # | 模型 | 轴 | 序列 | 剂量 | 部署 | 教师 | 差 |", "|---|---|---|---|---|---|---|---|"]
+for i, (dv, m, suite, sw, d, a, b) in enumerate([c for c in sorted(CEIL) if c[0] <= -0.10][:10], 1):
+    G.append(f"| {i} | {lab[m]} | {suite} | {sw} | {d} | {a:.2f} | {b:.2f} | {dv:+.2f} |")
+G += ["", "**(5) 需要复查的结果（自动筛）**：同一序列里更重的剂量比前一个更轻的剂量高 0.15 以上（不单调）：", "",
+      "| 模型 | 模式 | 轴 | 序列 | 较轻剂量 → 值 | 较重剂量 → 值 |", "|---|---|---|---|---|---|"]
+for suite, sw, rr in SW:
+    for m in present:
+        for md in ("gram", "full"):
+            vv = [(r[4], pv(m, suite, r[0], md)) for r in rr]
+            vv = [x for x in vv if not np.isnan(x[1])]
+            for (d1, a), (d2, b) in zip(vv, vv[1:]):
+                if b - a > 0.15:
+                    G.append(f"| {lab[m]} | {md} | {suite} | {sw} | {d1} → {a:.2f} | {d2} → {b:.2f} |")
 open(OUT + "/gaps.md", "w").write("\n".join(G))
 print(f"runs found: {len(R)}; models: {present}; wrote {OUT}/tables.md, gaps.md, cm_all.csv, figs/")

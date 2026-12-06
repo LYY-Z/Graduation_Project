@@ -125,6 +125,9 @@ ROUNDS = [
          new={"SBI", "REG"}, status={}, star={"SBI", "M14", "DS", "L6"}),
     dict(id="R9", year="2026", title="2026 足式补充 Frontiers 四足综述 + 非惯性环境综述", card="cards/2026_frontiers_quadruped.CN.md",
          new={"M12", "NI", "L16"}, status={"L16": "done"}, star={"M12", "L15", "L11", "M5", "M7", "M10"}),
+    # added 2026-12-06: the top-group 2026 legged review that R9 could not find (appended section in 02, after R10)
+    dict(id="R9c", year="2026", title="Frey 等 2026 Science Robotics 足式综述（ETH）", card="cards/2026_frey_legged_scirob.CN.md",
+         new=set(), status={}, star={"M9", "L5", "M14", "L14", "L1", "M15"}),
 ]
 
 ROUNDS.append(dict(id="R10", year="2025-26", title="综述之后：2025–2026 一手论文核查", card="_post_survey_primary_papers.CN.md",
@@ -134,7 +137,7 @@ ROUNDS.append(dict(id="R10", year="2025-26", title="综述之后：2025–2026 �
     star={"M11F", "M12W"}))
 
 # R11 is not a year in the chain: it is a side round that reads neighbouring-field surveys (05_neighbor_fields.CN.md).
-ROUNDS.append(dict(id="R11", year="邻近领域", title="邻近领域综述 15 篇：容错控制 控制分配 冗余恢复 安全 RL OOD 无人机与车辆",
+ROUNDS.append(dict(id="R11", year="邻近领域", title="邻近领域综述 19 篇：容错控制 控制分配 冗余恢复 安全 RL OOD 无人机与车辆",
     card="05_neighbor_fields.CN.md",
     new={"N1F", "N2A", "N3R", "N4S", "N5U", "NT5", "NT7", "NT3", "NT17", "NT10", "NT9", "NT6", "NT4", "NT18",
          "NT15", "NT16", "NT8", "NT11", "NT13", "NT14"},

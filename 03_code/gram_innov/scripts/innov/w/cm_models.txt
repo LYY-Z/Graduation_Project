@@ -9,3 +9,7 @@ M4s2|go2w_wfam_ft_s2|gram|gram,zero,full|model_18998.pt
 SM|go2w_gram_fault_s1|gram|gram|model_14999.pt
 SM3|go2w_gram_fault_s1|gram|gram,zero,full|model_14999.pt
 SMD|go2w_dr_fault_s1|domain_rand|gram|model_9999.pt
+RRL|go2w_rrl_nofault_s1|robust_rl|gram|model_9999.pt
+CRL|go2w_crl_nofault_s1|contextual_rl|gram|model_14999.pt
+M0s2|go2w_dr_nofault_s2|domain_rand|gram|model_9999.pt
+M1s2|go2w_gram_nofault_s2|gram|gram,zero,full|model_14999.pt

@@ -7,6 +7,15 @@ ZHAO = "Zhao 等 2020（SSCI）"; IBARZ = "Ibarz 等 2021（IJRR）"; MOOS = "Mo
 HA = "Ha 等 2024/2025（IJRR）"; TANG = "Tang 等 2024/2025（Annu. Rev.）"; GU = "Gu 等 2025（人形综述）"
 ALJ = "Aljalbout 等 2025/2026（Annu. Rev.）"; FRO = "Wu 等 2026（Front. Neurorobot.）"; NONI = "Chang 等 2026（arXiv 预印本）"
 
+FREY = "Frey 等 2026（Sci. Robot.）"
+# neighbouring-field surveys (R11); quotes copied from cards/N*.CN.md, all passed verify_quotes.py
+ABB = "Abbaspour 等 2020（Electronics）"; SHE = "Sheikhi 等 2026（Annu. Rev. CRAS）"; KHAN = "Khan 等 2025（AI Review）"
+BLA = "Blaha 等 2023（Actuators）"; STO = "Stolte 2021（arXiv 预印本）"; FOU = "Fourlas & Karras 2021（Machines）"
+MILZ = "Milz & Looye 2026（arXiv，受邀 Prog. Aerosp. Sci.）"; CHA = "Chatzilygeroudis 等 2020（T-RO）"; ZHA = "Zhang 等 2017（Robotics）"
+BRU = "Brunke 等 2022（Annu. Rev. CRAS）"; HSU = "Hsu 等 2024（Annu. Rev. CRAS）"; GAR = "García & Fernández 2015（JMLR）"
+WANG = "Wang 等 2026（arXiv 预印本）"; SIN = "Sinha 等 2022（arXiv 预印本）"; LOC = "Lockwood & Si 2022（AIIDE）"
+NFC = "Wan 等 2026 No Free Checker（arXiv 预印本）"; PAI = "Gao 等 2026 Physical AI（arXiv 预印本）"; ZHE = "Zheng 等 2026（Annu. Rev. Control）"
+
 def q(text, src): return {"q": text, "src": src}
 def p(title, venue, link, mark): return {"t": title, "v": venue, "l": link, "m": mark}
 
@@ -77,13 +86,15 @@ DETAILS = {
  "L5": {"what": "学到的神经网络策略没有形式化的安全或稳定性证明。",
    "quotes": [q("With the extension to high dimensional problems with non-linear function approximation, these guarantees are mostly invalid.", MOOS + " §4.2 p35"),
               q("However, their application to locomotion has been limited Kim et al. (2023b); He et al. (2024).", HA + " §8.4 p16"),
-              q("Still, RL lacks formal guarantees and explicit treatment of robot-platform coupling.", NONI + " §III-C5 p10")],
+              q("Still, RL lacks formal guarantees and explicit treatment of robot-platform coupling.", NONI + " §III-C5 p10"),
+              q("In general, verifying and certifying the safety of control policies for legged robots remains an open problem.", FREY + " Locomotion p5（作者版页码）")],
    "solved": "形式化认证仍开放；工程上的安全滤波器在增加（CBF-RL，ICRA 2026；ContractionPPO，RA-L，四足里唯一见到带稳定性证书的）。",
    "papers": [p("ContractionPPO", "RA-L（检索记录）", "https://arxiv.org/abs/2603.19632", "已核 arXiv 记录")]},
  "L6": {"what": "没有统一的鲁棒性评测：各论文扰动、指标、协议都不同。",
    "quotes": [q("First, no coherent baseline exists for comparing different robust RL methods. Most research is benchmarked against non-robust methods.", MOOS + " §4.2 p35"),
               q("This highlights the need for standard evaluation protocols and benchmarks for real-world performance.", TANG + " §5 p28"),
-              q("two policies with the same success rate might differ significantly in robustness, and some of the failure modes can be critical in real-world deployment.", ALJ + " §5.2 p20")],
+              q("two policies with the same success rate might differ significantly in robustness, and some of the failure modes can be critical in real-world deployment.", ALJ + " §5.2 p20"),
+              q("a major bottleneck for researchers is the lack of standardized, shared benchmarks and practices. Most sim-to-real studies rely on customized hardware, making systematic comparison difficult", FREY + " Data and Simulations p8（作者版页码）")],
    "solved": "仍开放。最接近的是 RoboGauge（RSS 2026，sim-to-real 可预测性，不是扰动 / OOD 套件）。",
    "papers": [p("RoboGauge", "RSS 2026（arXiv comment）", "https://arxiv.org/abs/2602.00678", "已核 arXiv 记录")]},
  "L7": {"what": "奖励和课程要人工反复调。",
@@ -123,7 +134,8 @@ DETAILS = {
    "quotes": [q("Meta-RL replaces engineering effort and domain expertise with computation, and in doing so, trades-off interpretability for performance.", BECK + " §6.4 p120")]},
  "L14": {"what": "仿真器本身算不准接触、软地形。",
    "quotes": [q("it is quite challenging to simulate deformable terrains or those with complicated shapes, which often involves prohibitively expensive finite-element methods.", HA + " §5.2 p12"),
-              q("physics engines are constrained by real-time requirements and continue to face challenges in accurately solving contact dynamics.", GU + " §VII-A3 p20")]},
+              q("physics engines are constrained by real-time requirements and continue to face challenges in accurately solving contact dynamics.", GU + " §VII-A3 p20"),
+              q("Many situations are still beyond the reach of current simulators, for instance, entanglement of feet in vegetation, locomotion on deformable terrain, or the presence of semantically rich, cluttered environments.", FREY + " Data and Simulations p7（作者版页码）")]},
  "L15": {"what": "现实中常是多种变化同时出现（负载 + 摩擦 + 故障），而研究几乎都一次只测一种。",
    "quotes": [q("Recent experiments mainly center around variations of a few physical parameters of the environments. However, realistic problems are rarely restricted to variations of single parameters.", MOOS + " §4.2 p35"),
               q("While current systems can handle single-point failures quite well, handling multiple simultaneous faults or more subtle degradations remains an area of active research.", FRO + " §5.2 p21")],
@@ -143,4 +155,73 @@ DETAILS = {
  "M12W": {"what": "轮足机器人（如 Go2-W）的执行器故障容错。",
    "quotes": [q("Future work includes integrating onboard perception for terrain reconstruction, learning unified fault-tolerant locomotion and fall-recovery policies, and exploring fault tolerance in hybrid wheeled-legged systems.", "Gravina 等 2026（IROS 2026，一手论文结论，仓库已核 PDF）")],
    "solved": "仍开放：截至 2026-12-05 未见正式发表的轮足学习型执行器容错（置信度约 75%）。LocoFormer 在 Go2-W 上演示过锁轮，但属通用适应、无统计。注意抢发风险：IIT 已点名，CoRL 2026 有一篇只见标题的四足损伤感知论文。"},
+
+ # ---------- NB: neighbouring fields (R11). status = transfer status, evidence in _neighbor_transfer_check.CN.md
+ "N1F": {"what": "容错控制：被动容错（对预设故障集鲁棒）与主动容错（故障检测 / 隔离 FDI + 重构）。控制圈研究了 30 多年，理论成熟，多依赖准确模型。",
+   "quotes": [q("passive FTC systems focus on the robustness of the system considering all the scenarios rather than the optimal performance for each scenario", ABB + " §3.1 p5")]},
+ "N2A": {"what": "控制分配：上层算出想要的力 / 力矩，下层分给多个执行器；执行器坏了只改分配。航空、船舶、车辆中工业级成熟，前提是执行器作用近似线性、已知。",
+   "quotes": [q("in road vehicle control, linear(ized) control allocation seems widely rejected [44,47] and most research focuses on nonlinear optimization using nonlinear tire models.", BLA + " §3.5 p9")]},
+ "N3R": {"what": "冗余与损伤恢复：冗余机械臂的锁死 / 自由摆动关节、六足损伤后试错学习（IT&E、QD 行为库）、自建模。",
+   "quotes": [q("IT&E [15] focused on a repertoire of forward walking gaits for a hexapod robot on flat ground, rather than on various surfaces (e.g., incline surface or stairs) or various directions [80]", CHA + " §VII-C p15")]},
+ "N4S": {"what": "安全 RL 与运行时保证：约束 RL、CBF / HJ 安全滤波器、Simplex（监控器 + 已验证的备份控制器）。",
+   "quotes": [q("The computation complexity and memory requirement of numerically solving Equation 9 for general nonlinear dynamics is exponential in the state dimension, which limits its applicability to systems with no more than six continuous state variables.", HSU + " §3.1 p10")]},
+ "N5U": {"what": "不确定性与 OOD：认知 / 偶然不确定性、集成与 dropout、输入层 OOD 检测、看闭环后果的系统级 OOD 与失败预测。",
+   "quotes": [q("However, such methods generally only apply to covariate shifts.", SIN + " §V.A p5")]},
+ "NT5": {"what": "事先算出故障后执行器还能产生哪些力 / 力矩（可达集），据此判断哪些故障在物理上可补偿、哪些不可能。可解释轮足能力地图里'没练到'和'做不到'的区别。",
+   "quotes": [q("any static inversion-based control allocation scheme is unable to exploit the full capabilities (the AMS) of a set of actuators due to not considering their limits.", BLA + " §4 p10"),
+              q("investigating the limits would allow a statement under which conditions a fault-tolerant control approach fails.", STO + " §VII p11")],
+   "solved": "学习型足式 / 轮足：检索未见。只有模型基足式：锁死关节容错步态（Yang & Kim 系列，未核）、健康状态下的可行力旋量多面体。前提：接触力要满足摩擦锥、准静态近似；动态步态允许短暂'不可行'，所以只能作为必要条件。可帮助关闭 M12W、L15、L12a。"},
+ "NT7": {"what": "不同类型执行器互相顶替（车辆用驱动力差代替转向）；轮足中即'轮子顶替失效的腿关节'。",
+   "quotes": [q("Of course, using wheel torques as backup steering mechanism influences the overall vehicle dynamics as these are strongly coupled with the dynamics of the steering system.", STO + " §V-D p10")],
+   "solved": "学习型轮足：检索未见（非学习的轮腿车有：SherpaTT 抬起坏轮腿，未核）。概念在车辆领域成熟，所以新意不在概念，而在'学习型轮足策略自发出现并可被验证'。可帮助关闭 M12W。"},
+ "NT3": {"what": "策略只出身体层面的指令（期望力 / 速度），由显式分配层分给 16 个执行器；故障后只改分配层。",
+   "quotes": [q("Without detection of a fault, NDI has no means to compensate for either consequence.", MILZ + " §6.3.4 p33")],
+   "solved": "学习型足式：检索未见（FT-WBC 只改姿态指令；Joint-Health-Aware RL 隐式分配）。前提很重：线性分配在依赖摩擦接触的系统里基本被放弃（Blaha §3.5），约束优化分配在 15 个以上执行器时难实时（Blaha 表 1），且仍需先检测到故障（Milz）。属于'没迁移有原因'。"},
+ "NT17": {"what": "主动容错的老问题：诊断慢了或错了，补偿就会出错甚至失稳；混合方案先用被动鲁棒控制器兜底，等诊断可靠再切换。",
+   "quotes": [q("False fault alarm and inaccurate fault measurement have a direct impact on the performance of the active FTC system. This inaccuracy will lead to a negative reaction to the fault and would even endanger the system stability.", ABB + " §3.2 p6"),
+              q("the passive controller is used as a safe controller until a reliable controller based on the information received from the FDI unit is achieved.", ABB + " §3.2.5 p8")],
+   "solved": "学习型足式：检索未见（DreamFLEX 用真值故障向量训练，未测误诊；FT-WBC、MoE 未见误诊实验）。在仿真里注入错误 / 延迟故障估计即可测，成本低。可帮助关闭 L10a、L10。"},
+ "NT10": {"what": "仅凭本体感知，哪些故障之间、故障与环境变化之间在原理上能被区分（例如电机变弱 vs 低摩擦）。如果原理上分不开，'估错'就不是网络的错。",
+   "quotes": [q("it is not possible to separate the individual contributions from the additive and multiplicative components", SHE + " §5.3 p23"),
+              q("Calibration and condition inference are limited by observability: physical parameters cannot be reliably identified when they produce indistinguishable trajectories.", PAI + " §5.5.4 p37")],
+   "solved": "学习型足式：检索未见。控制圈的形式化工具要线性模型；学习型可做经验版本（用特权信息训练的最强分类器能否分开）。可帮助关闭 L10a、L15。"},
+ "NT9": {"what": "主动故障诊断：主动做一个小探测动作，让原本难以区分的故障变得可区分。",
+   "quotes": [q("While most existing work has focused on passive fault diagnosis, where the system is monitored without intervention, a promising yet underexplored direction is active fault diagnosis.", SHE + " §1.2 p4"),
+              q("A formidable challenge in active design is the inherent nonconvexity of the resulting optimization problems.", SHE + " Future Issues 1 p28")],
+   "solved": "RL 时代足式：检索未见；只有 Bongard 2006 自建模四足（主动选动作细节未核）。探测动作本身必须不破坏平衡，先要做 NT10 才知道值不值得。"},
+ "NT6": {"what": "故障后主动放弃次要目标（多旋翼丢桨后不管偏航、车辆降速），即按剩余能力收缩指令。",
+   "quotes": [q("higher layers such as trajectory planning and decision making must adapt to the degradation as well.", STO + " §I 脚注 2 p1")],
+   "solved": "部分：FT-WBC（CoRL 2026）把故障下不稳定的姿态请求改成可执行的；显式降低速度 / 放弃偏航跟踪的分级策略检索未见。需要先知道剩余能力（与 NT5 相连）。"},
+ "NT4": {"what": "在线估计每个执行器还剩多少效率（0–1 连续值），而不只是'坏 / 没坏'。",
+   "quotes": [q("Overall, researchers expect that there are more or less defined ways of how actuators degrade.", STO + " §III p6")],
+   "solved": "部分：已发表的只有二值故障向量（DreamFLEX、RJM）；连续健康度估计只见 2026-10 仿真预印本（Joint-Health-Aware RL）。"},
+ "NT18": {"what": "统一的容错评测：降级曲线、'方法能保证的功能范围 vs 应用需要的功能范围'、识别时间 + 恢复时间。",
+   "quotes": [q("This would enable a comparison of the functional range that an approach can ensure with the functional range required by a specific application.", STO + " §VII p11"),
+              q("Determining resilience measurement for different robots affected by different failures. A resilience measure approach would include failure identification and function recovery in terms of time and cost.", ZHA + " §5 p11")],
+   "solved": "部分：各论文各报'存活率 vs 严重度'，没有统一指标或基准。可帮助关闭 L6、L12a。"},
+ "NT15": {"what": "不只看输入是否少见，而看对闭环后果（会不会摔、会不会偏离任务）的影响来判断 OOD。",
+   "quotes": [q("Assessing the functional uncertainty on the model's inputs is an important first step towards this goal, but is not sufficient to monitor the performance of the overall robotics stack.", SIN + " §V.A p5")],
+   "solved": "部分：Agile But Safe 的可达-规避价值、CMP（CoRL 2026，足式移动操作）、人形可停性监控（预印本）；四足动力学 / 故障层面的闭环后果监控检索未见。"},
+ "NT16": {"what": "把'没见过'（认知）和'本来就随机'（偶然）的不确定性分开，用不同方式处理。",
+   "quotes": [q("It is important to acknowledge that the division of these uncertainties are not absolute but represent helpful context dependent heuristics", LOC + " p2")],
+   "solved": "学习型足式适应中：检索未见（GRAM 只有认知不确定性单一标量）。综述本身提醒两者的划分不绝对，且 MC-dropout 等估计可能该报警时不报警。"},
+ "NT8": {"what": "准备一组故障假设模型，按各自对数据的解释程度（似然）加权或切换控制器（MMAE / IMM）。",
+   "quotes": [q("While priors can bootstrap policy search, they can also be misleading when a new task is encountered.", CHA + " §VII-B p15")],
+   "solved": "部分：足式已有按诊断结果硬切换（Multi-Task AFTC，ICRA 2024）和 MoE；按似然加权的多模型控制检索未见（IMM 只用于状态估计）。"},
+ "NT11": {"what": "离线生成大量行为（QD 行为库），损伤后在真机上试十来次、用贝叶斯优化挑最好的，不需要诊断。",
+   "quotes": [q("BO scales badly with respect to the dimensionality of the policy space because modeling the objective function (i.e., the expected return) becomes exponentially harder when the dimension increases [71].", CHA + " §IV-A p7")],
+   "solved": "部分：六足（Cully 2015）、A1 实机（URSA，CoRL 2025）；与 GPU 并行 RL 四足 / 轮足结合检索未见。需要真机试错与复位（L9）。"},
+ "NT13": {"what": "监控器 + 已验证的备份控制器：学习策略要出事时切到备份。",
+   "quotes": [q("If poorly constructed, the fallback policy will need to be used often", HSU + " §3.3.1 p12")],
+   "solved": "已进入学习型足式：SeC-Learning（真机四足）、Agile But Safe（RSS 2024，学习型备份）。轮足未见。难点：故障发生后备份控制器自己的模型也失效。"},
+ "NT14": {"what": "CBF / HJ 可达性安全滤波器修正 RL 策略的动作。",
+   "quotes": [q("existing CBF synthesis approaches tend to only work for restricted dynamical system classes and suffer from scalability issues, especially faced with complex high-dimensional robotic systems in multi-agent environments.", HSU + " §3.2 p12")],
+   "solved": "已进入学习型足式：Agile But Safe、One Filter to Deploy Them All（Go1）、CBF-RL（人形）。轮足只见按摩擦调速。故障下的滤波器检索未见。"},
 }
+
+# closes-links for NB idea nodes (which main-tree open node they could help close)
+import importlib.util as _ilu, os as _os
+_spec = _ilu.spec_from_file_location("tree_data", _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "tree_data.py"))
+_td = _ilu.module_from_spec(_spec); _spec.loader.exec_module(_td)
+for _k, _v in _td.NB_CLOSES.items():
+    DETAILS[_k]["what"] += "（可能帮助关闭主树节点：" + "、".join(_td.NODES[x][0] for x in _v) + "）"
