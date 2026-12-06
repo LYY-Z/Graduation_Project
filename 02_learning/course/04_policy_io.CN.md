@@ -60,7 +60,7 @@ flowchart TB
   MOTOR -->|"力矩 B x 16 每个物理步重算 共4次"| SIM
 ```
 
-> 61 = 53 + 8，是 actor 的输入维度。【已核实】观测管理器日志 `Active Observation Terms in Group: 'policy' (shape: (53,))`；网络日志 `Context Actor MLP: Linear(in_features=61, out_features=512)`、`Context Critic MLP: Linear(in_features=61 …)`、历史编码器 `Linear(in_features=848 …)`（848 = 16 × 53）、对抗者 `Linear(in_features=53 …)`（`/data3/robotic_dog/lyy_ws/gram_innov/logs_console/go2w_smoke_train.log:648-662, 700-745`）。所以冒烟记录里的"61"是 actor/critic 的输入维度（53 观测 + 8 维 z），观测本身是 53 维。观测项的顺序与维度和下表一致（同日志 `:653-659`）。
+> 61 = 53 + 8，是 actor 的输入维度。【已核实】观测管理器日志 `Active Observation Terms in Group: 'policy' (shape: (53,))`；网络日志 `Context Actor MLP: Linear(in_features=61, out_features=512)`、`Context Critic MLP: Linear(in_features=61 …)`、历史编码器 `Linear(in_features=848 …)`（848 = 16 × 53）、对抗者 `Linear(in_features=53 …)`（`/data3/robotic_dog/lyy_ws/gram_innov/logs_console/go2w_smoke_train.log:648-662, 700-745`）。所以冒烟记录里的"61"是 actor/critic 的输入维度（53 观测 + 8 维 z），观测本身是 53 维。观测项的顺序与维度和下表一致（同日志 `:648-659`）。
 
 ### 1.2 一步里发生的事（时序）
 

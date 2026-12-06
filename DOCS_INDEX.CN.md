@@ -44,14 +44,14 @@
 | [02_learning/course/01_simulator.CN.md](02_learning/course/01_simulator.CN.md) | Isaac Sim / Isaac Lab / PhysX / USD / rsl_rl 是什么、怎么叠 | 2026-12-06 | 【当前】 |
 | [02_learning/course/02_environment.CN.md](02_learning/course/02_environment.CN.md) | Go2-W 任务在 Isaac Lab 里怎么配出来（质量、摩擦、电机、奖励等旋钮在哪） | 2026-12-06 | 【当前】 |
 | [02_learning/course/03_run_eval_visualize.CN.md](02_learning/course/03_run_eval_visualize.CN.md) | 怎么评估模型、录视频；服务器路径与结果目录 | 2026-12-06 | 【当前】 |
-| [02_learning/course/04_policy_io.CN.md](02_learning/course/04_policy_io.CN.md) | 策略每步看到什么、输出什么（16 个执行器）；代码核对中 | 2026-12-05 | 【未审核】 |
-| [02_learning/course/05_rl_ppo.CN.md](02_learning/course/05_rl_ppo.CN.md) | 本项目所需的最小强化学习与 PPO；代码核对中 | 2026-12-05 | 【未审核】 |
-| [02_learning/course/06_robust_adaptive.CN.md](02_learning/course/06_robust_adaptive.CN.md) | 适应与鲁棒方法的思想谱系（RMA、GRAM 等）；代码核对中 | 2026-12-05 | 【未审核】 |
-| [02_learning/course/07_gram.CN.md](02_learning/course/07_gram.CN.md) | GRAM 各部件拆解，公式对代码位置；代码核对中 | 2026-12-05 | 【未审核】 |
-| [02_learning/course/08_our_work.CN.md](02_learning/course/08_our_work.CN.md) | 我们在 GRAM 流水线上加了什么、怎么检验；代码核对中 | 2026-12-06 | 【未审核】 |
+| [02_learning/course/04_policy_io.CN.md](02_learning/course/04_policy_io.CN.md) | 策略每步看到什么、输出什么（16 个执行器）；代码核对中 | 2026-12-05 | 【当前】 |
+| [02_learning/course/05_rl_ppo.CN.md](02_learning/course/05_rl_ppo.CN.md) | 本项目所需的最小强化学习与 PPO；代码核对中 | 2026-12-05 | 【当前】 |
+| [02_learning/course/06_robust_adaptive.CN.md](02_learning/course/06_robust_adaptive.CN.md) | 适应与鲁棒方法的思想谱系（RMA、GRAM 等）；代码核对中 | 2026-12-05 | 【当前】 |
+| [02_learning/course/07_gram.CN.md](02_learning/course/07_gram.CN.md) | GRAM 各部件拆解，公式对代码位置；代码核对中 | 2026-12-05 | 【当前】 |
+| [02_learning/course/08_our_work.CN.md](02_learning/course/08_our_work.CN.md) | 我们在 GRAM 流水线上加了什么、怎么检验；代码核对中 | 2026-12-06 | 【当前】 |
 | [02_learning/course/09_exercises_sim.CN.md](02_learning/course/09_exercises_sim.CN.md) | 仿真半练习（登录到自己写场景）；写作时命令未实际运行 | 2026-12-06 | 【当前】 |
 | [02_learning/course/10_research_thinking.CN.md](02_learning/course/10_research_thinking.CN.md) | 研究思维：拆系统、验证理解、找局限 | 2026-12-06 | 【当前】 |
-| [02_learning/course/11_exercises_algo.CN.md](02_learning/course/11_exercises_algo.CN.md) | 算法半习题（纸笔、读代码、读曲线）；代码核对中 | 2026-12-06 | 【未审核】 |
+| [02_learning/course/11_exercises_algo.CN.md](02_learning/course/11_exercises_algo.CN.md) | 算法半习题（纸笔、读代码、读曲线）；代码核对中 | 2026-12-06 | 【当前】 |
 | [02_learning/platform/visual_sim_guide.CN.md](02_learning/platform/visual_sim_guide.CN.md) | 可视化仿真上手：自己看、手动关电机/加扰动 | 2026-12-05 | 【当前】 |
 | [02_learning/platform/server_guide.CN.md](02_learning/platform/server_guide.CN.md) | 服务器零基础操作：登录、看显卡、启停训练（不含密码） | 2026-11-26 | 【当前】 |
 | [02_learning/platform/vnc.md](02_learning/platform/vnc.md) | 连服务器桌面（VNC）的几步命令 | 2026-11-23 | 【当前】 |

@@ -4,7 +4,7 @@
 >
 > 本章是算法半的核心。每个部件按"输入 / 输出 / 形状 / 损失 / 位置"讲清，并把论文式 (1)–(10) 对到代码位置。已有精读很细，本章**不重复推导**，在对应小节给出链接；本章的新增价值是：Go2-W 版本的具体维度、整体数据流、训练—部署模式的对照，以及论文公式到代码的映射表。
 
-**代码位置说明**：下面所有"文件:行号"取自已有精读 [`02_learning/gram/code/`](../gram/code/01_project_structure_and_run_flow.CN.md)（行号对应当时读的官方版本）。本仓库没有源码，行号与 release 1.2.1 是否逐行一致【未核实】；用于定位足够，引用时应以服务器上的实际文件为准。Go2-W 的改动见 [go2w 补丁](../../03_code/gram_innov/patches/go2w/)。
+**代码位置说明**：下面的"文件:行号"已对照服务器核对。`$G` = `/data3/robotic_dog/lyy_ws/gram_innov/code/gram_go2w/source`（Go2-W 训练工作树）。【已核实】`algs/gram/` 下 5 个算法文件与上游副本 `/data3/robotic_dog/lyy_ws/gram_compatibility/upstream/gram/source/algs/gram/` 逐行相同（行数 646/741/776/197/154），所以本章 `gram_ppo.py`、`gram_actor_critic.py`、`gram_on_policy_runner.py`、`gram_rollout_storage.py`、`gram_adversary.py` 的行号与官方版一致；环境文件（`context_env_wrapper.py`、`envs_utils.py`、`unitree_go2_custom_env.py`）含 Go2-W 改动，行号已按服务器现状更新。上游副本对应的提交为 `ea3f26ce898d7fdae4cc51497b22e8361a1c3f02`（`/data3/robotic_dog/lyy_ws/gram_compatibility/results/source_manifest.json`）；是否即"release 1.2.1"这一标签，服务器上没有记录【未核实：只有提交号，没有标签名】，不影响行号。Go2-W 的改动见 [go2w 补丁](../../03_code/gram_innov/patches/go2w/)。
 
 ---
 
@@ -60,15 +60,15 @@ Go2-W 的 30 维上下文（拼接顺序以代码为准；论文 Table II 的列
 | 位置 | 内容 | 维度 | 训练采样范围 | 归一化 |
 |---|---|---|---|---|
 | 0 | 机身附加质量 | 1 | [−1, 3] kg | −1 + 2(x − (−1))/4 |
-| 1 | 摩擦倍数 | 1 | [0.05, 4.5]，64 档 | 同理线性映射到 [−1, 1] |
+| 1 | 摩擦倍数 | 1 | [0.05, 4.5]，64 档（`envs_utils.py:244-246`；基准静摩擦 0.8、动摩擦 0.6 乘该倍数，作用于 `.*foot` 刚体，`unitree_go2_custom_env.py:221-232`） | −1 + 2(x − 0.05)/4.45，线性映射到 [−1, 1]（`unitree_go2_cfg.py:54-55`） |
 | 2–13 | 12 个腿关节零偏 | 12 | ±0.1 rad | −1 + 2(x + 0.1)/0.2 |
 | 14–29 | **16 个电机强度**（腿 12 个 + 轮 4 个） | **16** | [0.8, 1.2] | −1 + 2(x − 0.8)/0.4 |
 | | 合计 | **30**（Go2 为 26） | | 训练范围映射到 [−1, 1] |
 
-- 出处：Go2 版见 `context_env_wrapper.py:108-199`；Go2-W 版改动（摩擦用记下的采样倍数；电机强度把轮子的 4 维接在腿后面）见 [go2w 补丁 0002](../../03_code/gram_innov/patches/go2w/0002-go2w-register-Go2W-task-name-based-hips-subset-joint.patch)；扩展故障族补丁里读写的 `context[..., -16:]` 也印证电机强度在最后 16 维。
+- 出处【已核实】：`$G/envs/context_env_wrapper.py:109-210`（`_set_context`）：质量 `:114-131`，摩擦 `:134-159`（Go2-W 用记下的采样倍数 `_gram_friction_mult`，`:148-150`；该倍数由 `envs_utils.py:276` 写入），关节零偏 `:176-187`（取动作项 `action_shift`，Go2-W 只含 12 个腿关节），电机强度 `:190-208`（腿 12 维后接轮 4 维，`:192-195`）；动作倍数项 `:162-173` 默认不放入。归一化均为 −1 + 2(x − min)/(max − min)，范围取 `context_scale_min/max`（`unitree_go2_cfg.py:46-47, 54-55, 62-63, 85-86`，与采样范围相同）。顺序：质量、摩擦、零偏、电机强度。Go2-W 改动另见 [go2w 补丁 0002](../../03_code/gram_innov/patches/go2w/0002-go2w-register-Go2W-task-name-based-hips-subset-joint.patch)；扩展故障族补丁里读写的 `context[..., -16:]` 也印证电机强度在最后 16 维。
 - 以训练范围作标尺：范围外的值会超出 [−1, 1]。例如 9 kg → (9+1)/4×2−1 = 4；**故障电机强度 0 → (0−0.8)/0.4×2−1 = −5**。这是"没见过"的强信号，**也是故障信息进入上下文的方式**（08 章）。
 - 默认配置里"关节冻结倍数"**不在**上下文里（`action_mult_context_include=False`），所以冻结关节对网络是真正的 OOD。
-- **原版上下文只在环境创建时读一次**（`context_env_wrapper.py:17`），每个环境的参数训练全程固定。我们的扩展故障族改成了回合内可变，见 08。
+- **原版上下文只在环境创建时读一次**（`context_env_wrapper.py:18` 的 `_set_context()`），每个环境的参数训练全程固定。我们的扩展故障族改成了回合内可变，见 08。
 
 ### 2.2 为什么
 
@@ -84,7 +84,7 @@ Go2-W 的 30 维上下文（拼接顺序以代码为准；论文 Table II 的列
 | 结构 | Linear 30→64，ELU，Linear 64→64，ELU，Linear 64→8 |
 | 输出 | 教师隐变量 z = f(c)，B × 8 |
 | 参数 | 1,984 + 4,160 + 520 = 6,664（Go2-W）|
-| 训练 | 与策略、critic **一起**用 PPO 的 RL 损失端到端训练（论文式 (3)）；优化器参数组含 `context_params`（`gram_ppo.py:59`；`actor_critic.py:369-375`）|
+| 训练 | 与策略、critic **一起**用 PPO 的 RL 损失端到端训练（论文式 (3)）；优化器参数组含 `context_params`（`gram_ppo.py:59`；`actor_critic.py:369-375`）；注意 `context_params` 只在第一次小批量被梯度裁剪（见 05 章，`gram_ppo.py:220`）|
 | 位置 | `gram_actor_critic.py:128-143`；`encode_context :556-565` |
 
 要点：
@@ -167,13 +167,13 @@ flowchart LR
 
 **论文式 (8)**：L_enc^GRAM = E_ε E_c E ‖f(c) − φ(h, ε)‖²，即 8 个样本各回归教师 z，再平均。
 
-**代码默认**（`history_loss_epinet_separate=True`，`gram_ppo.py:508-531`）把它拆成两项：
+**代码默认**（`history_loss_epinet_separate=True`【已核实】：`cli_utils.py:741` 为 `not args_cli.history_loss_include_epinet`，而 `--history_loss_include_epinet` 未传，所以为真；Go2-W 训练保存的 `agent.yaml:112` 写着 `history_loss_epinet_separate: true`；适应阶段走 `gram_ppo.py:508-531`，`--train_and_finetune` 时 RL 阶段的 `update()` 走 `:241-257`）把它拆成两项：
 
 $$L_{hist} = \underbrace{\| f(c) - \phi_{base}(h)\|^2}_{\text{base 回归教师}} + \underbrace{\frac1N\sum_{i=1}^{N}\|e_i\|^2}_{\text{epinet 修正项压向 0}}$$
 
 - 两者展开后只差一个交叉项（修正项均值 ē 乘 (y − b)），`mlp_dot` 下 ε 均值为 0，近似等价；分开写的好处是 base 和 epinet 互不干扰。字面等于式 (8) 的写法对应开关 `--history_loss_include_epinet`（默认关）。
 - 梯度：base 项更新历史编码器；epinet 项只更新 epinet 可训练部分（输入已 detach）。
-- 学习率固定 1e-3（`cli_utils.py:224`）。
+- 学习率固定 1e-3（`history_lr`，`cli_utils.py:223`；`agent.yaml` 的 `history_lr: 0.001`；Adam，`gram_ppo.py:61`），每次适应迭代 5 epoch × 4 小批量（`num_learning_epochs_finetune` 缺省取 `num_learning_epochs`，`gram_ppo.py:40-43`）；历史编码器的梯度裁剪实际无效（05 章）。动作模仿项 `history_loss_actions` 默认关。
 
 详细推导与逐行解读：[code/05 §3.10](../gram/code/05_ppo_and_storage.CN.md)。
 
@@ -191,7 +191,7 @@ $$\mathrm{GRAM}(h_t) = (1-\alpha_t)\, z_{rob} + \alpha_t\, \hat\mu(h_t),\quad \a
 
 ```python
 latent_all = latent + coef * epinet_term_all                 # 8 个样本 8 x B x 8
-latent_std_l2 = latent_all.var(dim=0).sum(dim=-1)            # 8个样本逐维方差 再对8维求和 得标量 B
+latent_std_l2 = latent_all.var(dim=0).sum(dim=-1)            # 8个样本逐维方差（无偏，除以 7）再对8维求和 得标量 B
 uncertainty = (latent_std_l2 - shift).clamp(min=0)           # (sigma2 - beta)+
 alpha = torch.exp(scale * uncertainty * -1)                  # exp(-lambda * ...)
 latent = alpha.unsqueeze(-1) * latent                        # 默认 output_type="base"
@@ -208,9 +208,9 @@ latent = alpha.unsqueeze(-1) * latent                        # 默认 output_typ
 
 ### 6.3 β、λ 怎么定（训练结束后）
 
-在 **ID 环境**跑一整个回合，统计不确定性 ‖σ̂²‖₁ 的 101 个分位数（0%…100%），写进 checkpoint（`collect_validation_data`，runner `:497-616`；`set_uncertainty_params`，`actor_critic.py:706-730`）：
+在训练用的环境（Go2-W 故障训练时含健康与单电机失效的混合，所以故障属于"ID"）上用学生策略、确定性动作、鲁棒/自适应掩码混合（`collect_data_mix=True`，每 24 步翻转）各跑两遍完整回合，只统计未摔倒的步，取不确定性 ‖σ̂²‖₁ 的 101 个分位数（0%…100%），写进 checkpoint（`collect_validation_data`，runner `:497-616`；`set_uncertainty_params`，`actor_critic.py:706-730`）：
 
-- β = 0.90 分位数 → ID 里约 90% 的时刻 α = 1（论文：u_min = 0.90）；
+- β = 0.90 分位数 → ID 里约 90% 的时刻 α = 1（论文：u_min = 0.90；`history_epinet_finetune_min_quantile` 默认 0.90，`cli_utils.py:184`）；
 - λ 使 0.99 分位数处 α = 0.01：λ = −ln(0.01)/(q99 − q90) ≈ 4.605/(q99 − q90)（论文：u_max = 0.99）。
 
 所以 β、λ 跟 checkpoint 一起保存，换机器评估无需重新校准。**注意：这是对"我们当前 ID 分布"的定标，不保证新 ID 数据里恰好 10% 的时刻 α < 1。**
@@ -221,9 +221,9 @@ latent = alpha.unsqueeze(-1) * latent                        # 默认 output_typ
 
 | # | 论文 | 代码 | 影响 |
 |---|---|---|---|
-| 1 | 式 (9) 用样本均值 μ̂ | 默认 `output_type="base"`，乘的是 **base 输出**，不是 μ̂ | z_rob = 0 时 (1−α)·0 + α·x = α·x，形式等价；x 用 base 而不是 μ̂，ID 上两者很接近（epinet 项被压向 0）。加 `--history_epinet_output_type mean` 可严格按论文【推断，未实测】 |
+| 1 | 式 (9) 用样本均值 μ̂ | 默认 `output_type="base"`，乘的是 **base 输出**，不是 μ̂ | z_rob = 0 时 (1−α)·0 + α·x = α·x，形式等价；x 用 base 而不是 μ̂，ID 上两者很接近（epinet 项被压向 0）。加 `--history_epinet_output_type mean` 即严格按论文式 (9)【已核实，读代码：评估时 `history_epinet_apply_bias=True`，`output_type="mean"` 返回 `α × latent_mean`（8 个样本的均值），`gram_actor_critic.py:606-614`；未实测效果】；训练/适应阶段采样时 `apply_bias=False`，`mean` 则直接返回样本均值、不乘 α（`:616-618`），默认 `base` 则返回 base 输出不变 |
 | 2 | 式 (7) "per-dimension" 方差，σ̂² 是向量 | 逐维方差再对 8 维**求和成标量** | α 是一个标量，对 z 的 8 维一视同仁；这是后续"分组"改造的对象 |
-| 3 | 式 (8) 8 个样本各回归教师 z | 默认拆成"base 回归 + epinet 压零"两项 | 目标一致，写法不同；已有精读 [04 §4.3](../gram/04_code_walkthrough.CN.md) 把默认写成式 (8) 的形式，与 code/05 §3.10.4 不一致，见文末"已有材料的问题" |
+| 3 | 式 (8) 8 个样本各回归教师 z | 默认拆成"base 回归 + epinet 压零"两项 | 目标一致，写法不同；旧精读 [04 §4.3](../gram/04_code_walkthrough.CN.md) 把默认写成式 (8) 的形式，**该处有误**，code/05 §3.10.4 是对的（已用服务器代码核实，见 [99_errata_older_material](99_errata_older_material.CN.md)） |
 | 4 | "10 s 时加 9 kg"（Fig. 4 右） | 无运行中改质量的代码，上下文读一次 | 复现此图要自己补事件 |
 | 5 | 对抗者施加"外力" | 实际是瞬时**改机身水平速度**（≤ 1 m/s） | 物理含义不完全等同于力 |
 
@@ -254,7 +254,7 @@ flowchart TB
 | mask 初值 | 前一半环境 0（自适应），后一半 1（鲁棒） | runner `:263-264` |
 | 翻转 | 每次迭代开始 mask = (mask+1) mod 2，所有环境翻转（`robust_mask_update_every=1`）| `:198-207, :304-308`；`cli_utils.py:129` |
 | 效果 | 同一环境的一条长轨迹里出现 24 步自适应、24 步鲁棒交替，"完整轨迹混合两种数据"，论文消融 `Separate Data`（只在回合重置时翻转）证明这有额外鲁棒好处 | `:209-219` |
-| 对抗者 | 网络输出 1 维角度 θ；推力方向 (cos θ, sin θ)；幅度 U(0, M_k) × 1 m/s，M_k 随训练进度由 0 线性增到 1；每步以 5% 概率触发；**只在鲁棒环境生效**（`adversary_masks × robust_masks`）；施加方式是直接把机身 x、y 速度加上推力向量 | `gram_adversary.py:44-55, 135-154`；`gram_ppo.py:107`；`envs_utils.py:270-298` |
+| 对抗者 | 网络输出 1 维角度 θ；推力方向 (cos θ, sin θ)；幅度 U(0, M_k) × 1 m/s，M_k 随训练进度由 0 线性增到 1；每步以 5% 概率触发；**只在鲁棒环境生效**（`adversary_masks × robust_masks`）；施加方式是直接把机身 x、y 速度加上推力向量 | `gram_adversary.py:44-55, 135-154`；`gram_ppo.py:107`；`$G/envs/envs_utils.py:282-307` |
 | 对抗者训练 | 目标 = 主策略优势的相反数（居中，只在被推的步），PPO 式裁剪；每 10 次迭代更新一次 | `gram_ppo.py:361-418` |
 | 优势标准化 | 鲁棒与自适应数据**分别**减均值除标准差，避免鲁棒组被整体压成"负优势" | `gram_rollout_storage.py:100-115` |
 | 损失 | 同一个 mini-batch 里两类数据混合，一个损失：这就是式 (10) L_RL^GRAM = L_RL^ID + L_RL^OOD 的实现 | `gram_ppo.py:193-226` |
@@ -281,10 +281,10 @@ flowchart LR
 | | 阶段 1：策略阶段 | 阶段 2：适应阶段（微调） | 阶段 3：定标 |
 |---|---|---|---|
 | 迭代数 | 10000 | 5000（同一循环的后半段）| 1 个回合 |
-| 谁和环境交互 | 教师（z = f(c)；一半环境 z = 0）| 学生（z = 历史编码器估计；`act_from_context=False`）| 学生，关对抗者 |
-| 对抗者 | 开（5%，鲁棒环境）| **关** | 关 |
+| 谁和环境交互 | 教师（z = f(c)；一半环境 z = 0）| 学生（z = 历史编码器估计；`act_from_context=False`，`runner:287`）；掩码仍每次迭代翻转，所以一半数据仍以 z = 0 采集 | 学生，关对抗者 |
+| 对抗者 | 开（5%，鲁棒环境；强度随进度 0→1）| **关**（`runner:289-294`）| 关（`runner:504-510`）|
 | 训练哪些参数 | actor、critic、log_std、f（PPO）；对抗者（每 10 次）| **只**历史编码器 + epinet 可训练部分（lr 1e-3）；策略、f 冻结；观测归一化冻结 | 不训练 |
-| 损失 | 式 (10) | 式 (8)（默认拆成两项）| — |
+| 损失 | 式 (10)；`value_loss_coef` 1.0、ε 0.2、熵 0.01、5 epoch × 4 小批量、自适应学习率（05 章）| 式 (8)（默认拆成两项）| — |
 | 历史编码器 | **默认不训练**（`--train_and_finetune` 默认关；冒烟日志里前两次 `History loss: 0`）| 训练 | — |
 | 数据 | 4096 × 24 | 同量，学生自己的轨迹（DAgger 式 on-policy）| 4096 环境 × 1000 步 |
 
@@ -324,7 +324,7 @@ flowchart TB
 |---|---|---|---|
 | 式 (1) | J(π, c) 折扣回报 | 环境与 PPO 回报；`unitree_go2_cfg.py:29-117` 为 C_ID | 概念式 |
 | 式 (2) | max J 对所有 c ∈ C_ID ∪ C_OOD | 评估协议：`eval.py`、runner `evaluate :618-776` | 概念式 |
-| 式 (3) | L_RL：PPO 的策略损失 + 价值损失，f、π、V 一起训练 | `gram_ppo.py:193-226`；`actor_critic.py:474-482, 369-375` | 梯度经 z 回传到 f |
+| 式 (3) | L_RL：PPO 的策略损失 + 价值损失，f、π、V 一起训练 | `gram_ppo.py:193-226`；`actor_critic.py:474-482, 369-375` | 梯度经 z 回传到 f（以上行号已对照服务器核对，与上游相同） |
 | 式 (4) | 历史编码器回归 f(c) | 无 epinet 的算法（情境 RL）走 `gram_ppo.py:571-588` | GRAM 默认用式 (8) 的变体 |
 | 式 (5) | φ = φ_base + φ_epi(h̃, ε) | `actor_critic.py:567-603` | h̃ 的两个 detach 在 `:573-575` |
 | 式 (6) | 样本均值 μ̂ | `:604` `latent_all.mean(dim=0)` | 默认不用它输出 |
@@ -340,7 +340,7 @@ flowchart TB
 
 ### 11.1 仿真设置
 
-- 机器人 Go2，Isaac Lab，只在**平坦硬地面**训练；策略 50 Hz，PD 200 Hz（Kp 25，Kd 0.5）；回合 20 s；奖励沿用 Margolis 等 2024（即 05 章的那套）。
+- 机器人 Go2，Isaac Lab，只在**平坦硬地面**训练（`unitree_go2_custom_env.py:153-155`，无粗糙度/坡度参数时用 plane）；策略 50 Hz，PD 200 Hz（Kp 25，Kd 0.5；`unitree_go2_cfg.py:66-67`）；回合 20 s；奖励沿用 Margolis 等 2024（即 05 章的那套）。
 - ID 上下文集：Table II。近 OOD：6 kg、5° 坡、5 cm 粗糙地面、后髋冻结。远 OOD：9 kg、10° 坡、10 cm 粗糙、随机冻结关节。
 - 基线：鲁棒 RL（对抗训练）、情境 RL（教师—学生）、域随机化。消融：No φ_GRAM（联合训练但无稳健适应模块）、Separate Data（回合级分配）、Modular（鲁棒与适应两个网络，按不确定性阈值硬切换）。
 
@@ -356,14 +356,14 @@ flowchart TB
 | Separate Data | 0.92 ± 0.00 | 0.74 ± 0.02 | 0.46 ± 0.03 | 0.93 / 0.76 / 0.49 |
 | Modular | 0.94 ± 0.00 | 0.74 ± 0.02 | 0.41 ± 0.02 | 0.94 / 0.74 / 0.42 |
 
-- "±"的统计口径（种子数、是否跨种子）论文**没有说明**【未核实】。复现表只有 1 个种子，4 个主方法与论文相差 ≤ 0.03。
+- "±"的统计口径（种子数、是否跨种子）论文**没有说明**【未核实：属论文文字，非代码问题，服务器上无法核对；需重读 GRAM.pdf Table III 脚注】。复现表只有 1 个种子，4 个主方法与论文相差 ≤ 0.03。
 - 读法：GRAM 的 ID 接近情境 RL，远 OOD 接近鲁棒 RL，近 OOD 最高；**No φ_GRAM 消融说明鲁棒性大部分来自联合训练本身**，稳健适应模块主要贡献在 ID 与远 OOD 之间的平衡与可解释的不确定性；Modular 和 Separate Data 的远 OOD 低说明"统一网络 + 混合数据"重要。
 
 ### 11.3 其它实验
 
 - **Fig. 4**：α 的平均值与 25% CVaR：宽范围质量训练时，各质量下 α 高；默认训练时，大质量下 α 降低。"10 秒时加 9 kg"的曲线显示 α 在加载后下降。
 - **Fig. 5**：训练范围含 9 kg（宽）时，9 kg 变成 ID，情境 RL 最好、鲁棒 RL 过于保守；GRAM 随训练分布自动调整。
-- **实机**（Go2，零样本仿真到实机）：7 个场景 × 3 种方法 × 5 次 = 105 次控制试验；4 个中等场景三种方法都全部成功，GRAM 平均到达目标时间 8.17 s，鲁棒 RL 8.71 s，情境 RL 9.38 s；3 个困难场景（9 kg 负重、湿滑、斜坡到泡沫）GRAM 15/15，鲁棒 RL 12/15（失败多因保守宽步态卡住），情境 RL 2/15（失败多在环境中途变化时）。分场景成功数的表格文字抽取错位，分场景数字【未核实】。
+- **实机**（Go2，零样本仿真到实机）：7 个场景 × 3 种方法 × 5 次 = 105 次控制试验；4 个中等场景三种方法都全部成功，GRAM 平均到达目标时间 8.17 s，鲁棒 RL 8.71 s，情境 RL 9.38 s；3 个困难场景（9 kg 负重、湿滑、斜坡到泡沫）GRAM 15/15，鲁棒 RL 12/15（失败多因保守宽步态卡住），情境 RL 2/15（失败多在环境中途变化时）。分场景成功数的表格文字抽取错位，分场景数字【未核实：同上，属论文表格，PDF 文字抽取错位，需看原图】。
 
 ### 11.4 论文自述的局限
 

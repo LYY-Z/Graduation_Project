@@ -106,7 +106,7 @@ $$A_t = \delta_t + \gamma\lambda\,\delta_{t+1} + (\gamma\lambda)^2\delta_{t+2} +
 手算（γ = 0.99，λ = 0.95，γλ = 0.9405，连续 3 步 r = 1，V 恒为 10，末状态 V = 10，无结束）：
 δ 每步 = 1 + 0.99×10 − 10 = 0.9；A₂ = 0.9；A₁ = 0.9 + 0.9405×0.9 = 1.7465；A₀ = 0.9 + 0.9405×1.7465 ≈ 2.5425。回报目标 $\text{Return}_t = A_t + V(s_t)$ 用来训练 critic。
 
-代码 `compute_returns`（`gram_rollout_storage.py:88-98`）从后往前递推，完全对应这个公式，所有环境一次张量计算。之后优势被**标准化**（减均值除标准差），且 **GRAM 对"鲁棒环境"和"自适应环境"分开标准化**，原因见原版精读 [05 §2.5](../gram/code/05_ppo_and_storage.CN.md)。回合超时**做了 bootstrap**【已核实】：GRAMPPO 没有重写 `process_env_step`，沿用 rsl_rl 2.0.0 的版本，`infos["time_outs"]` 存在时把 γ·V(s_t) 加进该步奖励（`$RL/algorithms/ppo.py:83-90`）；环境包装器在 `is_finite_horizon=False` 时填 `extras["time_outs"]`（`$G/source/compat/rsl_rl_vecenv_v1.py:185-186`），`env.yaml:749` 前一行 `is_finite_horizon: false`。GAE 里 done（含超时）仍切断递推（`gram_rollout_storage.py:95-97`），所以超时步的价值补偿只靠这个 γV 项；注意加的是**该步动作前**的价值 V(s_t) 而非 V(s_{t+1})，是 rsl_rl 的近似。另：小批量的排列 `randperm` 每次更新只生成一次，5 个 epoch 重复使用同一种划分（`gram_rollout_storage.py:117-120, 149-153`）；优势标准化在整批上按鲁棒/自适应分组做，不是按小批量（`:100-115`）。
+代码 `compute_returns`（`gram_rollout_storage.py:88-98`）从后往前递推，完全对应这个公式，所有环境一次张量计算。之后优势被**标准化**（减均值除标准差），且 **GRAM 对"鲁棒环境"和"自适应环境"分开标准化**，原因见原版精读 [05 §2.5](../gram/code/05_ppo_and_storage.CN.md)。回合超时**做了 bootstrap**【已核实】：GRAMPPO 没有重写 `process_env_step`，沿用 rsl_rl 2.0.0 的版本，`infos["time_outs"]` 存在时把 γ·V(s_t) 加进该步奖励（`$RL/algorithms/ppo.py:83-90`）；环境包装器在 `is_finite_horizon=False` 时填 `extras["time_outs"]`（`$G/source/compat/rsl_rl_vecenv_v1.py:185-186`），`env.yaml:748` `is_finite_horizon: false`。GAE 里 done（含超时）仍切断递推（`gram_rollout_storage.py:95-97`），所以超时步的价值补偿只靠这个 γV 项；注意加的是**该步动作前**的价值 V(s_t) 而非 V(s_{t+1})，是 rsl_rl 的近似。另：小批量的排列 `randperm` 每次更新只生成一次，5 个 epoch 重复使用同一种划分（`gram_rollout_storage.py:117-120, 149-153`）；优势标准化在整批上按鲁棒/自适应分组做，不是按小批量（`:100-115`）。
 
 ### 1.6 PPO：为什么要"裁剪"
 
@@ -184,7 +184,7 @@ flowchart TB
 
 ### 2.3 超参数及作用
 
-下表所有数值已逐项对照服务器上 Go2-W 训练保存的 `agent.yaml`（`algorithm:` 段，行 98-110 附近；与 Isaac Lab `go2/agents/rsl_rl_ppo_cfg.py:11-38` 的默认值一致）：`num_learning_epochs 5`、`num_mini_batches 4`、`learning_rate 0.001`、`schedule adaptive`、`gamma 0.99`、`lam 0.95`、`entropy_coef 0.01`、`desired_kl 0.01`、`max_grad_norm 1.0`、`value_loss_coef 1.0`、`use_clipped_value_loss true`、`clip_param 0.2`、`num_steps_per_env 24`、`init_noise_std 1.0`、`empirical_normalization true`。
+下表所有数值已逐项对照服务器上 Go2-W 训练保存的 `agent.yaml`（`algorithm:` 段，行 78-92；与 Isaac Lab `go2/agents/rsl_rl_ppo_cfg.py:11-38` 的默认值一致）：`num_learning_epochs 5`、`num_mini_batches 4`、`learning_rate 0.001`、`schedule adaptive`、`gamma 0.99`、`lam 0.95`、`entropy_coef 0.01`、`desired_kl 0.01`、`max_grad_norm 1.0`、`value_loss_coef 1.0`、`use_clipped_value_loss true`、`clip_param 0.2`、`num_steps_per_env 24`、`init_noise_std 1.0`、`empirical_normalization true`。
 
 | 超参数 | 值 | 作用 | 调大 / 调小的效果 |
 |---|---|---|---|
@@ -249,7 +249,7 @@ Go2-W 任务继承 Isaac Lab 的速度跟踪任务，GRAM 覆盖权重（"按 Ma
 | 项 | 内容 |
 |---|---|
 | 超时 | 20 s = 1000 步，不算失败 |
-| 机身触地（训练） | 机身（`base`）接触力超阈值即终止（Isaac Lab 默认）。训练时的终止配置 GRAM 未改【已核实】：`env.yaml` 的 `terminations` 只有 `time_out` 与 `base_contact`（`body_names: base`，阈值 1.0 N），日志 `Active Termination Terms` 同（`go2w_smoke_train.log:661-668`）。评估时 `base_contact` 的刚体改为 `base|.*hip|.*thigh|Head_upper|Head_lower`（`unitree_go2_custom_env.py:317-320`，`terminate_contacts` 默认 True） |
+| 机身触地（训练） | 机身（`base`）接触力超阈值即终止（Isaac Lab 默认）。训练时的终止配置 GRAM 未改【已核实】：`env.yaml` 的 `terminations` 只有 `time_out` 与 `base_contact`（`body_names: base`，阈值 1.0 N），日志 `Active Termination Terms` 同（`go2w_smoke_train.log:662-670`）。评估时 `base_contact` 的刚体改为 `base|.*hip|.*thigh|Head_upper|Head_lower`（`unitree_go2_custom_env.py:317-320`，`terminate_contacts` 默认 True） |
 | 评估摔倒 | `base`、髋、大腿、头任一接触即终止 |
 | 重置 | 初始姿态在"趴下"和"站立"之间随机插值（腿关节用名称构造的版本，轮子保持默认），再加 ±0.1 rad 扰动；出生朝向随机（`reset_joints_train_by_name`，Go2-W 补丁） |
 

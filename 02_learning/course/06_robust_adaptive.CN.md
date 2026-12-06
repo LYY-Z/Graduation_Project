@@ -2,7 +2,7 @@
 
 > 这一章回答：策略在仿真里训练好了，真机上摩擦、负载、电机都和仿真不一样，怎么办？学术界给出了几条思路，GRAM 是把其中两条组合起来。本章把所有相关概念和工作（包括本项目用到的每一个）放进一张树，讲清各自的原理、优缺点，以及它们在我们项目里出现在哪里。
 
-约定：【代码事实】来自已有精读或补丁；论文细节来自 GRAM 原文（[GRAM.pdf](../../01_papers/research/GRAM.pdf)）与 RMA 原文（[RMA.pdf](../../01_papers/research/RMA.pdf)）；其余工作的细节只写本仓库调研文档里已读过的内容，标【未核实】的是没有读过全文。
+约定：【代码事实】已对照服务器上的实际代码核实（`$G` = `/data3/robotic_dog/lyy_ws/gram_innov/code/gram_go2w/source`，行号见各处）；论文细节来自 GRAM 原文（[GRAM.pdf](../../01_papers/research/GRAM.pdf)）与 RMA 原文（[RMA.pdf](../../01_papers/research/RMA.pdf)）；其余工作的细节只写本仓库调研文档里已读过的内容，标【未核实】的是没有读过全文。
 
 ---
 
@@ -26,7 +26,7 @@ flowchart LR
 
 GRAM 把"环境参数不同"写成**上下文 MDP（CMDP）**：一族 MDP {M_c}，c 是上下文（摩擦、负载、电机强度……），奖励函数相同（同一个任务），只有转移 p_c 随 c 变（论文 Sec. III，式 (1)(2)）。
 
-- **ID 上下文**：训练里见过的范围 C_ID（论文 Table II：摩擦倍数 [0.05, 4.5]、加质量 [−1, 3] kg、电机强度 [0.8, 1.2]、关节零偏 ±0.1 rad，共 26 维）。
+- **ID 上下文**：训练里见过的范围 C_ID（论文 Table II：摩擦倍数 [0.05, 4.5]、加质量 [−1, 3] kg、电机强度 [0.8, 1.2]、关节零偏 ±0.1 rad，共 26 维；代码里对应 `$G/envs/unitree_go2_cfg.py:42-86`，Go2-W 为 30 维）。
 - **OOD 上下文**：C_OOD = C \ C_ID，没见过的情形（9 kg、10° 坡、冻结关节……）。
 - 目标（式 (2)）：一个策略，**在 ID 里针对性地适应，在 OOD 里稳住**。论文强调这是两种不同性质的泛化，很难用一个策略同时做好。
 
@@ -91,7 +91,7 @@ flowchart TB
   - 扰动对象可以是外力（Shi 等 2024，GRAM [7]；PA-LOCO [21]）、动作（Tessler 2019 [22]）、观测（Zhang 2020 [23]）、转移（[24]–[26]）。经典理论见 Nilim 与 El Ghaoui 2005、Iyengar 2005（[5][6]）；Pinto 等 2017 的 RARL（*Robust Adversarial Reinforcement Learning*）是把对抗训练用于深度 RL 的早期代表。
 - **优点**：不需要知道环境参数；对没见过的差异（OOD）有保护。
 - **缺点**：**保守**：为最坏情形训练，普通情形里表现被拉低（"ID 性能被牺牲"）；对手选得不好，保护的就不是真实会遇到的差异；训练更难、更慢。论文真机里鲁棒 RL 12/15 成功，失败原因是"保守的宽步态让机器人卡住"。
-- **本项目**：GRAM 的"鲁棒模式"用的就是对抗推力（5% 的时间，在机身上瞬时改速度，强度训练中从 0 增到 1 m/s，07 章）。复现的 `robust_rl`：ID 0.88、远 OOD 0.60，正是"ID 低、OOD 稳"的典型。
+- **本项目**：GRAM 的"鲁棒模式"用的就是对抗推力（5% 的时间，在机身上瞬时改速度，强度训练中从 0 线性增到 1 m/s，07 章；`gram_adversary.py:135-154`，`gram_ppo.py:107`，默认 `--adversary_prob 0.05`、`--adversary_magnitude 1.0`，`cli_utils.py:132-145`，已核实）。复现的 `robust_rl`：ID 0.88、远 OOD 0.60，正是"ID 低、OOD 稳"的典型。
 
 ### 2.3 情境（自适应）RL（C）：让策略知道自己在哪个世界
 
@@ -105,7 +105,7 @@ flowchart TB
 - 两阶段：阶段 1 用 RL 训练策略和上下文编码器；阶段 2 用监督学习训练适应模块（GRAM 论文式 (4)）。
 - 优点：ID 环境里适应得好（论文 contextual RL ID 0.94，最高）；训练高效。
 - 缺点：适应模块只在训练分布上学过，**遇到 OOD 历史会估错，而且不知道自己估错**，策略因此被误导；论文测的 9 kg、10 cm 粗糙地面上 contextual RL 掉到 0.31–0.37。
-- **本项目**：GRAM 的主体就是 C2。教师是 30 维上下文 → 64-64 → 8 维 z；学生是 16×53 的展平历史 → 512-256-128 → 8 维（07 章）。
+- **本项目**：GRAM 的主体就是 C2。教师是 30 维上下文 → 64-64 → 8 维 z；学生是 16×53 的展平历史 → 512-256-128 → 8 维（07 章；网络打印见 `/data3/robotic_dog/lyy_ws/gram_innov/logs_console/go2w_smoke_train.log:700-735`，已核实）。
 
 **C2′ 非对称 actor–critic**：训练时 critic 看特权状态（完整状态、扰动、地形图），actor 只看机载可得的量或其估计。DreamFLEX 是这样（本仓库调研文档 [fault_tolerance_baselines §二](../../04_research/candidates/fault_tolerance_baselines.CN.md) 写明"不是教师—学生，是非对称 actor-critic"）。GRAM 的 critic 虽然也输入 z，但 z 对 actor 同样是特权的，所以是教师—学生而不是严格的非对称结构：区别在于**训练时 actor 也看特权 z**，部署时才换成估计 z。
 
@@ -138,7 +138,7 @@ GRAM 要检测的是**认知不确定性**：只有这种不确定性才对应"�
 
 #### OOD 检测
 
-判断输入是否来自训练分布。基线做法有：softmax 置信度（Hendrycks 与 Gimpel 2017，*A Baseline for Detecting Misclassified and OOD Examples*）、特征距离、集成方差。GRAM 的做法是**用 epinet 方差**作为 OOD 分数，再**连续地**（不是硬阈值）变成混合系数 α。
+判断输入是否来自训练分布。基线做法有：softmax 置信度（Hendrycks 与 Gimpel 2017，*A Baseline for Detecting Misclassified and OOD Examples*）、特征距离、集成方差。GRAM 的做法是**用 epinet 方差**作为 OOD 分数，再**连续地**（不是硬阈值）变成混合系数 α。【代码核对】评估时 `gram` 算法设 `act_inference_adapt=True`（`$G/utils/cli_utils.py:568-574`），使代码里的硬阈值掩码（`calculate_uncertainty_mask`，`gram_actor_critic.py:735-741`，阈值 = 验证集 q99）被强制为 0，α 是唯一的退回机制；硬阈值只在 `gram_modular` 消融里起作用。
 
 **ID / OOD 评估协议**（论文 Table III 与我们的复现）：同一个策略在 1 个 ID 场景（无扰动）、4 个近 OOD 场景（6 kg、5° 坡、5 cm 粗糙地、冻结后髋）和 4 个远 OOD 场景（9 kg、10° 坡、10 cm 粗糙、随机冻结关节）下评分，每类取平均。要点：
 - OOD 是**相对训练分布**而言的：如果训练时把质量范围扩到 [−1, 9] kg，9 kg 就变成 ID（论文 Fig. 5）。
@@ -159,7 +159,7 @@ GRAM 要检测的是**认知不确定性**：只有这种不确定性才对应"�
 | **DreamFLEX**（Lee 等，ICRA 2025，arXiv 2502.05817） | 显式故障估计向量 + 调制网络，非对称 actor–critic，仅本体感知 | 全文读过 | 显式识别路线；故障向量被策略直接使用，估错会被放大；无 OOD 机制 |
 | FT-CPG（RA-L 2025） | 容错中枢模式发生器生成安全步态，加神经策略推断故障 | 只读摘要 | 多关节故障 |
 | Contrastive Forward Prediction（CoRL 2025） | 对比学习 + 前向预测，预测误差辅助 RL | 只读摘要 | 未见损伤类型 |
-| Fault Joint Detection and Adaptive FTC（RA-L 2025，本仓库 [PDF](../../01_papers/research/Fault_Joint_Detection_and_Adaptive_Fault-Tolerant_Control_of_Legged_Robots_Under_Joint_Partial_Failures.pdf)） | 关节部分失效的检测与自适应容错控制 | 【未核实】本章未重读全文 | 部分失效 |
+| Fault Joint Detection and Adaptive FTC（Liu 等，IEEE RA-L 10(10)，2025 年 10 月，本仓库 [PDF](../../01_papers/research/Fault_Joint_Detection_and_Adaptive_Fault-Tolerant_Control_of_Legged_Robots_Under_Joint_Partial_Failures.pdf)） | 提出 GRUFD-FTC：基于 MPC 与全身控制（WBC）框架，用门控循环单元故障检测器同时检测多个关节的部分失效并输出初始力矩保持率，再用基于关节状态的容错控制器估计力矩保持率；在 Unitree A1 上建了数据集并开源（摘要） | 只核对了首页摘要；正文细节【未核实：本次只读首页，未读全文，不能引用其实验数字】 | 部分失效（力矩保持率），非学习式 MPC-WBC 路线 |
 | ADAPT（arXiv 2312.17606） | 执行器退化的容错 RL，有代码 | 只读摘要 | 正式发表出处未确认 |
 | Kyon 自适应步态时序（Gravina 等，IROS 2026，arXiv 2608.07328） | 68 kg 纯腿四足的电机部分失能容错 | 全文核对结论 | 文末把"轮足混合系统的容错"列为未来工作，是我们方向的邻近证据 |
 
