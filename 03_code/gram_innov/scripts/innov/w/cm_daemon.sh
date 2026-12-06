@@ -13,6 +13,10 @@ summ() {
   if ( cd $SC && timeout 15m $PY cm_summ.py $RD $SO > $SO/summ.log 2>&1 ); then
     cp $RD/.blocks_done $RD/.blocks_summarized
     echo "SUMMARY ok $(date +%m-%d_%H:%M) blocks=$(grep -c . $RD/.blocks_done) -> results/capmap/summary" >> $ST
+    # 12-07: pre-registered verdicts (E1.1, E3.1), v2 axes, random-scenario search clustering
+    for x in cm_verdict.py cm_impress.py cm_search.py; do
+      ( cd $SC && timeout 10m $PY $x $RD $SO >> $SO/summ.log 2>&1 ) || echo "SUMMARY_PART FAILED $x $(date +%m-%d_%H:%M) | $(tail -1 $SO/summ.log | cut -c1-160)" >> $ST
+    done
   else
     cp $RD/.blocks_done $RD/.blocks_summarized   # do not retry the same state in a loop
     echo "SUMMARY FAILED $(date +%m-%d_%H:%M) | $(tail -1 $SO/summ.log | cut -c1-200)" >> $ST

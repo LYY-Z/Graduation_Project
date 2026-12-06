@@ -38,6 +38,9 @@ ap.add_argument("--terrain_roughness_cm", type=float, default=0.0)
 ap.add_argument("--terrain_slope_degrees", type=float, default=0.0)
 AppLauncher.add_app_launcher_args(ap)
 args, _unk = ap.parse_known_args()
+VIDEO = os.environ.get("W_VIDEO", "")   # 12-07: record env 0 to this mp4 (1280x720, 25 fps, command arrows on)
+if VIDEO:
+    args.enable_cameras = True
 simulation_app = AppLauncher(args).app
 
 import gymnasium as gym  # noqa: E402
@@ -66,13 +69,24 @@ PUSH = E("W_PUSH", ""); BWR = [float(x) for x in E("W_BWRENCH", "").split(",")] 
 NOTERM = E("W_NOTERM", "0") == "1"; INIT = E("W_INIT", "")
 CMDSET = [float(x) for x in E("W_CMDSET", "").split(",")] if E("W_CMDSET") else None
 CMDREV = int(E("W_CMDREV", "-1"))
+EPLEN = float(E("W_EPLEN", "0")); CMDSTOP = int(E("W_CMDSTOP", "-1")); TSER = E("W_TSERIES", "0") == "1"   # 12-07, as w_eval.py
 LOCK_EPS = float(E("W_LOCK_EPS", "0.005"))
+CMDSEQ = {}   # 12-07 evaluation design v2, same semantics as w_eval.py
+for it_ in [x for x in E("W_CMDSEQ", "").split(";") if x.strip()]:
+    a_, b_ = it_.split(":"); CMDSEQ[int(a_)] = [float(x) for x in b_.split(",")]
+CMDRAND = int(E("W_CMDRAND", "0")); DOFF = int(E("W_DOFF", "-1")); RSCEN = E("W_RANDSCEN", "")
+if CMDSEQ and CMDSET is None:
+    CMDSET = CMDSEQ[min(CMDSEQ)]
+if (CMDRAND or RSCEN) and CMDSET is None:
+    CMDSET = [0.0, 0.0, 0.0]
 ftype = MFAULT if DMASK else FAULT1
 P = lambda *a: print("[CM]", *a, flush=True)
 
 # ---------------- env cfg ----------------
 env_cfg = parse_env_cfg(args.task, device=args.device, num_envs=args.num_envs)
 env_cfg.seed = args.seed
+if EPLEN > 0:
+    env_cfg.episode_length_s = EPLEN
 sc = env_cfg.scene
 sc.height_scanner = None
 if hasattr(sc, "height_scanner_base"):
@@ -98,7 +112,11 @@ for nm in ("randomize_apply_external_force_torque", "randomize_push_robot"):
 cm = env_cfg.commands.base_velocity
 cm.resampling_time_range = (1e6, 1e6); cm.rel_standing_envs = 0.0; cm.heading_command = True; cm.rel_heading_envs = 1.0
 cm.ranges.lin_vel_x = (-1.0, 1.0); cm.ranges.lin_vel_y = (-1.0, 1.0); cm.ranges.ang_vel_z = (-1.0, 1.0); cm.ranges.heading = (0.0, 0.0)
-cm.debug_vis = False
+cm.debug_vis = bool(VIDEO)
+if VIDEO:
+    env_cfg.viewer.origin_type = "asset_root"; env_cfg.viewer.asset_name = "robot"; env_cfg.viewer.env_index = 0
+    env_cfg.viewer.eye = tuple(float(x) for x in os.environ.get("W_VIDEO_EYE", "1.6,2.4,1.0").split(",")); env_cfg.viewer.lookat = (0.0, 0.0, 0.0)
+    env_cfg.viewer.resolution = (1280, 720)
 if OBSNOISE != 1.0:
     for nm_, term_ in env_cfg.observations.policy.__dict__.items():
         nz = getattr(term_, "noise", None)
@@ -147,7 +165,12 @@ try:   # Isaac Lab 2.3: fill obs_groups etc. for rsl-rl-lib 3.x (same call as ro
 except Exception as _e:  # noqa: BLE001
     print("[CM] handle_deprecated_rsl_rl_cfg not used:", repr(_e)[:120], flush=True)
     pass
-env = RslRlVecEnvWrapper(gym.make(args.task, cfg=env_cfg))
+env = RslRlVecEnvWrapper(gym.make(args.task, cfg=env_cfg, render_mode="rgb_array" if VIDEO else None))
+vw = None
+if VIDEO:
+    import imageio
+    os.makedirs(os.path.dirname(os.path.abspath(VIDEO)), exist_ok=True)
+    vw = imageio.get_writer(VIDEO, fps=25, codec="libx264", quality=7, macro_block_size=8)
 runner = OnPolicyRunner(env, agent_cfg.to_dict(), log_dir=None, device=agent_cfg.device)
 try:
     runner.load(args.checkpoint)
@@ -172,6 +195,8 @@ kind = ["hip" if "hip" in nm else "thigh" if "thigh" in nm else "calf" if "calf"
 leg_j, wheel_j = act_j[:nl], act_j[nl:]
 base_id = robot.find_bodies("base")[0][0]
 sbase = sensor.find_bodies("base")[0][0]
+sfeet = [sensor.find_bodies(f"{L}_foot")[0][0] for L in ("FL", "FR", "RL", "RR")]          # 12-07: wheel normal forces
+bfeet = [robot.find_bodies(f"{L}_foot")[0][0] for L in ("FL", "FR", "RL", "RR")]
 P("actuators (our order -> joint id):", list(zip(names, act_j.tolist())), "| base body", base_id, "sensor", sbase, "| T", T, "dt", u.step_dt)
 
 # ---------------- faults ----------------
@@ -185,6 +210,11 @@ if DMASK:
         pool = [a for a in range(nact) if pool_ == "all" or (pool_ == "legs" and a < nl) or (pool_ == "wheels" and a >= nl) or kind[a] == pool_]
         for i in range(n):
             MASK[i, [pool[j] for j in torch.randperm(len(pool), generator=g_)[:k_].tolist()]] = True
+    elif DMASK.startswith("mix:"):
+        pk = torch.tensor([float(x) for x in DMASK[4:].split(",")]); pk = pk / pk.sum()
+        ks = torch.multinomial(pk, n, replacement=True, generator=g_)
+        for i in range(n):
+            MASK[i, torch.randperm(nact, generator=g_)[:int(ks[i])].tolist()] = True
     elif DMASK.startswith("grp:"):
         groups = [[int(x) for x in gg.split("+") if x != ""] for gg in DMASK[4:].split(";")]
         for i in range(n):
@@ -257,12 +287,13 @@ def hardlock(q0a, on):
 
 # ---------------- one-off physical changes (after the startup events) ----------------
 cpu_ids = torch.arange(n)
+madd_rec = torch.zeros(n); fric_rec = torch.ones(n)   # per-env added mass / friction multiplier (random-scenario log)
 if args.base_mass_min is not None:
     ms_ = robot.root_physx_view.get_masses()
     madd = torch.empty(n).uniform_(args.base_mass_min, args.base_mass_max)
     before = ms_[:3, base_id].tolist()
     ms_[:, base_id] = robot.data.default_mass[:, base_id].cpu() + madd
-    robot.root_physx_view.set_masses(ms_, cpu_ids)
+    robot.root_physx_view.set_masses(ms_, cpu_ids); madd_rec = madd.clone()
     P("payload: base mass env0..2 before", before, "after", robot.root_physx_view.get_masses()[:3, base_id].tolist(),
       "default", robot.data.default_mass[0, base_id].item())
 if POFF:
@@ -283,7 +314,7 @@ if args.friction_mult_min is not None or FSIDE:
     mats = robot.root_physx_view.get_material_properties()
     wb = [robot.find_bodies(f"{L}_foot")[0][0] for L in LEGS]
     if args.friction_mult_min is not None:   # same absolute wheel friction as our env: static 0.8 f, dynamic 0.6 f
-        fm = torch.empty(n).uniform_(args.friction_mult_min, args.friction_mult_max)
+        fm = torch.empty(n).uniform_(args.friction_mult_min, args.friction_mult_max); fric_rec = fm.clone()
         for b in wb:
             s0, s1 = shapes(b); mats[:, s0:s1, 0] = 0.8 * fm[:, None]; mats[:, s0:s1, 1] = 0.6 * fm[:, None]
     if FSIDE:
@@ -349,10 +380,37 @@ vterm = u.command_manager.get_term("base_velocity")
 cmd_fix = {"v": None}
 if CMDSET:
     vterm.cfg.heading_command = False
-    cmd_fix["v"] = torch.tensor(CMDSET, device=dev)
-    vterm._resample_command = lambda env_ids: vterm.vel_command_b.__setitem__(env_ids, cmd_fix["v"])
+    cmd_fix["v"] = torch.tensor(CMDSET, device=dev).expand(n, 3).clone()
+    vterm._resample_command = lambda env_ids: vterm.vel_command_b.__setitem__(env_ids, cmd_fix["v"][env_ids])
     vterm._update_command = lambda: vterm.vel_command_b.__setitem__(slice(None), cmd_fix["v"])
     P("fixed command", CMDSET, "reverse at", CMDREV)
+rgen = torch.Generator(device="cpu").manual_seed(int(RSCEN) if RSCEN else 7)
+
+
+def rand_cmd(m_):
+    c_ = torch.stack([torch.empty(m_).uniform_(-1, 1, generator=rgen), torch.empty(m_).uniform_(-0.6, 0.6, generator=rgen),
+                      torch.empty(m_).uniform_(-1, 1, generator=rgen)], -1)
+    return torch.where(torch.rand(m_, 1, generator=rgen) < 0.2, torch.zeros_like(c_), c_).to(dev)
+
+
+rs = {}
+bw_body = torch.tensor([base_id], device=dev, dtype=torch.int32)
+if RSCEN:   # identical draws to w_eval.py for the same seed (same generator order), so scenario i matches across models
+    U = lambda a, b: torch.empty(n).uniform_(a, b, generator=rgen)
+    Bm = lambda p: (torch.rand(n, generator=rgen) < p).float()
+    c_ = torch.stack([U(-1.5, 1.5), U(-1.0, 1.0), U(-1.5, 1.5)], -1)
+    c_ = torch.where(torch.rand(n, 1, generator=rgen) < 0.15, torch.zeros_like(c_), c_)
+    fa, fm_, fon = U(0, 2 * math.pi), U(0, 80) * Bm(0.4), U(0, 10)
+    pa, pm, pt_ = U(0, 2 * math.pi), U(0, 3) * Bm(0.4), U(2, 18)
+    rs = {"cmd": c_, "force": torch.stack([fm_ * torch.cos(fa), fm_ * torch.sin(fa), torch.zeros(n)], -1), "force_on": (fon / 0.02).long(),
+          "push": torch.stack([pm * torch.cos(pa), pm * torch.sin(pa), torch.zeros(n)], -1), "push_t": (pt_ / 0.02).long()}
+    rs = {k: v.to(dev) for k, v in rs.items()}
+    cmd_fix["v"] = rs["cmd"].clone(); vterm.vel_command_b[:] = cmd_fix["v"]
+    P("random scenarios: seed", RSCEN, "cmd env0..2", rs["cmd"][:3].tolist())
+if CMDRAND:
+    cmd_fix["v"] = rand_cmd(n); vterm.vel_command_b[:] = cmd_fix["v"]
+    P("random command sequence, period", CMDRAND, "env0", cmd_fix["v"][0].tolist())
+rgen.manual_seed(1000 + (int(RSCEN) if RSCEN else 7))   # as w_eval.py at the start of each mode
 if BWR:
     bw_F = torch.tensor(BWR[:3], device=dev).expand(n, 1, 3).contiguous()
     bw_T = torch.tensor(BWR[3:], device=dev).expand(n, 1, 3).contiguous()
@@ -395,6 +453,7 @@ with torch.inference_mode():
     obs = corrupt(obs)
     alive = torch.ones(n, device=dev); tot = torch.zeros(n, device=dev); steps = torch.zeros(n, device=dev)
     tfall = torch.full((n,), -1, device=dev, dtype=torch.long)
+    fail_fn = torch.zeros((n, 4), device=dev)
     fail_pg = torch.zeros((n, 3), device=dev); fail_h = torch.zeros(n, device=dev); fail_v = torch.zeros((n, 3), device=dev)
     power = torch.zeros(n, device=dev)
     up_at = {250: torch.zeros(n, device=dev), 500: torch.zeros(n, device=dev), T - 2: torch.zeros(n, device=dev)}
@@ -402,6 +461,12 @@ with torch.inference_mode():
     win = {k: torch.zeros(n, device=dev) for k in ("verr_5_10", "n_5_10", "verr_10_20", "n_10_20", "prog_5_20", "upfrac")}
     sums = {k: torch.zeros(n, device=dev) for k in ("trk_orig", "trk_clip", "prog")}
     acc = {"verr_orig": torch.zeros(n, device=dev), "cmd_orig": torch.zeros((n, 3), device=dev)}
+    a_prev = None
+    for k_ in ("ex", "ey", "ez", "wx2", "wy2", "gx", "gy", "gx2", "gy2", "jdev", "sat", "jlim", "arate", "height"):
+        acc[k_] = torch.zeros(n, device=dev)
+    TS_K = list(range(249, T - 1, 250))
+    ts = {k: torch.zeros((n, len(TS_K)), device=dev) for k in ("disp", "yaw", "jdev", "h", "wcreep", "wvel", "up")} if TSER else {}
+    wcreep = torch.zeros(n, device=dev); p0 = None; yaw_0 = None
     cmd_onset = torch.zeros((n, 3), device=dev); q0a = robot.data.joint_pos.clone(); aq = []
     for t in range(T):
         if t == onset:
@@ -425,6 +490,29 @@ with torch.inference_mode():
             v_[:, 5] += push_v[2]
             P(f"push t={t} v_w before env0 {robot.data.root_vel_w[0].tolist()} after {v_[0].tolist()}")
             robot.write_root_velocity_to_sim(v_)
+        if t in CMDSEQ and t != min(CMDSEQ):
+            cmd_fix["v"][:] = torch.tensor(CMDSEQ[t], device=dev); vterm.vel_command_b[:] = cmd_fix["v"]
+            P(f"command sequence t={t}: {vterm.vel_command_b[0].tolist()}")
+        if CMDRAND and t > 0 and t % CMDRAND == 0:
+            cmd_fix["v"] = rand_cmd(n); vterm.vel_command_b[:] = cmd_fix["v"]
+        if t == DOFF:
+            if BWR:
+                bw_F = torch.zeros_like(bw_F); bw_T = torch.zeros_like(bw_T)
+            if MASK.any():
+                apply_gains(False)
+            P(f"disturbance removed at t={t}")
+        if RSCEN:
+            pm2 = rs["push_t"] == t
+            if pm2.any():
+                v_ = robot.data.root_vel_w.clone()
+                qw, qx, qy, qz = robot.data.root_quat_w.unbind(-1)
+                yw = torch.atan2(2 * (qw * qz + qx * qy), 1 - 2 * (qy * qy + qz * qz))
+                v_[pm2, 0] += (torch.cos(yw) * rs["push"][:, 0] - torch.sin(yw) * rs["push"][:, 1])[pm2]
+                v_[pm2, 1] += (torch.sin(yw) * rs["push"][:, 0] + torch.cos(yw) * rs["push"][:, 1])[pm2]
+                robot.write_root_velocity_to_sim(v_)
+        if CMDSET and t == CMDSTOP:
+            cmd_fix["v"] = torch.zeros_like(cmd_fix["v"]); vterm.vel_command_b[:] = cmd_fix["v"]
+            P(f"command stopped at t={t}: {vterm.vel_command_b[0].tolist()}")
         if CMDSET and t == CMDREV:
             cmd_fix["v"] = -cmd_fix["v"]; vterm.vel_command_b[:] = cmd_fix["v"]
             cmd_onset = u.command_manager.get_command("base_velocity").clone()
@@ -438,6 +526,9 @@ with torch.inference_mode():
             P(f"t={t} applied vs policy action |diff| mean {(a - a_pol).abs().mean().item():.4f}")
         if BWR:
             robot.permanent_wrench_composer.set_forces_and_torques(forces=bw_F, torques=bw_T, body_ids=bw_body, is_global=False)
+        if RSCEN:
+            rF = (rs["force"] * (t >= rs["force_on"]).float()[:, None])[:, None, :].contiguous()
+            robot.permanent_wrench_composer.set_forces_and_torques(forces=rF, torques=torch.zeros_like(rF), body_ids=bw_body, is_global=False)
         if t in (100, 400):
             d_ = robot.data
             P(f"t={t} state: base z {d_.root_pos_w[:, 2].mean().item():.3f} v_b {d_.root_lin_vel_b.mean(0).tolist()} "
@@ -446,9 +537,28 @@ with torch.inference_mode():
             P(f"t=50 max |applied tau| legs {robot.data.applied_torque[:, leg_j].abs().max().item():.2f} wheels "
               f"{robot.data.applied_torque[:, wheel_j].abs().max().item():.2f}")
         d_ = robot.data
+        pre_fn = sensor.data.net_forces_w[:, sfeet, 2].clone()
+        if t == 100:
+            try:
+                ms_all = robot.data.default_mass.to(dev); M_ = ms_all.sum(-1); bp = robot.data.body_link_pos_w
+                com = (bp * ms_all[..., None]).sum(1) / M_[:, None]; hc = com[:, 2] - u.scene.env_origins[:, 2]
+                fp = bp[:, bfeet] - d_.root_pos_w[:, None, :]
+                qw, qx, qy, qz = d_.root_quat_w.unbind(-1); yw = torch.atan2(2 * (qw * qz + qx * qy), 1 - 2 * (qy * qy + qz * qz))
+                yl = -torch.sin(yw)[:, None] * fp[..., 0] + torch.cos(yw)[:, None] * fp[..., 1]
+                half = (yl[:, [0, 2]].mean(-1) - yl[:, [1, 3]].mean(-1)) / 2; ftip = M_ * 9.81 * half / hc
+                P(f"geometry t=100: total mass {M_.mean().item():.2f} kg | CoM height {hc.mean().item():.3f} m | half track {half.mean().item():.4f} m | "
+                  f"quasi-static lateral tip-over force {ftip.mean().item():.1f} N | wheel Fz {pre_fn.mean(0).tolist()}")
+                npz["geom_ftip"] = ftip.cpu().numpy(); npz["geom_hcom"] = hc.cpu().numpy(); npz["geom_half"] = half.cpu().numpy()
+            except Exception as ex_:
+                P("geometry readout failed:", ex_)
         pre_pg = d_.projected_gravity_b.clone(); pre_h = (d_.root_pos_w[:, 2] - u.scene.env_origins[:, 2]).clone()
         pre_v = torch.cat([d_.root_lin_vel_b[:, :2], d_.root_ang_vel_b[:, 2:3]], -1).clone()
         obs, _rew, dones, _ext = env.step(a)
+        if vw is not None and t % 2 == 0:
+            fr_ = env.unwrapped.render()
+            if fr_ is not None:
+                vw.append_data(fr_)
+        a_prev_old = a_prev; a_prev = a_pol.clone()
         if t == 3 and (Rg is not None or gyro_b is not None or enc is not None):
             o1 = obs["policy"].clone(); o2 = corrupt(obs)["policy"]
             P(f"obs corruption env0: max |diff| {(o2 - o1)[0].abs().max().item():.4f} at cols {torch.nonzero((o2 - o1)[0].abs() > 1e-6).flatten().tolist()}")
@@ -457,7 +567,7 @@ with torch.inference_mode():
         dn = dones.float()
         rid = (dones > 0).nonzero(as_tuple=False).squeeze(-1)
         if len(rid) and t < T - 1:   # out-of-bounds resets re-randomise gains: re-apply the eval actuator settings
-            apply_gains(t >= onset)
+            apply_gains(t >= onset and not (0 <= DOFF <= t))
         d = robot.data
         cmd = u.command_manager.get_command("base_velocity")
         fell = base_contact() if not NOTERM else torch.zeros(n, dtype=torch.bool, device=dev)
@@ -472,10 +582,21 @@ with torch.inference_mode():
             sums["prog"] += (vxy * cmd[:, :2]).sum(-1) / cmd[:, :2].norm(dim=-1).clamp(min=1e-6) * u.step_dt * w
             acc["verr_orig"] += (cmd[:, :2] - vxy).norm(dim=-1) * w
             acc["cmd_orig"] += cmd[:, :3] * w[:, None]
+            acc["ex"] += (cmd[:, 0] - vxy[:, 0]).abs() * w; acc["ey"] += (cmd[:, 1] - vxy[:, 1]).abs() * w
+            acc["ez"] += (cmd[:, 2] - wzb).abs() * w
+            acc["wx2"] += d.root_ang_vel_b[:, 0] ** 2 * w; acc["wy2"] += d.root_ang_vel_b[:, 1] ** 2 * w
+            acc["gx"] += d.projected_gravity_b[:, 0] * w; acc["gy"] += d.projected_gravity_b[:, 1] * w
+            acc["gx2"] += d.projected_gravity_b[:, 0] ** 2 * w; acc["gy2"] += d.projected_gravity_b[:, 1] ** 2 * w
+            acc["jdev"] += (d.joint_pos[:, leg_j] - d.default_joint_pos[:, leg_j]).abs().mean(-1) * w
+            acc["sat"] += (d.applied_torque[:, leg_j].abs() >= 0.95 * d.joint_effort_limits[:, leg_j].clamp(min=1e-3)).float().mean(-1) * w
+            sl_ = d.soft_joint_pos_limits[:, leg_j]
+            acc["jlim"] += torch.minimum(d.joint_pos[:, leg_j] - sl_[..., 0], sl_[..., 1] - d.joint_pos[:, leg_j]).min(-1)[0] * w
+            acc["arate"] += ((a_pol - a_prev_old).abs().mean(-1) if a_prev_old is not None else torch.zeros(n, device=dev)) * w
+            acc["height"] += (d.root_pos_w[:, 2] - u.scene.env_origins[:, 2]) * w
         term = fell.float() if not NOTERM else torch.zeros(n, device=dev)
         newf = (term > 0) & (alive > 0)
         if newf.any():
-            tfall[newf] = t; fail_pg[newf] = pre_pg[newf]; fail_h[newf] = pre_h[newf]; fail_v[newf] = pre_v[newf]
+            tfall[newf] = t; fail_pg[newf] = pre_pg[newf]; fail_h[newf] = pre_h[newf]; fail_v[newf] = pre_v[newf]; fail_fn[newf] = pre_fn[newf]
         wl = alive * (1 - dn)
         power += (d.applied_torque * d.joint_vel).abs().sum(-1) * wl * (1 - term)
         upr = ((d.projected_gravity_b[:, 2] < -0.866) & (d.root_pos_w[:, 2] - u.scene.env_origins[:, 2] > 0.25)).float() * wl
@@ -491,6 +612,20 @@ with torch.inference_mode():
         if t >= 250:
             win["prog_5_20"] += (vxy * cmd[:, :2]).sum(-1) / cmd[:, :2].norm(dim=-1).clamp(min=1e-6) * upr * u.step_dt
             win["upfrac"] += upr
+        if TSER:
+            qw, qx, qy, qz = d.root_quat_w.unbind(-1)
+            yw_ = torch.atan2(2 * (qw * qz + qx * qy), 1 - 2 * (qy * qy + qz * qz))
+            if p0 is None or t == onset:
+                p0 = d.root_pos_w[:, :2].clone(); yaw_0 = yw_.clone(); wcreep.zero_()
+            wcreep += d.joint_vel[:, wheel_j].mean(-1) * u.step_dt
+            if t in TS_K:
+                k_ = TS_K.index(t); wl2 = alive * (1 - term) * (1 - dn)
+                dyw = torch.atan2(torch.sin(yw_ - yaw_0), torch.cos(yw_ - yaw_0))
+                ts["disp"][:, k_] = (d.root_pos_w[:, :2] - p0).norm(dim=-1) * wl2; ts["yaw"][:, k_] = dyw.abs() * wl2
+                ts["jdev"][:, k_] = (d.joint_pos[:, leg_j] - d.default_joint_pos[:, leg_j]).abs().mean(-1) * wl2
+                ts["h"][:, k_] = (d.root_pos_w[:, 2] - u.scene.env_origins[:, 2]) * wl2; ts["wcreep"][:, k_] = wcreep.abs() * wl2
+                ts["wvel"][:, k_] = d.joint_vel[:, wheel_j].abs().mean(-1) * wl2
+                ts["up"][:, k_] = wl2
         alive = alive * (1 - term)
     sc_ = steps.clamp(min=1)
     m = {"norm_return_mean": (tot / 30).mean().item(), "norm_return_sem": ((tot / 30).std() / n ** 0.5).item(),
@@ -500,6 +635,29 @@ with torch.inference_mode():
                  "hist_s": np.histogram(tf[fl] * u.step_dt, bins=[0, 1, 2, 5, 10, 15, 20.1])[0].tolist()}
     m["upright"] = {str(k): float(v.mean().item()) for k, v in up_at.items()}
     m["power_mean"] = float((power / sc_).mean().item())
+    sv_ = alive > 0
+    if sv_.any():
+        ga = lambda k: (acc[k] / sc_)[sv_]
+        m["extra"] = {"ex": float(ga("ex").mean()), "ey": float(ga("ey").mean()), "ez": float(ga("ez").mean()),
+                      "roll_rate_rms": float(ga("wx2").mean().sqrt()), "pitch_rate_rms": float(ga("wy2").mean().sqrt()),
+                      "roll_std": float((ga("gy2") - ga("gy") ** 2).clamp(min=0).sqrt().mean()),
+                      "pitch_std": float((ga("gx2") - ga("gx") ** 2).clamp(min=0).sqrt().mean()),
+                      "jdev": float(ga("jdev").mean()), "power_surv": float((power / sc_)[sv_].mean()), "n_surv": int(sv_.sum()),
+                      "sat_frac": float(ga("sat").mean()), "jlim_margin": float(ga("jlim").mean()), "act_rate": float(ga("arate").mean()),
+                      "height": float(ga("height").mean())}
+    if RSCEN:
+        for k_, v_ in rs.items():
+            npz["rs_" + k_] = v_.cpu().numpy()
+        npz["rs_mass_add"] = madd_rec.numpy(); npz["rs_mu_static"] = 0.8 * fric_rec.numpy()
+    if TSER:
+        m["tseries"] = {"t_s": [round((k + 1) * u.step_dt, 2) for k in TS_K]}
+        for k_, v_ in ts.items():
+            npz["gram_ts_" + k_] = v_.cpu().numpy()
+            if k_ != "up":
+                m["tseries"][k_] = [float(v_[:, i].sum() / ts["up"][:, i].sum().clamp(min=1)) for i in range(len(TS_K))]
+        m["tseries"]["alive"] = [float(ts["up"][:, i].mean()) for i in range(len(TS_K))]
+        P("tseries disp", [round(x, 3) for x in m["tseries"]["disp"]], "| yaw", [round(x, 3) for x in m["tseries"]["yaw"]],
+          "| jdev", [round(x, 3) for x in m["tseries"]["jdev"]], "| h", [round(x, 3) for x in m["tseries"]["h"]])
     if MASK.any() and not DMASK:
         kt = np.array(kind)[fact.cpu().numpy()]; r = (tot / 30).cpu().numpy(); s = alive.cpu().numpy()
         m["by_kind"] = {k: {"ret": float(r[kt == k].mean()), "surv": float(s[kt == k].mean()), "post": float(r[kt == k].mean())}
@@ -509,7 +667,7 @@ with torch.inference_mode():
     if INIT or NOTERM:
         P(f"{mode} upright@5s {m['upright']['250']:.3f} @10s {m['upright']['500']:.3f} @end {m['upright'][str(T - 2)]:.3f}"
           f" | recovered (0.5 s upright) {(t_rec >= 0).float().mean().item():.3f}")
-    npz.update({mode + "_tfall": tf, mode + "_fail_pg": fail_pg.cpu().numpy(), mode + "_fail_h": fail_h.cpu().numpy(),
+    npz.update({mode + "_fail_fn": fail_fn.cpu().numpy(), mode + "_tfall": tf, mode + "_fail_pg": fail_pg.cpu().numpy(), mode + "_fail_h": fail_h.cpu().numpy(),
                 mode + "_fail_v": fail_v.cpu().numpy(), mode + "_power": (power / sc_).cpu().numpy(), mode + "_trec": t_rec.cpu().numpy(),
                 mode + "_ret": (tot / 30).cpu().numpy(), mode + "_surv": alive.cpu().numpy(), mode + "_steps": steps.cpu().numpy(),
                 mode + "_cmd_onset": cmd_onset.cpu().numpy(), mode + "_cmd_orig": (acc["cmd_orig"] / sc_[:, None]).cpu().numpy(),
@@ -526,5 +684,7 @@ os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
 np.savez_compressed(out + ".npz", **npz)
 json.dump(res, open(out + ".json", "w"), indent=1)
 print("[W] wrote", out + ".json", flush=True)
+if vw is not None:
+    vw.close(); P("video written", VIDEO)
 env.close()
 simulation_app.close()

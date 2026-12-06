@@ -1,0 +1,23 @@
+# K2 clip | env vars (W_EPLEN = clip length s) | extra CLI args ; push = instant speed change (m/s), same as the evaluation
+drive_vx10|W_CMDSET=1,0,0 W_EPLEN=12|
+diag_vx07_vy07|W_CMDSET=0.7,0.7,0 W_EPLEN=12|
+turn_vx10_wz10|W_CMDSET=1,0,1 W_EPLEN=15|
+turn_vx15_wz15|W_CMDSET=1.5,0,1.5 W_EPLEN=15|
+spin_wz20|W_CMDSET=0,0,2 W_EPLEN=12|
+stand_40s|W_CMDSET=0,0,0 W_EPLEN=40|
+stop_after_drive|W_CMDSEQ=0:1,0,0;250:0,0,0 W_EPLEN=18|
+teleop_switch|W_CMDSEQ=0:1,0,0;150:0,0.6,0;300:-0.5,0,0;450:0.5,0,1;600:0,0,0;750:1,0,-1 W_EPLEN=20|
+force_lat60|W_CMDSET=1,0,0 W_BWRENCH=0,60,0,0,0,0 W_EPLEN=15|
+force_lat40_turn|W_CMDSET=1,0,1 W_BWRENCH=0,40,0,0,0,0 W_EPLEN=15|
+force_lat60_off|W_CMDSET=1,0,0 W_BWRENCH=0,60,0,0,0,0 W_DOFF=450 W_EPLEN=18|
+push_lat30|W_CMDSET=1,0,0 W_PUSH=200:0,3.0,0 W_EPLEN=12|
+push_fore30|W_CMDSET=1,0,0 W_PUSH=200:3.0,0,0 W_EPLEN=12|
+kill_FL_calf|W_CMDSET=0.8,0,0 W_DMASK=grp:8 W_ONSET=250 W_EPLEN=15|
+kill_2calfs_mirror|W_CMDSET=0.8,0,0 W_DMASK=grp:8+9 W_ONSET=250 W_EPLEN=15|
+kill_4wheels|W_CMDSET=1,0,0 W_DMASK=grp:12+13+14+15 W_ONSET=200 W_EPLEN=15|
+kill_heal|W_CMDSET=0.8,0,0 W_DMASK=grp:4+8 W_ONSET=200 W_DOFF=600 W_EPLEN=20|
+k1_mass12|W_CMDSET=1,0,0 W_DMASK=grp:8 W_ONSET=250 W_EPLEN=15|--base_mass_min 12 --base_mass_max 12
+fric01_turn|W_CMDSET=1,0,1 W_EPLEN=15|--friction_mult_min 0.1 --friction_mult_max 0.1
+terrain_rough05|W_CMDSET=1,0,0 W_TERRAIN=rl_rough:0.5 W_EPLEN=15|
+terrain_stairs10|W_CMDSET=0.8,0,0 W_TERRAIN=stairs_up:0.1 W_EPLEN=15|
+terrain_tilt_recover|W_CMDSET=0,0,0 W_INIT=roll:90 W_NOTERM=1 W_EPLEN=15|

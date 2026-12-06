@@ -1,0 +1,57 @@
+QUEUE_STATUS  updated 2026-12-06 22:38:09 CST  (rewritten after every finished job/training and every 2 min)
+processes: 4 eval workers + 2 robot_lab eval workers, 3 + 2 robot_lab training slots, 6 trainings running, daemon alive | GPU0 97% 40/47GB | GPU1 95% 30/47GB
+eval throughput: 13 jobs in the last 60 min (avg 4/h over 3 h)
+
+== eval jobs by priority (12-06 refocus: P1 GRAM-original M1 + native DR M0 seed 1, P2 seed 2, P3 seed 3, all axes;
+   RL1.. = robot_lab Go2-W policies (K2), see rl_jobs.txt) ==
+prio   done  running  ready  wait_model  gave_up   total   est. finish of this prio (at current rate)
+P1      489        3    134           0        0     626   12-07 09:10
+P2        0        0     33         626        0     659   12-09 11:51
+P3        0        0      0         626        0     626   12-11 12:01
+RL1       0        0      0         318        0     318   12-12 12:28
+RL2       0        0      0         318        0     318   12-13 12:56
+RL3       0        0      0         636        0     636   12-15 13:51
+all     489        3    167        2524        0    3183
+
+== running now ==
+  M1__G1_cmd_combo__wz15                        wc1_1      gpu1    7 min
+  M1__G1_cmd_combo__vx05_wz05                   wc0_1      gpu0    5 min
+  M1__G1_cmd_combo__vx05_wz10                   wc0_0      gpu0    4 min
+
+== trainings (cm_train.txt; checkpoint = done) ==
+  go2w_crl_nofault_s1      DONE
+  go2w_rrl_nofault_s1      DONE
+  go2w_gram_nofault_s2     RUNNING iter 10577/15000
+  go2w_dr_nofault_s2       RUNNING iter 7383/10000, ETA 12-07 01:49
+  go2w_gram_nofault_s3     RUNNING iter 4016/15000, ETA 12-07 08:23
+  go2w_dr_nofault_s3       RUNNING iter 6154/10000, ETA 12-07 02:42
+  rl_rough_s1 (robot_lab)  RUNNING iter 2535/20000, ETA 14:32:45
+  rl_flat_s1 (robot_lab)   RUNNING iter 4824/5000, ETA 00:11:39
+  rl_rough_s2 (robot_lab)  FAILED x1
+  rl_flat_s2 (robot_lab)   queued
+  go2w_dr_nofault_s1 (M0)  DONE
+
+== failures (0 jobs failed at least once; a job is retried once, then given up) ==
+  FAILED M2s1__B3_terrain__slope_dn10 exit=134 27s gpu0 wc0_0 12-06_10:57 tb=0 | 2026-12-06T02:57:25Z [19,323ms] [Warning] [omni.usd] Warning: in _ReportErrors at line 3172 of /builds/omniverse/usd-ci/USD/pxr/usd/usd/stage
+  FAILED M3__B3_terrain__slope_dn10 exit=134 25s gpu1 wc1_1 12-06_11:26 tb=0 | 2026-12-06T03:26:26Z [17,527ms] [Warning] [omni.usd] Warning: in _ReportErrors at line 3172 of /builds/omniverse/usd-ci/USD/pxr/usd/usd/stage.c
+  FAILED M3__B3_terrain__slope_dn10 exit=134 27s gpu1 wc1_1 12-06_11:27 tb=0 | 2026-12-06T03:26:56Z [18,219ms] [Warning] [omni.usd] Warning: in _ReportErrors at line 3172 of /builds/omniverse/usd-ci/USD/pxr/usd/usd/stage.c
+  FAILED M4s1__B3_terrain__slope_dn10 exit=134 26s gpu1 wc1_1 12-06_11:44 tb=0 | 2026-12-06T03:43:52Z [18,009ms] [Warning] [omni.usd] Warning: in _ReportErrors at line 3172 of /builds/omniverse/usd-ci/USD/pxr/usd/usd/stage
+  FAILED M4s1__B3_terrain__slope_dn10 exit=134 28s gpu1 wc1_1 12-06_11:44 tb=0 | 2026-12-06T03:44:22Z [18,423ms] [Warning] [omni.usd] Warning: in _ReportErrors at line 3172 of /builds/omniverse/usd-ci/USD/pxr/usd/usd/stage
+  FAILED CRL__B3_terrain__slope_dn10 exit=134 27s gpu1 wc1_1 12-06_13:19 tb=0 | 2026-12-06T05:18:55Z [18,730ms] [Warning] [omni.usd] Warning: in _ReportErrors at line 3172 of /builds/omniverse/usd-ci/USD/pxr/usd/usd/stage.
+  FAILED CRL__B3_terrain__slope_dn10 exit=134 26s gpu1 wc1_1 12-06_13:19 tb=0 | 2026-12-06T05:19:24Z [18,492ms] [Warning] [omni.usd] Warning: in _ReportErrors at line 3172 of /builds/omniverse/usd-ci/USD/pxr/usd/usd/stage.
+  FAILED SM__B3_terrain__slope_dn10 exit=134 29s gpu1 wslp 12-06_14:05 tb=0 | 2026-12-06T06:04:52Z [20,159ms] [Warning] [omni.usd] Warning: in _ReportErrors at line 3172 of /builds/omniverse/usd-ci/USD/pxr/usd/usd/stage.cp
+  FAILED SM__B3_terrain__slope_dn10 exit=134 30s gpu1 wslp 12-06_14:05 tb=0 | 2026-12-06T06:05:20Z [19,423ms] [Warning] [omni.usd] Warning: in _ReportErrors at line 3172 of /builds/omniverse/usd-ci/USD/pxr/usd/usd/stage.cp
+  TRAIN_FAILED rl_rough_s2 gpu1 rt1 12-06_17:11 exit=0 11min | 2026-12-06T08:58:14Z [18,707ms] [Warning] [omni.usd] Warning: in _ReportErrors at line 3172 of /builds/omniverse/usd-ci/USD/pxr/usd/usd/stage.cpp -- In </World
+
+== last finished ==
+  OK M0__G6_random_search__rs3 exit=0 232s gpu0 wc0_1 12-06_22:25 | gram return=0.474 surv=0.463 post=0.297;
+  OK M0__G6_random_search__rs4 exit=0 224s gpu0 wc0_0 12-06_22:25 | gram return=0.483 surv=0.494 post=0.306;
+  SUMMARY ok 12-06_22:26 blocks=34 -> results/capmap/summary
+  OK M1__G1_cmd_combo__vx05 exit=0 389s gpu1 wc1_0 12-06_22:30 | gram return=0.950 surv=1.000 post=0.950;zero return=0.945 surv=1.000 post=0.945;full re
+  OK M1__G1_cmd_combo__vx10 exit=0 396s gpu1 wc1_1 12-06_22:30 | gram return=0.931 surv=1.000 post=0.931;zero return=0.923 surv=1.000 post=0.923;full re
+  OK M1__G1_cmd_combo__vx15 exit=0 435s gpu0 wc0_1 12-06_22:32 | gram return=0.922 surv=1.000 post=0.922;zero return=0.911 surv=1.000 post=0.911;full re
+  OK M1__G1_cmd_combo__wz05 exit=0 444s gpu0 wc0_0 12-06_22:33 | gram return=0.882 surv=0.994 post=0.882;zero return=0.788 surv=0.989 post=0.788;full re
+  OK M1__G1_cmd_combo__wz10 exit=0 459s gpu1 wc1_0 12-06_22:38 | gram return=0.708 surv=0.821 post=0.708;zero return=0.528 surv=0.729 post=0.528;full re
+
+summary tables/PNGs: results/capmap/summary/ (rebuilt by the daemon when a model x axis block completes)
+full log: logs_console/cmap_status.log | per-job logs: logs_console/cmap/<model>__<axis>__<tag>.log

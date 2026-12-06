@@ -129,7 +129,100 @@ def axes():
     rows += [(f"k1_push_lat{int(v * 10):02d}", f"W_DMASK=rand:1:all W_PUSH=300:0,{v},0", "", "k1_x_push_lat_mps", v) for v in (1.0, 2.0)]
     rows += [(f"k1_push_fore{int(v * 10):02d}", f"W_DMASK=rand:1:all W_PUSH=300:{v},0,0", "", "k1_x_push_fore_mps", v) for v in (1.0, 2.0)]
     add("F_combo", 2, rows)
+    # ---------------- 12-07: axes from the student's hands-on impressions (tier 3) ----------------
+    # G1 walk while turning / diagonal: fixed commands, per-component tracking error, roll/pitch oscillation, power
+    #   (question: is GRAM worse at vx+wz than at pure vx / pure wz, and is diagonal really easy? -> decides whether
+    #    candidate 7 'turning' is a GRAM-specific weakness worth keeping, or a training-command artefact)
+    rows = [(f"vx{int(v * 10):02d}", f"W_CMDSET={v},0,0", "", "pure_vx", v) for v in (0.5, 1.0, 1.5)]
+    rows += [(f"wz{int(v * 10):02d}", f"W_CMDSET=0,0,{v}", "", "pure_wz", v) for v in (0.5, 1.0, 1.5)]
+    for vx in (0.5, 1.0, 1.5):
+        rows += [(f"vx{int(vx * 10):02d}_wz{int(v * 10):02d}", f"W_CMDSET={vx},0,{v}", "", f"vx{int(vx * 10):02d}_x_wz", v) for v in (0.5, 1.0, 1.5)]
+    rows += [(f"diag{int(v * 100):03d}", f"W_CMDSET={v},{v},0", "", "diag_vxy", v) for v in (0.35, 0.7, 1.06)]
+    rows += [("diag070_wz10", "W_CMDSET=0.7,0.7,1.0", "", "diag_turn", 1.0)]
+    add("G1_cmd_combo", 3, rows)
+    # G1b command transitions and teleoperation-like random sequences (v2: task side was one constant command)
+    ramp = ";".join(f"{250 + 25 * i}:{0.1 * i:.1f},0,0" for i in range(16))     # 0 -> 1.5 m/s in 8 s
+    rows = [("start_vx10", "W_CMDSEQ=0:0,0,0;250:1,0,0", "", "transition", 1),
+            ("step_vx05_15", "W_CMDSEQ=0:0.5,0,0;250:1.5,0,0", "", "transition", 2),
+            ("brake_vx15_0", "W_CMDSEQ=0:1.5,0,0;250:0,0,0", "", "transition", 3),
+            ("turn_on_vx10", "W_CMDSEQ=0:1,0,0;250:1,0,1", "", "transition", 4),
+            ("side_switch", "W_CMDSEQ=0:0,0.6,0;250:0,-0.6,0;500:0,0.6,0;750:0,-0.6,0", "", "transition", 5),
+            ("ramp_vx_0_15", "W_CMDSEQ=0:0,0,0;" + ramp, "", "transition", 6),
+            ("teleop_2s", "W_CMDRAND=100", "", "teleop_period_s", 2), ("teleop_1s", "W_CMDRAND=50", "", "teleop_period_s", 1),
+            ("teleop_05s", "W_CMDRAND=25", "", "teleop_period_s", 0.5)]
+    add("G1b_cmd_transition", 3, rows)
+    # G2 standing still for a long time (posture drift), with mild disturbances, and stopping after motion
+    #   (question: does the standing posture degrade over 60-120 s, and is it GRAM-specific? -> decides whether
+    #    'standing posture drift' is a real gap or a play-tool / single-robot impression)
+    rows = [("stand120", "W_CMDSET=0,0,0 W_EPLEN=120 W_TSERIES=1", "", "stand", 0),
+            ("stand60_push_lat05", "W_CMDSET=0,0,0 W_EPLEN=60 W_TSERIES=1 W_PUSH=1500:0,0.5,0", "", "stand_dist", 1),
+            ("stand60_force_lat10", "W_CMDSET=0,0,0 W_EPLEN=60 W_TSERIES=1 W_BWRENCH=0,10,0,0,0,0", "", "stand_dist", 2),
+            ("stand60_force_fore10", "W_CMDSET=0,0,0 W_EPLEN=60 W_TSERIES=1 W_BWRENCH=10,0,0,0,0,0", "", "stand_dist", 3),
+            ("stop_after_vx10", "W_CMDSET=1,0,0 W_CMDSTOP=500 W_ONSET=500 W_EPLEN=60 W_TSERIES=1", "", "stop_after", 1),
+            ("stop_after_turn", "W_CMDSET=0.5,0,1.0 W_CMDSTOP=500 W_ONSET=500 W_EPLEN=60 W_TSERIES=1", "", "stop_after", 2)]
+    add("G2_standing", 3, rows)
+    # G3 motor-off count, per configuration: 64 nested chains (env i -> chain i % 64), k = 1..8 motors off at 5 s
+    #   (question: is 'more motors off can be better' real, for which configurations, and why (symmetry?) ->
+    #    decides whether candidate 4 should be framed per configuration (which sets are survivable) rather than by count)
+    rows = [(f"chain_k{k}", f"W_DMASK={chain_spec(k)} W_ONSET=250", "", "chain_k", k) for k in range(1, 9)]
+    add("G3_motor_chain", 3, rows)
+    # G4 disturbance x command (v2: every disturbance used to be tested under one default command)
+    cmds = [("stand", "0,0,0"), ("vx10", "1,0,0"), ("wz10", "0,0,1"), ("vx10wz10", "1,0,1"), ("diag07", "0.7,0.7,0")]
+    dists = [("flat40", "W_BWRENCH=0,40,0,0,0,0", ""), ("k1", "W_DMASK=rand:1:all", ""), ("f010", "", fixfric(0.1)),
+             ("m09", "", fixmass(9)), ("plat20", "W_PUSH=250:0,2.0,0", "")]
+    rows = []
+    for dn, de, da in dists:
+        rows += [(f"{dn}__{cn}", f"{de} W_CMDSET={cv}".strip(), da, f"{dn}_x_cmd", ci) for ci, (cn, cv) in enumerate(cmds)]
+    add("G4_dist_x_cmd", 3, rows)
+    # G5 disturbance removal: is the robot back to nominal after the force / fault ends? (10-20 s window vs nominal)
+    rows = [("flat40_off10", "W_BWRENCH=0,40,0,0,0,0 W_DOFF=500", "", "removal", 1),
+            ("flat60_off10", "W_BWRENCH=0,60,0,0,0,0 W_DOFF=500", "", "removal", 2),
+            ("k1_5to10", "W_DMASK=rand:1:all W_ONSET=250 W_DOFF=500", "", "removal", 3),
+            ("k2_5to10", "W_DMASK=rand:2:all W_ONSET=250 W_DOFF=500", "", "removal", 4)]
+    add("G5_removal", 3, rows)
+    # G6 random-scenario search (falsification): every env its own scenario; 4 x 2048 per model; clustered by cm_search.py
+    rows = [(f"rs{k}", f"W_RANDSCEN={k} W_DMASK=mix:0.6,0.25,0.15 W_ONSET=250",
+             "--base_mass_min -1 --base_mass_max 12 --friction_mult_min 0.05 --friction_mult_max 1.5", "search", k) for k in (1, 2, 3, 4)]
+    add("G6_random_search", 3, rows)
     return S, tier
+
+
+def chains():
+    """64 orderings of the 16 actuators (fixed seed); configuration k of chain c = its first k actuators.
+    0-31 random over all 16 | 32-39 leg joints only | 40-47 wheels first | 48-55 leg by leg (whole leg, then next) |
+    56-63 mirror pairs (a joint, then the same joint on the other side)."""
+    import random
+    rg = random.Random(1207)
+    C = []
+    for _ in range(32):
+        a = list(range(16)); rg.shuffle(a); C.append(a)
+    for _ in range(8):
+        a = list(range(12)); rg.shuffle(a); C.append(a + rg.sample(range(12, 16), 4))
+    for _ in range(8):
+        w = rg.sample(range(12, 16), 4); j = list(range(12)); rg.shuffle(j); C.append(w + j)
+    for _ in range(8):
+        lo = rg.sample(range(4), 4); a = []
+        for L in lo:
+            g = leg(L, True); rg.shuffle(g); a += g
+        C.append(a)
+    mir = {0: 1, 1: 0, 2: 3, 3: 2}
+    for _ in range(8):
+        a = []
+        base = list(range(16)); rg.shuffle(base)
+        for x in base:
+            if x in a:
+                continue
+            L = x % 4; y = (x - L) + mir[L]
+            a += [x, y]
+        C.append(a)
+    return C
+
+
+CHAIN_KIND = ["random"] * 32 + ["legs_only"] * 8 + ["wheels_first"] * 8 + ["leg_by_leg"] * 8 + ["mirror_pairs"] * 8
+
+
+def chain_spec(k):
+    return "grp:" + ";".join("+".join(str(a) for a in c[:k]) for c in chains())
 
 
 ORDER1 = ["A1_dead_k", "A2_weak_all", "B2_friction", "B1_payload", "C1_push", "D1_recovery", "A1_dead_struct", "A2_weak_one"]
@@ -138,19 +231,31 @@ FIRST = ["M0", "M1", "M2s1"]
 # policy (separate script); our native DR policy (M0, seeds 1-3) is the controlled reference. RRL / CRL / fault-trained
 # models (M2*, M3, M4*) get no more GPU time: their finished results stay, their unstarted jobs are dropped.
 KEYSEEDS = [["M1", "M0"], ["M1s2", "M0s2"], ["M1s3", "M0s3"]]
+NEWFIRST = ["M1", "M0", "M2s1"]   # 12-07: new tier-3 axes run first for seed 1 (+ M2s1 = the 'fault' model the student drove)
+NE = {"G2_standing": 512, "G1_cmd_combo": 1024, "G1b_cmd_transition": 1024, "G4_dist_x_cmd": 1024, "G5_removal": 1024}   # 12-06 22:35: GPU budget
 MAIN = ["M0", "M1", "M2s1", "RRL", "CRL", "M3", "M4s1"]   # still used by cm_summ.py for labels
 
 
 def main():
     S, tier = axes()
     order2 = [s for s in S if tier[s] == 2]
+    order3 = [s for s in S if tier[s] == 3]
+    V2A = ["G6_random_search", "G1_cmd_combo", "G3_motor_chain", "G2_standing", "G4_dist_x_cmd", "G1b_cmd_transition", "G5_removal"]
     out = []
-    for p, ms in enumerate(KEYSEEDS, 1):  # P1 seed 1, P2 seed 2, P3 seed 3; priority axes first, then the rest
-        for s in ORDER1 + order2:
-            out += [(p, m, s, r) for m in ms for r in S[s]]
+    # 12-07 order: (1) v2 axes for K1 and M0 seed 1 (random search first); (2) K1 seed 2 old axes (E1.1 needs them by morning);
+    # (3) v2 axes for M2s1 (the 'fault' model the student drove) - impressions axes only; (4) M0 seed 2 old axes;
+    # (5) v2 axes seed 2; (6) seed 3 everything (K1 first)
+    out += [(1, m, s, r) for s in V2A for m in ("M1", "M0") for r in S[s]]
+    e11 = [s for s in ORDER1 + order2 if s not in ("B3_terrain", "D1_recovery", "E_command")]   # E1.1 needs these first
+    out += [(2, "M1s2", s, r) for s in e11 + [s for s in ORDER1 + order2 if s not in e11] for r in S[s]]
+    out += [(2, "M2s1", s, r) for s in ("G1_cmd_combo", "G3_motor_chain", "G2_standing") for r in S[s]]
+    out += [(2, "M0s2", s, r) for s in ORDER1 + order2 for r in S[s]]
+    out += [(2, m, s, r) for s in V2A for m in ("M1s2", "M0s2") for r in S[s]]
+    out += [(3, m, s, r) for m in ("M1s3", "M0s3") for s in ORDER1 + order2 + V2A for r in S[s]]
+    out += [(1, m, s, r) for m in ("M1", "M0") for s in ORDER1 + order2 for r in S[s]]   # seed 1 old axes (done; kept for status)
     print("# generated by cm_gen.py; prio|model|suite|tag|num_envs|env|args")
     for p, m, s, (tag, env, args, _sw, _d) in out:
-        print(f"{p}|{m}|{s}|{tag}|2048|{env}|{args}")
+        print(f"{p}|{m}|{s}|{tag}|{NE.get(s, 2048)}|{env}|{args}")
     print(f"# {len(out)} jobs", file=sys.stderr)
 
 

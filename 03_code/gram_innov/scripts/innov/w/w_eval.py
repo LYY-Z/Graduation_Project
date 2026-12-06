@@ -51,6 +51,7 @@ Capability-map extensions (12-05 night, all default off; when none of these vari
 Always logged now: per-env first-termination step (tfall), pre-fall projected gravity / height / velocity, mean
   mechanical power sum|tau*qdot|, upright flags at 5 / 10 / 20 s, first sustained-upright step, windowed tracking error."""
 import json
+import math
 import os
 import random
 
@@ -99,6 +100,24 @@ def main():
     NOTERM = E("W_NOTERM", "0") == "1"; INIT = E("W_INIT", "")
     CMDSET = [float(x) for x in E("W_CMDSET", "").split(",")] if E("W_CMDSET") else None
     CMDREV = int(E("W_CMDREV", "-1"))
+    # 12-07 (student's impressions): W_EPLEN=<s> episode length (default env 20 s); W_CMDSTOP=<step> fixed command -> 0 from
+    # that step on (stop after motion); W_TSERIES=1 snapshots every 5 s of base drift / yaw drift / leg posture deviation /
+    # base height / wheel creep (standing tests). Per-component tracking errors and roll/pitch oscillation are always logged.
+    EPLEN = float(E("W_EPLEN", "0")); CMDSTOP = int(E("W_CMDSTOP", "-1")); TSER = E("W_TSERIES", "0") == "1"
+    # 12-07 evaluation design v2: W_CMDSEQ="step:vx,vy,wz;step:..." piecewise-constant command (transitions);
+    # W_CMDRAND=<period steps> teleoperation-like random command per env, resampled every period (20 % zero command);
+    # W_DOFF=<step> removes the constant wrench and the motor faults from that step on (does it return to nominal?);
+    # W_RANDSCEN=<seed> random scenario per env (command incl. outside the training range, constant force with random
+    # direction / size / onset, push with random direction / size / time); combine with W_DMASK=mix:p0,p1,p2 and the
+    # mass / friction CLI ranges. The scenario of env i is the same in every mode (paired gram / zero comparison).
+    CMDSEQ = {}
+    for it_ in [x for x in E("W_CMDSEQ", "").split(";") if x.strip()]:
+        a_, b_ = it_.split(":"); CMDSEQ[int(a_)] = [float(x) for x in b_.split(",")]
+    CMDRAND = int(E("W_CMDRAND", "0")); DOFF = int(E("W_DOFF", "-1")); RSCEN = E("W_RANDSCEN", "")
+    if CMDSEQ and CMDSET is None:
+        CMDSET = CMDSEQ[min(CMDSEQ)]
+    if (CMDRAND or RSCEN) and CMDSET is None:
+        CMDSET = [0.0, 0.0, 0.0]
     if DMASK:
         ftype = MFAULT   # the fault type of the mask path is reported in the json "fault" field
 
@@ -112,6 +131,9 @@ def main():
             if nz is not None and hasattr(nz, "n_min"):
                 nz.n_min *= OBSNOISE; nz.n_max *= OBSNOISE
                 print(f"[CM] obs noise {nm_}: U({nz.n_min:.3f},{nz.n_max:.3f})", flush=True)
+    if EPLEN > 0:
+        env_cfg.episode_length_s = EPLEN
+        print("[CM] episode length set to", EPLEN, "s", flush=True)
     if NOTERM:
         env_cfg.terminations.base_contact = None
         print("[CM] base_contact termination disabled; terminations left:",
@@ -182,6 +204,7 @@ def main():
     order = [next(i for i, nm in enumerate(fnames) if nm.startswith(L)) for L in LEGS]
     foot_ids = torch.tensor([fids[i] for i in order], device=dev)
     print("[W] feet:", [fnames[i] for i in order], flush=True)
+    bid_feet = torch.tensor([robot.find_bodies(f"{L}_foot")[0][0] for L in LEGS], device=dev)   # articulation body ids of the wheels
     cmd_term = u.command_manager
     # command governor (W_CMDCLIP): wrap the velocity command term only when requested
     CCLIP = {}
@@ -278,6 +301,12 @@ def main():
             for i in range(n):
                 sel = torch.randperm(len(pool), generator=g_)[:k_]
                 MASK[i, [pool[j] for j in sel.tolist()]] = True
+        elif DMASK.startswith("mix:"):   # per env: k = 0, 1, 2, ... motors dead with the given probabilities
+            pk = torch.tensor([float(x) for x in DMASK[4:].split(",")]); pk = pk / pk.sum()
+            ks = torch.multinomial(pk, n, replacement=True, generator=g_)
+            for i in range(n):
+                sel = torch.randperm(nact, generator=g_)[:int(ks[i])]
+                MASK[i, sel.tolist()] = True
         elif DMASK.startswith("grp:"):
             groups = [[int(x) for x in g.split("+") if x != ""] for g in DMASK[4:].split(";")]
             for i in range(n):
@@ -376,15 +405,40 @@ def main():
     cmd_fix = {"v": None}
     if CMDSET:
         vterm.cfg.heading_command = False
-        cmd_fix["v"] = torch.tensor(CMDSET, device=dev)
+        cmd_fix["v"] = torch.tensor(CMDSET, device=dev).expand(n, 3).clone()   # per env (12-07)
 
         def _res_fix(env_ids):
-            vterm.vel_command_b[env_ids] = cmd_fix["v"]
+            vterm.vel_command_b[env_ids] = cmd_fix["v"][env_ids]
 
         def _upd_fix():
             vterm.vel_command_b[:] = cmd_fix["v"]
         vterm._resample_command, vterm._update_command = _res_fix, _upd_fix
         print("[CM] fixed command", CMDSET, "reverse at", CMDREV, flush=True)
+    rgen = torch.Generator(device="cpu").manual_seed(int(RSCEN) if RSCEN else 7)
+
+    def rand_cmd(m_):
+        c_ = torch.stack([torch.empty(m_).uniform_(-1, 1, generator=rgen), torch.empty(m_).uniform_(-0.6, 0.6, generator=rgen),
+                          torch.empty(m_).uniform_(-1, 1, generator=rgen)], -1)
+        return torch.where(torch.rand(m_, 1, generator=rgen) < 0.2, torch.zeros_like(c_), c_).to(dev)
+    rs = {}
+    if RSCEN:
+        U = lambda a, b: torch.empty(n).uniform_(a, b, generator=rgen)
+        Bm = lambda p: (torch.rand(n, generator=rgen) < p).float()
+        c_ = torch.stack([U(-1.5, 1.5), U(-1.0, 1.0), U(-1.5, 1.5)], -1)
+        c_ = torch.where(torch.rand(n, 1, generator=rgen) < 0.15, torch.zeros_like(c_), c_)
+        fa, fm, fon = U(0, 2 * math.pi), U(0, 80) * Bm(0.4), U(0, 10)
+        pa, pm, pt_ = U(0, 2 * math.pi), U(0, 3) * Bm(0.4), U(2, 18)
+        rs = {"cmd": c_, "force": torch.stack([fm * torch.cos(fa), fm * torch.sin(fa), torch.zeros(n)], -1), "force_on": (fon / 0.02).long(),
+              "push": torch.stack([pm * torch.cos(pa), pm * torch.sin(pa), torch.zeros(n)], -1), "push_t": (pt_ / 0.02).long()}
+        rs = {k: v.to(dev) for k, v in rs.items()}
+        cmd_fix["v"] = rs["cmd"].clone(); vterm.vel_command_b[:] = cmd_fix["v"]
+        bw_body = torch.tensor([base_id], device=dev, dtype=torch.int32)
+        print("[CM] random scenarios: seed", RSCEN, "| cmd env0..2", rs["cmd"][:3].tolist(), "| force on", (rs["force"].norm(dim=-1) > 0).float().mean().item(),
+              "| push on", (rs["push"].norm(dim=-1) > 0).float().mean().item(), "| zero cmd", (rs["cmd"].abs().sum(-1) == 0).float().mean().item(), flush=True)
+    if CMDRAND:
+        cmd_fix["v"] = rand_cmd(n); vterm.vel_command_b[:] = cmd_fix["v"]
+        print("[CM] random command sequence, period", CMDRAND, "steps; env0", cmd_fix["v"][0].tolist(), flush=True)
+    cmd_init = cmd_fix["v"].clone() if CMDSET else None   # every mode starts from the same command (12-07 fix)
     if BWR:
         bw_F = torch.tensor(BWR[:3], device=dev).expand(n, 1, 3).contiguous()
         bw_T = torch.tensor(BWR[3:], device=dev).expand(n, 1, 3).contiguous()
@@ -505,6 +559,11 @@ def main():
         with torch.inference_mode():
             random.seed(seed); np.random.seed(seed); torch.manual_seed(seed); torch.cuda.manual_seed(seed)
             ctx = set_fault(onset <= 0)
+            ctx0 = ctx.clone()
+            if CMDSET:
+                cmd_fix["v"] = cmd_init.clone(); rgen.manual_seed(1000 + (int(RSCEN) if RSCEN else 7))
+            if BWR:
+                bw_F = torch.tensor(BWR[:3], device=dev).expand(n, 1, 3).contiguous(); bw_T = torch.tensor(BWR[3:], device=dev).expand(n, 1, 3).contiguous()
             alive = torch.ones(n, device=dev)
             tot = torch.zeros(n, device=dev); post = torch.zeros(n, device=dev); steps = torch.zeros(n, device=dev)
             acc = {"height": torch.zeros(n, device=dev), "tilt": torch.zeros(n, device=dev),
@@ -517,7 +576,17 @@ def main():
                    "wheel_tau_s": torch.zeros((n, len(wheel_j)), device=dev), "leg_tau_s": torch.zeros((n, nl), device=dev),
                    "fj_dev": torch.zeros(n, device=dev),
                    "cmd_orig": torch.zeros((n, 3), device=dev), "verr_orig": torch.zeros(n, device=dev),
-                   "werr_orig": torch.zeros(n, device=dev), "werr": torch.zeros(n, device=dev)}
+                   "werr_orig": torch.zeros(n, device=dev), "werr": torch.zeros(n, device=dev),
+                   "ex": torch.zeros(n, device=dev), "ey": torch.zeros(n, device=dev), "ez": torch.zeros(n, device=dev),
+                   "wx2": torch.zeros(n, device=dev), "wy2": torch.zeros(n, device=dev), "gx": torch.zeros(n, device=dev),
+                   "gy": torch.zeros(n, device=dev), "gx2": torch.zeros(n, device=dev), "gy2": torch.zeros(n, device=dev),
+                   "jdev": torch.zeros(n, device=dev), "sat": torch.zeros(n, device=dev), "jlim": torch.zeros(n, device=dev),
+                   "arate": torch.zeros(n, device=dev)}
+            a_prev = None
+            TS_K = list(range(249, T - 1, 250))
+            ts = {k: torch.zeros((n, len(TS_K)), device=dev) for k in ("disp", "yaw", "jdev", "h", "wcreep", "wvel", "znorm", "zdrift", "alpha", "up")} if TSER else {}
+            z0 = None
+            wcreep = torch.zeros(n, device=dev); p0 = None; yaw_0 = None
             cc["on"] = False
             cmd_onset = torch.zeros((n, 3), device=dev)
             sums = {k: torch.zeros(n, device=dev) for k in ("trk_orig", "trk_clip", "prog")}
@@ -540,6 +609,7 @@ def main():
             # capability-map per-mode state
             tfall = torch.full((n,), -1, device=dev, dtype=torch.long)
             fail_pg = torch.zeros((n, 3), device=dev); fail_h = torch.zeros(n, device=dev); fail_v = torch.zeros((n, 3), device=dev)
+            fail_fn = torch.zeros((n, 4), device=dev)
             power = torch.zeros(n, device=dev)
             # (12-06 fix) the last step T-1 is the time-out step: the env is reset inside step(), so its robot state is the
             # reset pose and wl is 0 -> 'upright at 20 s' was always 0. Record the end value at T-2 (19.96 s) instead.
@@ -600,6 +670,32 @@ def main():
                     if mode == modes[0]:
                         print(f"[CM] push t={t} v_w before env0 {robot.data.root_vel_w[0].tolist()} after {v_[0].tolist()}", flush=True)
                     robot.write_root_velocity_to_sim(v_)
+                if t in CMDSEQ and t != min(CMDSEQ):
+                    cmd_fix["v"][:] = torch.tensor(CMDSEQ[t], device=dev); vterm.vel_command_b[:] = cmd_fix["v"]
+                    if mode == modes[0]:
+                        print(f"[CM] command sequence t={t}: {vterm.vel_command_b[0].tolist()}", flush=True)
+                if CMDRAND and t > 0 and t % CMDRAND == 0:
+                    cmd_fix["v"] = rand_cmd(n); vterm.vel_command_b[:] = cmd_fix["v"]
+                if t == DOFF:
+                    if BWR:
+                        bw_F = torch.zeros_like(bw_F); bw_T = torch.zeros_like(bw_T)
+                    if MASK is not None or ftype != "none":
+                        ctx = set_fault(False)
+                    if mode == modes[0]:
+                        print(f"[CM] disturbance removed at t={t} (wrench 0, faults healed); strength legs min {legs._effort_scale.min().item():.2f}", flush=True)
+                if RSCEN:
+                    pm_ = rs["push_t"] == t
+                    if pm_.any():
+                        v_ = robot.data.root_vel_w.clone()
+                        qw, qx, qy, qz = robot.data.root_quat_w.unbind(-1)
+                        yw = torch.atan2(2 * (qw * qz + qx * qy), 1 - 2 * (qy * qy + qz * qz))
+                        v_[pm_, 0] += (torch.cos(yw) * rs["push"][:, 0] - torch.sin(yw) * rs["push"][:, 1])[pm_]
+                        v_[pm_, 1] += (torch.sin(yw) * rs["push"][:, 0] + torch.cos(yw) * rs["push"][:, 1])[pm_]
+                        robot.write_root_velocity_to_sim(v_)
+                if CMDSET and t == CMDSTOP:
+                    cmd_fix["v"] = torch.zeros_like(cmd_fix["v"]); vterm.vel_command_b[:] = cmd_fix["v"]
+                    if mode == modes[0]:
+                        print(f"[CM] command stopped at t={t}: {vterm.vel_command_b[0].tolist()}", flush=True)
                 if CMDSET and t == CMDREV:
                     cmd_fix["v"] = -cmd_fix["v"]; vterm.vel_command_b[:] = cmd_fix["v"]
                     if mode == modes[0]:
@@ -630,6 +726,28 @@ def main():
                 wrench.apply()
                 if BWR:
                     robot.permanent_wrench_composer.set_forces_and_torques(forces=bw_F, torques=bw_T, body_ids=bw_body, is_global=False)
+                if RSCEN:
+                    rF = (rs["force"] * (t >= rs["force_on"]).float()[:, None])[:, None, :].contiguous()
+                    robot.permanent_wrench_composer.set_forces_and_torques(forces=rF, torques=torch.zeros_like(rF), body_ids=bw_body, is_global=False)
+                if t == 100 and mode == modes[0]:
+                    try:   # quasi-static lateral tip-over force: F = m g (half track) / h_CoM, from the simulated pose
+                        d_ = robot.data; ms_all = d_.default_mass.to(dev)                     # (n, bodies)
+                        bp = body_pos(); M_ = ms_all.sum(-1)
+                        com = (bp * ms_all[..., None]).sum(1) / M_[:, None]
+                        hc = com[:, 2] - u.scene.env_origins[:, 2]
+                        fp = bp[:, bid_feet] - d_.root_pos_w[:, None, :]
+                        qw, qx, qy, qz = d_.root_quat_w.unbind(-1); yw = torch.atan2(2 * (qw * qz + qx * qy), 1 - 2 * (qy * qy + qz * qz))
+                        ylat = -torch.sin(yw)[:, None] * fp[..., 0] + torch.cos(yw)[:, None] * fp[..., 1]     # lateral offset in heading frame
+                        half = (ylat[:, [0, 2]].mean(-1) - ylat[:, [1, 3]].mean(-1)) / 2
+                        hct = hc - 0.0   # wheel contact is at ground level
+                        ftip = M_ * 9.81 * half / hct
+                        fn_ = sensor.data.net_forces_w[:, foot_ids, 2]
+                        print(f"[CM] geometry t=100 (mean over envs): total mass {M_.mean().item():.2f} kg | CoM height {hc.mean().item():.3f} m | "
+                              f"half track (wheel centres, heading frame) {half.mean().item():.4f} m | quasi-static lateral tip-over force {ftip.mean().item():.1f} N "
+                              f"(p10/p90 {ftip.quantile(0.1).item():.1f}/{ftip.quantile(0.9).item():.1f}) | wheel normal forces FL FR RL RR {fn_.mean(0).tolist()}", flush=True)
+                        npz["geom_ftip"] = ftip.cpu().numpy(); npz["geom_hcom"] = hc.cpu().numpy(); npz["geom_half"] = half.cpu().numpy(); npz["geom_mass"] = M_.cpu().numpy()
+                    except Exception as ex_:
+                        print("[CM] geometry readout failed:", ex_, flush=True)
                 if t in (100, 400) and mode == modes[0]:
                     d_ = robot.data
                     print(f"[CM] t={t} state check: base z mean {d_.root_pos_w[:, 2].mean().item():.3f} | v_b mean {d_.root_lin_vel_b.mean(0).tolist()}"
@@ -644,12 +762,14 @@ def main():
                 if t in (5, 6) and mode == modes[0] and (ANOISE > 0 or ADELAY > 0):
                     print(f"[CM] t={t} applied vs policy action |diff| mean {(a - a_pol).abs().mean().item():.4f} (delay {ADELAY}, noise {ANOISE})", flush=True)
                 d_ = robot.data
+                pre_fn = sensor.data.net_forces_w[:, foot_ids, 2].clone()   # wheel normal forces (FL FR RL RR) the step before
                 pre_pg = d_.projected_gravity_b.clone(); pre_h = (d_.root_pos_w[:, 2] - u.scene.env_origins[:, 2]).clone()
                 pre_v = torch.cat([d_.root_lin_vel_b[:, :2], d_.root_ang_vel_b[:, 2:3]], -1).clone()
                 if t == 50 and mode == modes[0] and TLIM != 1.0:
                     print(f"[CM] t=50 max |applied tau| legs {d_.applied_torque[:, leg_j].abs().max().item():.2f}"
                           f" wheels {d_.applied_torque[:, wheel_j].abs().max().item():.2f}", flush=True)
                 obs, rew, dones, _ = env.step(a)
+                a_prev = a_pol.clone()
                 if t == 3 and mode == modes[0] and (Rg is not None or gyro_b is not None or enc_vec is not None):
                     o2 = corrupt(obs)
                     print(f"[CM] obs corruption env0: max |diff| {(o2 - obs)[0].abs().max().item():.4f} at cols {torch.nonzero((o2 - obs)[0].abs() > 1e-6).flatten().tolist()}", flush=True)
@@ -687,6 +807,16 @@ def main():
                     acc["werr_orig"] += (co[:, 2] - d.root_ang_vel_b[:, 2]).abs() * w
                     acc["werr"] += (cmd[:, 2] - d.root_ang_vel_b[:, 2]).abs() * w
                     acc["speed"] += d.root_lin_vel_b[:, :2].norm(dim=-1) * w
+                    acc["ex"] += (co[:, 0] - d.root_lin_vel_b[:, 0]).abs() * w; acc["ey"] += (co[:, 1] - d.root_lin_vel_b[:, 1]).abs() * w
+                    acc["ez"] += (co[:, 2] - d.root_ang_vel_b[:, 2]).abs() * w
+                    acc["wx2"] += d.root_ang_vel_b[:, 0] ** 2 * w; acc["wy2"] += d.root_ang_vel_b[:, 1] ** 2 * w
+                    acc["gx"] += d.projected_gravity_b[:, 0] * w; acc["gy"] += d.projected_gravity_b[:, 1] * w
+                    acc["gx2"] += d.projected_gravity_b[:, 0] ** 2 * w; acc["gy2"] += d.projected_gravity_b[:, 1] ** 2 * w
+                    acc["jdev"] += (d.joint_pos[:, leg_j] - d.default_joint_pos[:, leg_j]).abs().mean(-1) * w
+                    acc["sat"] += (d.applied_torque[:, leg_j].abs() >= 0.95 * legs.effort_limit.reshape(-1)[0] * legs._effort_scale.clamp(min=1e-3)).float().mean(-1) * w
+                    sl_ = d.soft_joint_pos_limits[:, leg_j]
+                    acc["jlim"] += torch.minimum(d.joint_pos[:, leg_j] - sl_[..., 0], sl_[..., 1] - d.joint_pos[:, leg_j]).min(-1)[0] * w
+                    acc["arate"] += ((a_pol - a_prev).abs().mean(-1) if a_prev is not None else torch.zeros(n, device=dev)) * w
                     acc["alpha"] += alpha * w
                     if len(wheel_j):
                         acc["wheel_speed"] += d.joint_vel[:, wheel_j].abs() * w[:, None]
@@ -749,7 +879,7 @@ def main():
                 # capability-map logging: first fall (state of the step before), power, recovery / upright metrics
                 newf = (term > 0) & (alive > 0)
                 if newf.any():
-                    tfall[newf] = t; fail_pg[newf] = pre_pg[newf]; fail_h[newf] = pre_h[newf]; fail_v[newf] = pre_v[newf]
+                    tfall[newf] = t; fail_pg[newf] = pre_pg[newf]; fail_h[newf] = pre_h[newf]; fail_v[newf] = pre_v[newf]; fail_fn[newf] = pre_fn[newf]
                 dd = robot.data
                 wl = alive * (1 - dones.float())
                 power += (dd.applied_torque * dd.joint_vel).abs().sum(-1) * wl
@@ -767,6 +897,30 @@ def main():
                 if t >= 250:
                     win["prog_5_20"] += (dd.root_lin_vel_b[:, :2] * cmdn[:, :2]).sum(-1) / cmdn[:, :2].norm(dim=-1).clamp(min=1e-6) * upr * u.step_dt
                     win["upfrac"] += upr
+                if TSER:
+                    qw, qx, qy, qz = dd.root_quat_w.unbind(-1)
+                    yw_ = torch.atan2(2 * (qw * qz + qx * qy), 1 - 2 * (qy * qy + qz * qz))
+                    if p0 is None or t == onset:
+                        p0 = dd.root_pos_w[:, :2].clone(); yaw_0 = yw_.clone(); wcreep.zero_()
+                        if ac.history_epinet:
+                            z0 = ac.encode_history_epinet(oh)[0].reshape(n, -1).clone()
+                    if len(wheel_j):
+                        wcreep += dd.joint_vel[:, wheel_j].mean(-1) * u.step_dt   # signed mean wheel rotation (rad)
+                    if t in TS_K:
+                        k_ = TS_K.index(t); wl2 = alive * (1 - term)
+                        dyw = torch.atan2(torch.sin(yw_ - yaw_0), torch.cos(yw_ - yaw_0))
+                        ts["disp"][:, k_] = (dd.root_pos_w[:, :2] - p0).norm(dim=-1) * wl2
+                        ts["yaw"][:, k_] = dyw.abs() * wl2
+                        ts["jdev"][:, k_] = (dd.joint_pos[:, leg_j] - dd.default_joint_pos[:, leg_j]).abs().mean(-1) * wl2
+                        ts["h"][:, k_] = (dd.root_pos_w[:, 2] - u.scene.env_origins[:, 2]) * wl2
+                        ts["wcreep"][:, k_] = wcreep.abs() * wl2
+                        if len(wheel_j):
+                            ts["wvel"][:, k_] = dd.joint_vel[:, wheel_j].abs().mean(-1) * wl2   # instantaneous wheel speed (rad/s)
+                        if ac.history_epinet and z0 is not None:   # history-estimated latent (what 'gram' mode uses) and its gate
+                            zh = ac.encode_history_epinet(oh)[0].reshape(n, -1)
+                            ts["znorm"][:, k_] = zh.norm(dim=-1) * wl2; ts["zdrift"][:, k_] = (zh - z0).norm(dim=-1) * wl2
+                            ts["alpha"][:, k_] = alpha * wl2
+                        ts["up"][:, k_] = wl2
                 alive = alive * (1 - term)
             sc = steps.clamp(min=1)
             m = {"norm_return_mean": (tot / 30).mean().item(), "norm_return_sem": ((tot / 30).std() / n ** 0.5).item(),
@@ -778,6 +932,40 @@ def main():
                          "hist_s": np.histogram(tf[fell] * u.step_dt, bins=[0, 1, 2, 5, 10, 15, 20.1])[0].tolist()}
             m["upright"] = {str(k): float(v.mean().item()) for k, v in up_at.items()}
             m["power_mean"] = float((power / sc).mean().item())
+            sv_ = alive > 0
+            if sv_.any():
+                ga = lambda k: (acc[k] / sc)[sv_]
+                m["extra"] = {"ex": float(ga("ex").mean()), "ey": float(ga("ey").mean()), "ez": float(ga("ez").mean()),
+                              "roll_rate_rms": float(ga("wx2").mean().sqrt()), "pitch_rate_rms": float(ga("wy2").mean().sqrt()),
+                              "roll_std": float((ga("gy2") - ga("gy") ** 2).clamp(min=0).sqrt().mean()),   # g_y ~ roll
+                              "pitch_std": float((ga("gx2") - ga("gx") ** 2).clamp(min=0).sqrt().mean()),
+                              "jdev": float(ga("jdev").mean()), "power_surv": float((power / sc)[sv_].mean()), "n_surv": int(sv_.sum()),
+                              "sat_frac": float(ga("sat").mean()), "jlim_margin": float(ga("jlim").mean()), "act_rate": float(ga("arate").mean()),
+                              "height": float(ga("height").mean()), "foot_duty": [float(x) for x in (acc["foot_duty"] / sc[:, None])[sv_].mean(0)]}
+            if RSCEN and mode == modes[0]:
+                for k_, v_ in rs.items():
+                    npz["rs_" + k_] = v_.cpu().numpy()
+                npz["rs_ctx0"] = ctx0.cpu().numpy()
+                try:
+                    ms_ = robot.root_physx_view.get_masses()[:, base_id] - robot.data.default_mass[:, base_id].cpu()
+                    mt_ = robot.root_physx_view.get_material_properties()   # (n, shapes, 3): static, dynamic, restitution
+                    fb_ = robot.find_bodies("FL_foot")[0][0]
+                    nsh_ = [robot._physics_sim_view.create_rigid_body_view(lp).max_shapes for lp in robot.root_physx_view.link_paths[0]]
+                    npz["rs_mass_add"] = ms_.numpy(); npz["rs_mu_static"] = mt_[:, sum(nsh_[:fb_]), 0].numpy()
+                    print("[CM] random scenarios: mass add env0..3", ms_[:4].tolist(), "| FL wheel static mu env0..3", mt_[:4, sum(nsh_[:fb_]), 0].tolist(), flush=True)
+                except Exception as ex_:
+                    print("[CM] random scenarios: mass / friction readout failed:", ex_, flush=True)
+            if TSER:
+                m["tseries"] = {"t_s": [round((k + 1) * u.step_dt, 2) for k in TS_K]}
+                for k_, v_ in ts.items():
+                    npz[mode + "_ts_" + k_] = v_.cpu().numpy()
+                    if k_ != "up":
+                        m["tseries"][k_] = [float(v_[:, i].sum() / ts["up"][:, i].sum().clamp(min=1)) for i in range(len(TS_K))]
+                m["tseries"]["alive"] = [float(ts["up"][:, i].mean()) for i in range(len(TS_K))]
+                print(f"[CM] {mode} tseries (survivors) disp m {[round(x, 3) for x in m['tseries']['disp']]} | yaw rad "
+                      f"{[round(x, 3) for x in m['tseries']['yaw']]} | jdev rad {[round(x, 3) for x in m['tseries']['jdev']]} | h "
+                      f"{[round(x, 3) for x in m['tseries']['h']]}", flush=True)
+            npz[mode + "_fail_fn"] = fail_fn.cpu().numpy()
             npz[mode + "_tfall"] = tf; npz[mode + "_fail_pg"] = fail_pg.cpu().numpy(); npz[mode + "_fail_h"] = fail_h.cpu().numpy()
             npz[mode + "_fail_v"] = fail_v.cpu().numpy(); npz[mode + "_power"] = (power / sc).cpu().numpy()
             npz[mode + "_trec"] = t_rec.cpu().numpy()

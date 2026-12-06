@@ -1,0 +1,6 @@
+# label|policy|alg|mode|scenario names (sc_v1207.txt)
+K1|nofault|gram|gram|drive_vx10,diag_vx07_vy07,turn_vx10_wz10,turn_vx15_wz15,spin_wz20,stand_40s,stop_after_drive,teleop_switch,force_lat60,force_fore80,push_lat300,push_fore300,force_lat40_stand,force_lat40_turn,force_lat60_off,kill_FL_calf,kill_FL_thigh,kill_4wheels,kill_seq_calfs,kill_heal,kill_FL_leg,k1_mass12,k1_fric01,k1_pushlat,fric01_turn
+K1|nofault|gram|zero|force_lat60,push_lat300,force_lat40_turn,force_lat60_off,kill_4wheels,k1_pushlat,turn_vx10_wz10
+K1|nofault|gram|full|force_lat60,kill_4wheels
+M0|2026-12-05_23-12-25_go2w_dr_nofault_s1|domain_rand|gram|drive_vx10,diag_vx07_vy07,turn_vx10_wz10,spin_wz20,stand_40s,stop_after_drive,teleop_switch,force_lat60,push_lat300,push_fore300,force_lat40_turn,kill_FL_calf,kill_4wheels,kill_seq_calfs,k1_mass12,fric01_turn
+M2|fault|gram|gram|diag_vx07_vy07,turn_vx10_wz10,turn_vx15_wz15,stand_40s,stop_after_drive,force_lat60,push_lat300,kill_FL_calf,kill_seq_calfs,kill_FL_leg

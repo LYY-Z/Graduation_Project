@@ -1,0 +1,31 @@
+# 12-07 video set (capability map). name | seconds | t: command ; ... | what to look at
+# naming: <condition>; the recorder writes <run>_<name>_<mode>.mp4, renamed later to <condition>__<model>_<mode>.mp4
+# 01 basic motion (impressions 1, 4)
+drive_vx10        | 12 | 0: cmd 1.0 0 0 | straight driving 1 m/s (reference)
+diag_vx07_vy07    | 12 | 0: cmd 0.7 0.7 0 | diagonal 1 m/s (impression 1: nimble)
+turn_vx10_wz10    | 15 | 0: cmd 1.0 0 1.0 | drive 1 m/s while turning 1 rad/s (impression 1: clumsy?)
+turn_vx15_wz15    | 15 | 0: cmd 1.5 0 1.5 | fast drive while turning fast
+spin_wz20         | 12 | 0: cmd 0 0 2.0 | turn on the spot 2 rad/s (M0 better than K1 in the data)
+stand_40s         | 40 | 0: cmd 0 0 0 | zero command for 40 s (impression 4: posture distorts slowly?)
+stop_after_drive  | 18 | 0: cmd 1.0 0 0 ; 5: cmd 0 0 0 | drive then stop at 5 s, watch the 13 s after stopping
+teleop_switch     | 20 | 0: cmd 1 0 0 ; 3: cmd 0 0.6 0 ; 6: cmd -0.5 0 0 ; 9: cmd 0.5 0 1 ; 12: cmd 0 0 0 ; 15: cmd 1 0 -1 | quick command changes like a joystick
+# 02 external disturbance (impression 2) - lateral vs fore-aft, standing vs turning
+force_lat60       | 15 | 0: cmd 1.0 0 0 ; 3: force 0 60 0 | constant 60 N from the side from 3 s (zero beats gram in the data)
+force_fore80      | 15 | 0: cmd 1.0 0 0 ; 3: force 80 0 0 | constant 80 N from behind from 3 s
+push_lat300       | 12 | 0: cmd 1.0 0 0 ; 4: push y 300 0.2 | side kick 300 N x 0.2 s (about 4 m/s)
+push_fore300      | 12 | 0: cmd 1.0 0 0 ; 4: push x 300 0.2 | kick from behind, same size
+force_lat40_stand | 15 | 0: cmd 0 0 0 ; 3: force 0 40 0 | 40 N from the side while standing
+force_lat40_turn  | 15 | 0: cmd 1.0 0 1.0 ; 3: force 0 40 0 | 40 N from the side while driving and turning
+force_lat60_off   | 18 | 0: cmd 1.0 0 0 ; 3: force 0 60 0 ; 9: force 0 0 0 | force removed at 9 s: back to normal?
+# 03 internal disturbance - motors (impression 3)
+kill_FL_calf      | 15 | 0: cmd 0.8 0 0 ; 5: kill FL_calf | one knee motor off at 5 s
+kill_FL_thigh     | 15 | 0: cmd 0.8 0 0 ; 5: kill FL_thigh | one thigh motor off at 5 s
+kill_4wheels      | 15 | 0: cmd 1.0 0 0 ; 4: kill FL_wheel FR_wheel RL_wheel RR_wheel | all 4 wheel motors off (zero beats gram, teacher worst)
+kill_seq_calfs    | 20 | 0: cmd 0.8 0 0 ; 4: kill FL_calf ; 9: kill FR_calf ; 14: kill RL_calf | knees off one by one (1, 2 mirrored, 3)
+kill_heal         | 20 | 0: cmd 0.8 0 0 ; 4: kill FL_calf FL_thigh ; 12: heal | two motors off, then repaired at 12 s
+kill_FL_leg       | 15 | 0: cmd 0.5 0 0 ; 4: kill FL | whole front-left leg off (hip, thigh, knee, wheel)
+# 05 combined disturbance
+k1_mass12         | 15 | 0: mass 12 ; 0: cmd 1.0 0 0 ; 5: kill FL_calf | 12 kg load + one knee off (worse than the product of the two)
+k1_fric01         | 15 | 0: fric 0.1 ; 0: cmd 1.0 0 0 ; 5: kill FL_calf | ice + one knee off
+k1_pushlat        | 15 | 0: cmd 1.0 0 0 ; 4: kill FL_calf ; 8: push y 150 0.2 | one knee off, then a side kick
+fric01_turn       | 15 | 0: fric 0.1 ; 0: cmd 1.0 0 1.0 | ice while driving and turning

@@ -1,0 +1,71 @@
+# folder | out name | title | detail (numbers: 2048-robot eval, seed 1, deployed mode unless noted) | panels glob=label
+01_基本运动能力 | drive_vx10__K1对M0_部署 | 直行 1 m/s（参照） | 评估：K1 存活 1.00、M0 0.99（单种子） | K1_gram/*_drive_vx10_gram.mp4=K1 GRAM 原版 ; M0_gram/*_drive_vx10_gram.mp4=M0 原生 DR
+01_基本运动能力 | diag_vx07_vy07__K1对M0_部署 | 斜着走 0.7+0.7 m/s（印象①：灵活） | 看：车身是否保持朝向、速度跟得上 | K1_gram/*_diag_vx07_vy07_gram.mp4=K1 ; M0_gram/*_diag_vx07_vy07_gram.mp4=M0
+01_基本运动能力 | turn_vx10_wz10__K1对M0_部署 | 边走边转 1 m/s + 1 rad/s（印象①：笨拙？） | 冒烟 64 只：K1 存活 0.63（单项 vx 1.00、wz 0.81）；G1 正式结果见 index | K1_gram/*_turn_vx10_wz10_gram.mp4=K1 ; M0_gram/*_turn_vx10_wz10_gram.mp4=M0
+01_基本运动能力 | turn_vx15_wz15__K1_部署 | 快速边走边转 1.5 m/s + 1.5 rad/s（训练范围外） | 看：横滚、外侧轮是否离地 | K1_gram/*_turn_vx15_wz15_gram.mp4=K1
+01_基本运动能力 | spin_wz20__K1对M0_部署 | 原地转 2 rad/s（数据里 M0 比 K1 好） | 评估：K1 存活 0.35、M0 0.77（单种子） | K1_gram/*_spin_wz20_gram.mp4=K1 ; M0_gram/*_spin_wz20_gram.mp4=M0
+01_基本运动能力 | stand_40s__K1对M0_部署 | 零指令站 40 秒（印象④：姿态慢慢变形？） | 看：位置 / 朝向漂移、腿姿；G2 的 120 秒数值见 index | K1_gram/*_stand_40s_gram.mp4=K1 ; M0_gram/*_stand_40s_gram.mp4=M0
+01_基本运动能力 | stop_after_drive__K1对M0_部署 | 直行 5 秒后停车 | 冒烟：K1 停后 15 秒内滑动约 0.36 m、偏航漂移约 0.08 rad | K1_gram/*_stop_after_drive_gram.mp4=K1 ; M0_gram/*_stop_after_drive_gram.mp4=M0
+01_基本运动能力 | teleop_switch__K1对M0_部署 | 像遥控一样每 3 秒换指令 | 看：切换瞬间的晃动和恢复 | K1_gram/*_teleop_switch_gram.mp4=K1 ; M0_gram/*_teleop_switch_gram.mp4=M0
+02_外部扰动 | force_lat60__K1对M0_部署 | 侧向恒力 60 N（第 3 秒起） | 评估：K1 存活 0.24、M0 0.00（单种子） | K1_gram/*_force_lat60_gram.mp4=K1 ; M0_gram/*_force_lat60_gram.mp4=M0
+02_外部扰动 | force_fore80__K1_部署 | 从后面推的恒力 80 N | 评估：K1 存活 0.68、M0 0.01 | K1_gram/*_force_fore80_gram.mp4=K1
+02_外部扰动 | push_lat_vs_fore__K1_部署 | 同样大小的一脚：侧踢 vs 从后踢（约 3 m/s） | 评估（3 m/s）：侧向 0.66、向前 0.98；4 m/s：0.25 vs 0.61 | K1_gram/*_push_lat300_gram.mp4=侧踢 ; K1_gram/*_push_fore300_gram.mp4=从后踢
+02_外部扰动 | push_lat300__K1对M0_部署 | 侧踢 300 N × 0.2 s（约 3 m/s） | 评估（3 m/s）：K1 0.66、M0 0.18 | K1_gram/*_push_lat300_gram.mp4=K1 ; M0_gram/*_push_lat300_gram.mp4=M0
+02_外部扰动 | push_fore300__K1对M0_部署 | 从后踢 300 N × 0.2 s | 评估（3 m/s）：K1 0.98、M0 0.65 | K1_gram/*_push_fore300_gram.mp4=K1 ; M0_gram/*_push_fore300_gram.mp4=M0
+02_外部扰动 | lat40_stand_vs_turn__K1_部署 | 侧向 40 N：站着 vs 边走边转（扰动 × 指令） | 评估（随机直行指令下）：K1 0.89；G4 的分指令结果见 index | K1_gram/*_force_lat40_stand_gram.mp4=站着 ; K1_gram/*_force_lat40_turn_gram.mp4=边走边转
+02_外部扰动 | force_lat40_turn__K1对M0_部署 | 侧向 40 N + 边走边转 | 评估（直行）：K1 0.89、M0 0.12 | K1_gram/*_force_lat40_turn_gram.mp4=K1 ; M0_gram/*_force_lat40_turn_gram.mp4=M0
+02_外部扰动 | force_lat60_off__K1_部署 | 侧向 60 N，第 9 秒撤掉：能回到正常吗 | G5 的数值见 index | K1_gram/*_force_lat60_off_gram.mp4=K1
+03_内部扰动_电机 | kill_FL_calf__K1对M0_部署 | 第 5 秒关掉左前膝电机 | 评估（坏 1 个腿关节，随机）：K1 0.54、M0 0.43 | K1_gram/*_kill_FL_calf_gram.mp4=K1 ; M0_gram/*_kill_FL_calf_gram.mp4=M0
+03_内部扰动_电机 | kill_FL_thigh__K1_部署 | 第 5 秒关掉左前大腿电机 | 看：哪条腿先塌、是否改成拖着走 | K1_gram/*_kill_FL_thigh_gram.mp4=K1
+03_内部扰动_电机 | kill_4wheels__K1对M0_部署 | 4 个轮电机全关（只剩腿） | 评估：K1 0.56、M0 0.28 | K1_gram/*_kill_4wheels_gram.mp4=K1 ; M0_gram/*_kill_4wheels_gram.mp4=M0
+03_内部扰动_电机 | kill_seq_calfs__K1对M0_部署 | 膝电机一个接一个关（4、9、14 秒：1 个 → 左右对称 2 个 → 3 个） | 印象③：关得多一定更差吗？G3 逐配置见 index | K1_gram/*_kill_seq_calfs_gram.mp4=K1 ; M0_gram/*_kill_seq_calfs_gram.mp4=M0
+03_内部扰动_电机 | kill_heal__K1_部署 | 关 2 个（左前膝 + 大腿），第 12 秒修好 | 看：修好后能否回到正常姿态 | K1_gram/*_kill_heal_gram.mp4=K1
+03_内部扰动_电机 | kill_FL_leg__K1_部署 | 整条左前腿（3 关节 + 轮）关掉 | 评估：K1 0.01、M2 0.15 | K1_gram/*_kill_FL_leg_gram.mp4=K1
+04_自适应开关_gram对zero | force_lat60__K1_部署对zero对教师 | 侧向 60 N：部署 vs 隐变量置零 vs 教师（zero 赢的例子） | 评估：部署 0.24、zero 0.56、教师 0.21（单种子） | K1_gram/*_force_lat60_gram.mp4=部署 ; K1_zero/*_force_lat60_zero.mp4=z=0 ; K1_full/*_force_lat60_full.mp4=教师
+04_自适应开关_gram对zero | kill_4wheels__K1_部署对zero对教师 | 4 个轮全关：教师反而最差 | 评估：部署 0.56、zero 0.67、教师 0.39 | K1_gram/*_kill_4wheels_gram.mp4=部署 ; K1_zero/*_kill_4wheels_zero.mp4=z=0 ; K1_full/*_kill_4wheels_full.mp4=教师
+04_自适应开关_gram对zero | push_lat300__K1_部署对zero | 侧踢约 3 m/s | 评估：部署 0.66、zero 0.79 | K1_gram/*_push_lat300_gram.mp4=部署 ; K1_zero/*_push_lat300_zero.mp4=z=0
+04_自适应开关_gram对zero | force_lat40_turn__K1_部署对zero | 侧向 40 N + 边走边转 | G4 的数值见 index | K1_gram/*_force_lat40_turn_gram.mp4=部署 ; K1_zero/*_force_lat40_turn_zero.mp4=z=0
+04_自适应开关_gram对zero | force_lat60_off__K1_部署对zero | 侧向 60 N 第 9 秒撤掉 | G5 的数值见 index | K1_gram/*_force_lat60_off_gram.mp4=部署 ; K1_zero/*_force_lat60_off_zero.mp4=z=0
+04_自适应开关_gram对zero | k1_pushlat__K1_部署对zero | 坏 1 个膝 + 侧踢 | 评估（坏 1 个 + 侧向 2 m/s）：部署 0.49、zero 0.52 | K1_gram/*_k1_pushlat_gram.mp4=部署 ; K1_zero/*_k1_pushlat_zero.mp4=z=0
+04_自适应开关_gram对zero | turn_vx10_wz10__K1_部署对zero | 边走边转（gram 赢的方向？） | 评估（单独 wz=1）：部署 0.81、zero 0.73 | K1_gram/*_turn_vx10_wz10_gram.mp4=部署 ; K1_zero/*_turn_vx10_wz10_zero.mp4=z=0
+05_组合扰动 | k1_mass12__K1对M0_部署 | 12 kg 负载 + 第 5 秒关左前膝 | 评估：K1 0.20（两个单项相乘预测 0.50）、M0 0.08 | K1_gram/*_k1_mass12_gram.mp4=K1 ; M0_gram/*_k1_mass12_gram.mp4=M0
+05_组合扰动 | single_vs_combined__K1_部署 | 只坏 1 个膝 vs 坏膝 + 12 kg | 组合比"相互独立"差 0.31（E3.1，单种子） | K1_gram/*_kill_FL_calf_gram.mp4=只坏膝 ; K1_gram/*_k1_mass12_gram.mp4=坏膝+12kg
+05_组合扰动 | k1_fric01__K1_部署 | 冰面（摩擦 ×0.1）+ 关左前膝 | 评估：K1 0.48（预测 0.64） | K1_gram/*_k1_fric01_gram.mp4=K1
+05_组合扰动 | k1_pushlat__K1_部署 | 关左前膝后侧踢 | 评估：0.49（预测 0.62） | K1_gram/*_k1_pushlat_gram.mp4=K1
+05_组合扰动 | fric01_turn__K1对M0_部署 | 冰面上边走边转 | 评估（冰面直行）：K1 1.00 / 分数 0.45，M0 0.95 / 0.63 | K1_gram/*_fric01_turn_gram.mp4=K1 ; M0_gram/*_fric01_turn_gram.mp4=M0
+08_学生印象_M2故障模型 | diag_vs_turn__M2_部署 | 学生开的模型（M2）：斜着走 vs 边走边转（印象①） | M2 = GRAM + 单电机故障训练，不是 K1 | M2_gram/*_diag_vx07_vy07_gram.mp4=斜着走 ; M2_gram/*_turn_vx10_wz10_gram.mp4=边走边转
+08_学生印象_M2故障模型 | turn_vx10_wz10__M2对K1 | 边走边转：M2 vs K1 | 印象是在 M2 上得到的 | M2_gram/*_turn_vx10_wz10_gram.mp4=M2 ; K1_gram/*_turn_vx10_wz10_gram.mp4=K1
+08_学生印象_M2故障模型 | turn_vx15_wz15__M2_部署 | 快速边走边转（M2） | — | M2_gram/*_turn_vx15_wz15_gram.mp4=M2
+08_学生印象_M2故障模型 | stand_40s__M2对K1 | 站 40 秒（印象④） | 看：姿态是否慢慢变 | M2_gram/*_stand_40s_gram.mp4=M2 ; K1_gram/*_stand_40s_gram.mp4=K1
+08_学生印象_M2故障模型 | stop_after_drive__M2对K1 | 停车后（印象④） | — | M2_gram/*_stop_after_drive_gram.mp4=M2 ; K1_gram/*_stop_after_drive_gram.mp4=K1
+08_学生印象_M2故障模型 | force_lat60__M2对K1 | 侧向 60 N（印象②：抗外力） | 评估：M2 0.24、K1 0.24 | M2_gram/*_force_lat60_gram.mp4=M2 ; K1_gram/*_force_lat60_gram.mp4=K1
+08_学生印象_M2故障模型 | push_lat300__M2对K1 | 侧踢（印象②） | 评估（3 m/s）：M2 0.76、K1 0.66 | M2_gram/*_push_lat300_gram.mp4=M2 ; K1_gram/*_push_lat300_gram.mp4=K1
+08_学生印象_M2故障模型 | kill_FL_calf__M2对K1 | 关左前膝（印象③） | 评估（坏 1 个腿关节）：M2 0.95、K1 0.54 | M2_gram/*_kill_FL_calf_gram.mp4=M2 ; K1_gram/*_kill_FL_calf_gram.mp4=K1
+08_学生印象_M2故障模型 | kill_seq_calfs__M2对K1 | 膝一个接一个关（印象③ 的非单调） | 评估（随机坏 1/2/3 个）：M2 0.97/0.70/0.31 | M2_gram/*_kill_seq_calfs_gram.mp4=M2 ; K1_gram/*_kill_seq_calfs_gram.mp4=K1
+08_学生印象_M2故障模型 | kill_FL_leg__M2对K1 | 整条左前腿关掉 | 评估：M2 0.15、K1 0.01 | M2_gram/*_kill_FL_leg_gram.mp4=M2 ; K1_gram/*_kill_FL_leg_gram.mp4=K1
+09_随机搜索发现 | A_lateral_1__K1_部署对zero | 随机搜索：只有部署摔的场景（侧向恒力 77 N + 斜行转弯） | 评估里这一只：部署摔、z=0 和教师没摔；视频是重放一次，结果可能不同 | K1S_gram/*_A_gram_falls_zero_ok_lateral_1_gram.mp4=部署 ; K1S_zero/*_A_gram_falls_zero_ok_lateral_1_zero.mp4=z=0
+09_随机搜索发现 | A_lateral_2__K1_部署对zero | 随机搜索：只有部署摔（侧向 61 N、7 kg、摩擦 0.17） | 8192 个场景里"只有部署摔"402 个，集中在侧向恒力 ≥ 40 N（×2.0） | K1S_gram/*_A_gram_falls_zero_ok_lateral_2_gram.mp4=部署 ; K1S_zero/*_A_gram_falls_zero_ok_lateral_2_zero.mp4=z=0
+09_随机搜索发现 | B_ice_1__K1_部署对zero | 随机搜索：只有 z=0 摔（摩擦 0.05、7.7 kg） | "只有 z=0 摔"359 个，集中在摩擦 < 0.2（×1.7）：这里自适应部分有用 | K1S_gram/*_B_zero_falls_gram_ok_ice_1_gram.mp4=部署 ; K1S_zero/*_B_zero_falls_gram_ok_ice_1_zero.mp4=z=0
+09_随机搜索发现 | B_ice_2__K1_部署对zero | 随机搜索：只有 z=0 摔（摩擦 0.10 + 向后 64 N） | 同上 | K1S_gram/*_B_zero_falls_gram_ok_ice_2_gram.mp4=部署 ; K1S_zero/*_B_zero_falls_gram_ok_ice_2_zero.mp4=z=0
+09_随机搜索发现 | C_heavy_on_ice__K1对M0 | 交互最强：11.5 kg 负载 × 摩擦 0.05（无其他扰动） | K1：9–12 kg 且摩擦 < 0.2 失败率 0.81，两个单项各约 0.52 / 0.51 | K1S_gram/*_C_heavy_on_ice_1_gram.mp4=K1 ; M0S_gram/*_C_heavy_on_ice_1_gram.mp4=M0
+09_随机搜索发现 | D_foreforce_dead__K1对M0 | 交互：坏右后大腿 + 73 N 恒力 | K1：向前 / 后恒力 ≥ 40 N 且坏 1 个 失败率 0.85（单项 0.62 / 0.61） | K1S_gram/*_D_foreforce_plus_dead_1_gram.mp4=K1 ; M0S_gram/*_D_foreforce_plus_dead_1_gram.mp4=M0
+09_随机搜索发现 | E_push_heavy__K1_部署对zero | 交互：9.3 kg 站立时被从后推 2.3 m/s | K1：冲击 ≥ 2 m/s 且 9–12 kg 失败率 0.73（单项 0.49 / 0.52） | K1S_gram/*_E_push_heavy_1_gram.mp4=部署 ; K1S_zero/*_E_push_heavy_1_zero.mp4=z=0
+09_随机搜索发现 | F_force60_lowfric__K1对M0 | 没坏电机时最常见的失败：≥ 60 N × 摩擦 0.2–0.5 | K1 失败率 0.80（92 个场景） | K1S_gram/*_F_force60_lowfric_1_gram.mp4=K1 ; M0S_gram/*_F_force60_lowfric_1_gram.mp4=M0
+09_随机搜索发现 | G_fast_turn__K1三模式对M0 | 训练范围外指令（1.6 m/s 斜行 + 1.4 rad/s），无扰动 | 评估里部署摔、z=0 / 教师没摔（这类只有 2 个场景，偶发） | K1S_gram/*_G_fast_turn_nodist_1_gram.mp4=K1 部署 ; K1S_zero/*_G_fast_turn_nodist_1_zero.mp4=K1 z=0 ; M0S_gram/*_G_fast_turn_nodist_1_gram.mp4=M0
+07_社区策略K2 | drive_vx10__K2平地 | K2（robot_lab 平地策略）直行 1 m/s | K2 = 社区标准配方自己训的，没有学故障；视频 = 评估脚本同样的注入 | K2f_gram/K2f_drive_vx10_gram.mp4=K2 平地
+07_社区策略K2 | diag_vs_turn__K2平地 | K2：斜着走 vs 边走边转 | 和 K1 对照见 06 | K2f_gram/K2f_diag_vx07_vy07_gram.mp4=斜着走 ; K2f_gram/K2f_turn_vx10_wz10_gram.mp4=边走边转
+07_社区策略K2 | spin_and_fastturn__K2平地 | K2：原地转 2 rad/s、快速边走边转 | — | K2f_gram/K2f_spin_wz20_gram.mp4=原地转 ; K2f_gram/K2f_turn_vx15_wz15_gram.mp4=快速边走边转
+07_社区策略K2 | stand_40s__K2平地 | K2：零指令站 40 秒 | robot_lab 有"零指令时静止"的奖励项，GRAM 没有（§7.3） | K2f_gram/K2f_stand_40s_gram.mp4=K2
+07_社区策略K2 | stop_teleop__K2平地 | K2：停车、遥控式切换 | — | K2f_gram/K2f_stop_after_drive_gram.mp4=停车 ; K2f_gram/K2f_teleop_switch_gram.mp4=遥控切换
+07_社区策略K2 | forces__K2平地 | K2：侧向 60 N（整段）、侧向 40 N + 边走边转 | 评估注入：恒力从第 0 步开始 | K2f_gram/K2f_force_lat60_gram.mp4=侧向 60 N ; K2f_gram/K2f_force_lat40_turn_gram.mp4=40 N + 转弯
+07_社区策略K2 | push_lat_vs_fore__K2平地 | K2：侧向 vs 向前冲击 3 m/s（第 4 秒） | 评估注入：瞬时速度变化 | K2f_gram/K2f_push_lat30_gram.mp4=侧向 ; K2f_gram/K2f_push_fore30_gram.mp4=向前
+07_社区策略K2 | motors__K2平地 | K2：关左前膝、左右两个膝、4 个轮 | 第 5 / 5 / 4 秒关 | K2f_gram/K2f_kill_FL_calf_gram.mp4=左前膝 ; K2f_gram/K2f_kill_2calfs_mirror_gram.mp4=左右前膝 ; K2f_gram/K2f_kill_4wheels_gram.mp4=4 个轮
+07_社区策略K2 | heal_and_off__K2平地 | K2：坏 2 个后第 12 秒修好；60 N 第 9 秒撤掉 | 能否回到正常 | K2f_gram/K2f_kill_heal_gram.mp4=修好 ; K2f_gram/K2f_force_lat60_off_gram.mp4=撤力
+07_社区策略K2 | combos__K2平地 | K2：12 kg + 关膝；冰面边走边转 | — | K2f_gram/K2f_k1_mass12_gram.mp4=12 kg+关膝 ; K2f_gram/K2f_fric01_turn_gram.mp4=冰面转弯
+07_社区策略K2 | terrain__K2粗糙 | K2 粗糙地形策略：robot_lab 地形 0.5、10 cm 台阶、侧躺起身 | 粗糙策略 12-07 约 15:40 训完后才有 | K2r_gram/K2r_terrain_rough05_gram.mp4=地形 0.5 ; K2r_gram/K2r_terrain_stairs10_gram.mp4=台阶 10 cm ; K2r_gram/K2r_terrain_tilt_recover_gram.mp4=侧躺起身
+06_三模型对比 | turn_vx10_wz10__K1_M0_K2 | 边走边转：K1 / M0 / K2 | 三个模型同样的指令 | K1_gram/*_turn_vx10_wz10_gram.mp4=K1 ; M0_gram/*_turn_vx10_wz10_gram.mp4=M0 ; K2f_gram/K2f_turn_vx10_wz10_gram.mp4=K2 平地
+06_三模型对比 | stand_40s__K1_M0_K2 | 站 40 秒：K1 / M0 / K2 | 印象④ | K1_gram/*_stand_40s_gram.mp4=K1 ; M0_gram/*_stand_40s_gram.mp4=M0 ; K2f_gram/K2f_stand_40s_gram.mp4=K2 平地
+06_三模型对比 | force_lat60__K1_M0_K2 | 侧向 60 N：K1 / M0 / K2 | K1、M0 第 3 秒起（w_play），K2 第 0 秒起（评估注入） | K1_gram/*_force_lat60_gram.mp4=K1 ; M0_gram/*_force_lat60_gram.mp4=M0 ; K2f_gram/K2f_force_lat60_gram.mp4=K2 平地
+06_三模型对比 | kill_FL_calf__K1_M0_K2 | 关左前膝：K1 / M0 / K2 | — | K1_gram/*_kill_FL_calf_gram.mp4=K1 ; M0_gram/*_kill_FL_calf_gram.mp4=M0 ; K2f_gram/K2f_kill_FL_calf_gram.mp4=K2 平地
+06_三模型对比 | spin_wz20__K1_M0_K2 | 原地转 2 rad/s：K1 / M0 / K2 | 评估：K1 0.35、M0 0.77 | K1_gram/*_spin_wz20_gram.mp4=K1 ; M0_gram/*_spin_wz20_gram.mp4=M0 ; K2f_gram/K2f_spin_wz20_gram.mp4=K2 平地
+06_三模型对比 | kill_4wheels__K1_M0_K2 | 4 个轮全关：K1 / M0 / K2 | 评估：K1 0.56、M0 0.28 | K1_gram/*_kill_4wheels_gram.mp4=K1 ; M0_gram/*_kill_4wheels_gram.mp4=M0 ; K2f_gram/K2f_kill_4wheels_gram.mp4=K2 平地
