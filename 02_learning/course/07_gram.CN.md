@@ -314,7 +314,7 @@ flowchart TB
 | **zero**（保守点） | 恒为 0 | 能 | 只靠鲁棒点：不依赖估计的参照。若 zero ≥ gram，说明在该场景里"适应"没帮上忙甚至有害 |
 | **full**（教师） | f(真实上下文) | 不能（要特权信息）| 假设识别完美的参照。但**不是数学上限**：OOD 下教师也没见过那种上下文 |
 
-另外 `screen_eval` 还有 `selective`（教师，故障组上下文置 0）与 `nominal`（上下文全置 0）。**注意**：上下文 c = 0 是各训练范围的中点（"名义值"），**不等于**"不知道"，f(c = 0) 也不等于鲁棒锚点 z = 0（[innovation_validation 阅读说明](../../05_experiments/innovation_validation.CN.md)）。
+另外 `screen_eval` 还有 `selective`（教师，故障组上下文置 0）与 `nominal`（上下文全置 0）。**注意**：上下文 c = 0 是各训练范围的中点（"名义值"），**不等于**"不知道"，f(c = 0) 也不等于鲁棒锚点 z = 0（[innovation_validation 阅读说明](../../99_archive/05_experiments/innovation_validation.CN.md)）。
 
 ---
 

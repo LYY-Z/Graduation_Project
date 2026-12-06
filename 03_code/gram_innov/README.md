@@ -9,7 +9,7 @@ GRAM 原代码（merlresearch/gram，BSD-3-Clause）不在这里复制。本目�
 | 目录 | 分支 | 内容 | 说明文档 |
 |---|---|---|---|
 | `repro/` | 复现 | ① Isaac Lab 2.3.2 命名空间与接口移植；② 恢复论文所用 Isaac Lab v1.0 的三处默认值 | [复现记录](../../05_experiments/gram_reproduction.CN.md) |
-| `innov/` | `innov` | 快筛与故障评估脚本（v2：错误信息/信息移除对照、部分与中途故障、每步 α 与奖励曲线）；"隐藏电机信息"开关 | [创新验证记录](../../05_experiments/innovation_validation.CN.md) |
+| `innov/` | `innov` | 快筛与故障评估脚本（v2：错误信息/信息移除对照、部分与中途故障、每步 α 与奖励曲线）；"隐藏电机信息"开关 | [创新验证记录](../../99_archive/05_experiments/innovation_validation.CN.md) |
 | `go2w/` | `go2w`（基于 `innov`） | Go2-W 轮足移植：12 腿 + 4 轮、30 维上下文、腿与轮故障注入 | [Go2-W 移植记录](../../05_experiments/go2w_port.CN.md) |
 | `group/` | `group`（基于 `innov`） | 分组不确定性原型 `gram_group`：分组编码器、分组 epinet 不确定性、部分可信训练 | 创新验证记录 7.8 节 |
 

@@ -56,7 +56,7 @@ flowchart LR
 
 - "OOD 检测"：α 低只说明"这段历史与训练不像"，不等于故障概率或某类 OOD 的标签（GRAM 学习手册的提示）。
 - "上限"：教师模式（full）在 OOD 下并非数学上限（教师也没见过）。
-- 同时改了几个因素的方法，提升来自谁，需要消融（分组编码器、两组不确定性、部分可信训练是同时变的三件事，见 [innovation_validation 阅读说明](../../05_experiments/innovation_validation.CN.md)）。
+- 同时改了几个因素的方法，提升来自谁，需要消融（分组编码器、两组不确定性、部分可信训练是同时变的三件事，见 [innovation_validation 阅读说明](../../99_archive/05_experiments/innovation_validation.CN.md)）。
 
 ---
 
@@ -164,7 +164,7 @@ flowchart TB
 
 ### 5.2 查前人
 
-- 先定**检索范围与局限**，再检索，并写下"没查哪些库"（[系统查新方法](../../04_research/novelty/systematic_search_method.CN.md) 就这样做：只用了 WebSearch/arXiv，Semantic Scholar 被限流，凭记忆的书目标"未核实"）。
+- 先定**检索范围与局限**，再检索，并写下"没查哪些库"（[系统查新方法](../../99_archive/04_research/novelty/systematic_search_method.CN.md) 就这样做：只用了 WebSearch/arXiv，Semantic Scholar 被限流，凭记忆的书目标"未核实"）。
 - "未找到"只对已查范围成立；写成"未发现"，不写"没有"。
 - **看邻近领域**。本项目查了：控制理论的故障检测与隔离、容错控制；经典轮式移动机器人的容错；行星车轮腿（SherpaTT、ATHLETE）的失效处理；元学习与损伤恢复（Cully 2015）；力学上的接触力可行性。想法常来自邻近领域的现成工具（"可恢复性/可控性分析"可借给我们的受力判据）。
 - 查新要在开工前做完；之后只追踪新发表（[fault_tolerance_check 复查](../../04_research/novelty/fault_tolerance_check.md)）。

@@ -1,6 +1,6 @@
 # GRAM 环境移植到 Go2-W（轮足）记录
 
-目的：回答"轮—腿冗余容错能否在 GRAM 框架上实现"。本文件记录把 GRAM 的仿真环境从 Go2（纯腿，12 关节）移植到 Go2-W（12 个腿关节 + 4 个轮子）的全部改动。创新验证主线见 [innovation_validation](innovation_validation.CN.md)。
+目的：回答"轮—腿冗余容错能否在 GRAM 框架上实现"。本文件记录把 GRAM 的仿真环境从 Go2（纯腿，12 关节）移植到 Go2-W（12 个腿关节 + 4 个轮子）的全部改动。创新验证主线见 [innovation_validation](../99_archive/05_experiments/innovation_validation.CN.md)。
 
 ## 1. 工作区与版本
 

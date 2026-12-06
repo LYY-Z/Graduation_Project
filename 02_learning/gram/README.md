@@ -69,4 +69,4 @@
 ## 相关资料
 
 - 选题阶段的精读与代码审查：[04_research/candidates/gram.md](../../04_research/candidates/gram.md)
-- 选题汇报：[06_reports/topic_selection/report.CN.md](../../06_reports/topic_selection/report.CN.md)
+- 选题汇报：[06_reports/topic_selection/report.CN.md](../../99_archive/06_reports/topic_selection/report.CN.md)

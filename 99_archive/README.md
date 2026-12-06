@@ -1,19 +1,37 @@
 # 99 历史归档
 
-**放什么**：不再日常使用的旧源码、旧方案、旧汇报的压缩包，以及历次目录整理的记录。**一般不需要打开**；当前资料都在其他目录。
+更新：2026-12-06。这里放**已经不用**的文档，日常不需要打开。当前文档见 [DOCS_INDEX.CN.md](../DOCS_INDEX.CN.md)。
 
-日常入口见[总导航](../README.md)、[研究与学习](../02_learning/README.md)、[汇报](../06_reports/README.md)和[代码](../03_code/README.md)。
+归档规则：被取代的文档按**原路径**搬到本目录下（例：`06_reports/pace/` → `99_archive/06_reports/pace/`），内容一字未改，git 历史保留（`git log --follow` 可查）。文档里指向别处的链接已改成新位置。
 
-| 内容 | 位置 |
-|---|---|
-| 旧源码、原始实机记录、环境锁定 | [code.zip](code.zip) |
-| 旧方案、旧汇报、构建来源、此前归档与文档快照 | [history.zip](history.zip) |
-| 文件清单、校验和整理操作记录 | [records](records/) |
+## 归档清单（按被取代日期，新的在上）
 
-最近一次资料合并和主题归类见[整理记录](records/organization_summary.md)。
+| 被取代日期 | 位置 | 原来是什么 | 为什么不再需要 |
+|---|---|---|---|
+| 2026-12-06 | [STATUS_log_2026-11.CN.md](STATUS_log_2026-11.CN.md) | STATUS 中 11 月的旧决定、旧判断、旧下一步和 12-04 之前的决策日志 | STATUS 只保留当前状态与 12-04 起的日志，旧内容原文搬到这里 |
+| 2026-12-04 | [05_experiments/innovation_validation.CN.md](05_experiments/innovation_validation.CN.md) | 创新验证长记录：分组不确定性门控、"自信地认错"（误归因）各轮实验 7.x | 关卡 G1 不通过，该路线 12-04 退出主线，改为轮足冗余容错 |
+| 2026-12-04 | [04_research/top_journal_plan.CN.md](04_research/top_journal_plan.CN.md) | 12-02 冲顶刊规划（以门控方法为主） | 被 [rethink_2026-12-04](../04_research/rethink_2026-12-04.CN.md) 取代 |
+| 2026-12-04 | [04_research/paper_plan.CN.md](04_research/paper_plan.CN.md) | 11-30 论文提纲与倒排时间表（分组门控） | 方法路线已关闭 |
+| 2026-12-04 | [06_reports/expert_review/](06_reports/expert_review/) | 12-03 专家评审材料（门控阶段） | 评审对象（门控路线）已退出主线 |
+| 2026-12-04 | [04_research/novelty/](04_research/novelty/) 中 systematic_search_application / systematic_search_method / fullread_batch1 / fullread_batch2 / gap_closure_search / final_novelty_verdict | 11-30 分组门控与误归因方向的系统查新、全文精读与总结 | 对应方向已关闭；主线查新见 [fault_tolerance_check](../04_research/novelty/fault_tolerance_check.md) |
+| 2026-12-04 | [04_research/decision_memo.CN.md](04_research/decision_memo.CN.md) | 选题决策备忘第 1–5 版（最终：GRAM + 选择性鲁棒适应） | 主线改为轮足冗余容错，见 rethink §9 |
+| 2026-12-04 | [04_research/candidates/](04_research/candidates/) 中 compute_requirements / teacher_chain_core / teacher_chain_secondary | 11-26 选题汇报的素材：8 篇精读的算力核实、按老师十项论证链的精读 | 只服务于已取代的选题汇报 |
+| 2026-12-02 | [06_reports/topic_selection/](06_reports/topic_selection/)（report、轮足机器人-论文调研 .md/.pdf、qa_prep、README） | 11-26 选题调研汇报（8 篇精读）、11-30 几乎相同的副本及 PDF、自用问答准备 | 被 [proposal_brief](../06_reports/topic_selection/proposal_brief.CN.md) 取代 |
+| 2026-12-02 | [06_reports/progress_2026-11-30.CN.md](06_reports/progress_2026-11-30.CN.md) | 11-30 阶段汇报：GRAM 复现完成 | 被 proposal_brief 取代 |
+| 2026-11-26 | [04_research/review.CN.md](04_research/review.CN.md) | 11 月早期候选比较（双平台到单平台各轮 §0.x） | 11-26 选定 GRAM 后不再更新 |
+| 2026-11-26 | [04_research/candidates/](04_research/candidates/) 中 pace / asap / dsrl / rwm_u / locowm / moe_cts / simdist / multi_loco / embodiment_scaling / thermal_aware / gs_visual_report / motion_imitation_report | 各候选论文的证据卡与可行性核查 | 候选未被选中 |
+| 2026-11-26 | [04_research/screening/](04_research/screening/) | 11-23 至 25 选题粗筛 21 份（会议/期刊普查、各方向候选表、局限性抽取） | 选题过程记录，结论已进入当时的决策 |
+| 2026-11-26 | [04_research/review_opus/](04_research/review_opus/) | 11-25 复核：最接近工作、选题终审、PACE 审核 | 审核对象（PACE 方案）未被采用 |
+| 2026-11-26 | [04_research/reviews/](04_research/reviews/) 中 policy_literature / dynamics_literature / platform_and_benchmark_review / implementation_and_novelty_audit | 11-21/22 四条路线的文献与开源审计、11-25 实现审查 | 路线已不在主线；容错文献 `fault_literature.md` 仍在原处使用 |
+| 2026-11-26 | [04_research/evidence/](04_research/evidence/)、[04_research/tools/](04_research/tools/) | 检索目录与链接核查 JSON；会议论文筛选、链接核查脚本 | 只服务于 11 月粗筛 |
+| 2026-11-26 | [04_research/novelty/](04_research/novelty/) 中 final_check / leg_turning_check / mode_transition_check / pioneering_check / sysid_plus_delta_action | 11-25 选题前查重：腿姿转向、滚走切换、开拓性、辨识 + delta-action | 对应方向未被选为主线 |
+| 2026-11-26 | [06_reports/options_overview.CN.md](06_reports/options_overview.CN.md) | 约 35 个选题方向统一评分 | 选题已定 |
+| 2026-11-26 | [06_reports/pace/](06_reports/pace/)、[thermal/](06_reports/thermal/)、[adaptation/](06_reports/adaptation/)、[perception/](06_reports/perception/) | PACE 方案汇报与三个备选（电机过热、TEMPO 快速适应、雷达避障） | 方案未被选中 |
+| 2026-11-25 | [06_reports/research/](06_reports/research/) | 适应与扰动恢复文献调研 PPT（中英）与讲稿 | 早期调研汇报，内容已被后续文档覆盖 |
+| 2026-11-25 | [02_learning/locoformer/](02_learning/locoformer/)、[06_reports/locoformer/](06_reports/locoformer/) | LocoFormer 学习手册、复现规划、论文与复现 PPT | 老师给的候选论文，未作为基础论文 |
+| 2026-11-25 | [02_learning/flair/](02_learning/flair/)、[05_experiments/flair/](05_experiments/flair/)、[06_reports/flair/](06_reports/flair/) | FLAIR 六足复现导读、复现记录与数据、PPT | 同上 |
+| 2026-11-24 | [02_learning/diffusion_policy/](02_learning/diffusion_policy/)、[06_reports/diffusion_policy/](06_reports/diffusion_policy/) | Diffusion Policy 教材（基础、论文、代码、UR7e 部署）、PPT 与讲稿 | 11-24 平台改为只做 Go2-W，UR7e 不再要求 |
+| 2026-11-24 | [05_experiments/ur7e_diffusion_policy/](05_experiments/ur7e_diffusion_policy/)、[06_reports/ur7e/](06_reports/ur7e/) | UR7e Diffusion Policy 部署记录与汇报 | 同上 |
+| 2026-11-23 | [code.zip](code.zip)、[history.zip](history.zip)、[records/](records/) | 更早的旧源码、旧方案压缩包与历次目录整理记录 | 11-23 前的整理结果，`history.zip` 内有 `entries.json` 校验值 |
 
-`history.zip` 按资料类别保留内部路径，`entries.json` 记录逐项 SHA-256。旧源码归档不包含可重建环境和重复权重，恢复时按来源记录准备依赖，并从当前模型目录校验补齐 checkpoint。
-
-记录反映各次整理时的路径，当前入口以本页为准。归档包含原始连接记录，公开发布前应单独审查敏感信息。
-
-本次合并前的教材、记录和综述原稿保存在 `history.zip/organization_20261123/`，该批 `entries.json` 记录对应文件校验值。原始整理审计继续保存在 `records/`。
+说明：`history.zip` 含原始连接记录，公开发布前需单独审查敏感信息。第三方代码快照（`03_code/diffusion_policy*`、`03_code/locoformer`、`03_code/references`）和论文 PDF（`01_papers/`）按约定留在原处，未搬到这里。

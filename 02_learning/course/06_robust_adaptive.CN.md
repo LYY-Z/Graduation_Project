@@ -109,7 +109,7 @@ flowchart TB
 
 **C2′ 非对称 actor–critic**：训练时 critic 看特权状态（完整状态、扰动、地形图），actor 只看机载可得的量或其估计。DreamFLEX 是这样（本仓库调研文档 [fault_tolerance_baselines §二](../../04_research/candidates/fault_tolerance_baselines.CN.md) 写明"不是教师—学生，是非对称 actor-critic"）。GRAM 的 critic 虽然也输入 z，但 z 对 actor 同样是特权的，所以是教师—学生而不是严格的非对称结构：区别在于**训练时 actor 也看特权 z**，部署时才换成估计 z。
 
-**C3 历史编码器端到端**：不显式估 z，把历史直接喂给策略，整体用 RL 训练。优点：结构简单；缺点：RL 信号稀疏时学表示困难，且没有"什么是对的 z"的监督。足式上近年有 LocoFormer 等长上下文方法（本仓库 [`02_learning/locoformer/`](../locoformer/README.md)），本项目不走这条路。
+**C3 历史编码器端到端**：不显式估 z，把历史直接喂给策略，整体用 RL 训练。优点：结构简单；缺点：RL 信号稀疏时学表示困难，且没有"什么是对的 z"的监督。足式上近年有 LocoFormer 等长上下文方法（本仓库 [`02_learning/locoformer/`](../../99_archive/02_learning/locoformer/README.md)），本项目不走这条路。
 
 **C4 元 RL**：学一个能快速适应新任务的策略（Nagabandi 2019、PEARL、VariBAD，GRAM [18]–[20]）。离线训练代价大，足式上用得比 C2 少。
 

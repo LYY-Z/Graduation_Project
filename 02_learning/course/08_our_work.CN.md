@@ -151,7 +151,7 @@ GRAM 算法代码不需要改，网络输入维度由上下文和观测维度自
 1. **复现**：4 个主方法与论文相差 ≤ 0.03，1 个种子；No φ_GRAM 与多种子未做（[gram_reproduction §9.4](../../05_experiments/gram_reproduction.CN.md)）。
 2. **按组退回原设想**：Go2 默认设定下，知道全部参数只比整体保守略好，提升空间小，转向执行器故障（[proposal_brief §三](../../06_reports/topic_selection/proposal_brief.CN.md)）。
 3. **识别故障**已能拿到上限的大部分，且已有人做；不能作创新点（2 个种子，同上）。
-4. **误归因**：练过故障的 Go2 模型背重物时，部署模式不如保守点；在 18 种未见情形里只 1 种出现，按判据关闭为主线（[innovation_validation](../../05_experiments/innovation_validation.CN.md)）。
+4. **误归因**：练过故障的 Go2 模型背重物时，部署模式不如保守点；在 18 种未见情形里只 1 种出现，按判据关闭为主线（[innovation_validation](../../99_archive/05_experiments/innovation_validation.CN.md)）。
 5. **轮子顶替**：Go2-W 大腿、小腿电机失效时保住正常水平的约九成；再关同腿轮子则崩溃，关对角腿轮子影响小（3 个正常训练种子 + 种子 4 复核，[wheel_leg_redundancy §2、§5](../../05_experiments/wheel_leg_redundancy.CN.md)；种子 3 训练中途退化）。
 6. **髋失效**轮子帮不上；侧向指令朝坏腿一侧时最容易摔。
 7. **能力来自故障训练**：不练故障的模型没有这个能力；不用 GRAM 的鲁棒基线在大腿失效上也能顶替，GRAM 的优势在小腿失效和低摩擦（各 1 个种子的对照）。

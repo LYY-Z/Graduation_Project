@@ -244,7 +244,7 @@ Robot Lab参考任务的物理步长为5 ms，每4步更新策略，即50 Hz。�
 
 官方站立例程用于阅读协议和控制方式，其中包含真实运动与模式切换。本项目需独立实现只读入口；训练和部署使用同一份观测及动作映射，避免两套定义逐步偏离。
 
-详细阶段任务见[工作计划](../locoformer/reproduction/workplan.CN.md)，统一接口原理见[核心实现](../locoformer/reproduction/interfaces.CN.md)。
+详细阶段任务见[工作计划](../../99_archive/02_learning/locoformer/reproduction/workplan.CN.md)，统一接口原理见[核心实现](../../99_archive/02_learning/locoformer/reproduction/interfaces.CN.md)。
 
 ## 来源
 
