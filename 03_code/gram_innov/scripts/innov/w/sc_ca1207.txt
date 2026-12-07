@@ -1,0 +1,7 @@
+# 12-07 cause-analysis clips (11_成因分析). name | seconds | t: command ; ... | what to look at
+ca_2knees_mirror   | 15 | 0: cmd 0.8 0 0 ; 5: kill FL_calf FR_calf | B2: both front knees off at 5 s (2 dead, mirrored)
+ca_sameleg_tc      | 15 | 0: cmd 0.8 0 0 ; 5: kill FL_thigh FL_calf | B2: thigh + knee of the same leg off at 5 s
+ca_three_dead      | 15 | 0: cmd 0.8 0 0 ; 5: kill FL_calf FR_thigh RL_calf | B2: three leg motors off at 5 s
+ca_4wheels         | 15 | 0: cmd 1.0 0 0 ; 4: kill FL_wheel FR_wheel RL_wheel RR_wheel | B3: all wheel motors off (zero beats gram in the data)
+ca_spin15          | 15 | 0: cmd 0 0 1.5 | B1: turn on the spot 1.5 rad/s (K1 deploy 0.48 survival, teacher 0.85)
+ca_turn_vx10_wz10  | 15 | 0: cmd 1.0 0 1.0 | B1: drive 1 m/s and turn 1 rad/s

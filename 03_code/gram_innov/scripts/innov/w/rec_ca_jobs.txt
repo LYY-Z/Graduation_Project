@@ -1,0 +1,5 @@
+# label|policy|alg|mode|scenario names (sc_ca1207.txt)
+K1|nofault|gram|gram|ca_2knees_mirror,ca_sameleg_tc,ca_three_dead,ca_4wheels,ca_spin15,ca_turn_vx10_wz10
+M4|wfam|gram|gram|ca_2knees_mirror,ca_sameleg_tc,ca_three_dead
+K1|nofault|gram|zero|ca_4wheels,ca_spin15
+K1|nofault|gram|full|ca_spin15

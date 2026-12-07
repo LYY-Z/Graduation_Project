@@ -1,0 +1,3 @@
+smk1|ca|M1|96|W_DMASK=grp:;4+8;12+13 W_ONSET=50 W_EPLEN=6 W_CMDCELLS=0.5,0,0;0,0,0.5;0.5,0,0.5 W_CA_TS=1 W_CA_TSMODES=gram,fb_def W_CA_WIN=50 W_CA_CHECK=1||gram,gram2,zero,full,po:0.1,a1,gram+deadleg0,gram+legs0,fb_def,fb_crouch
+smk2|ca|M0|64|W_DMASK=grp:;4+8 W_ONSET=50 W_EPLEN=4||gram,fb_def
+smk3|rl|RLf1|64|W_DMASK=grp:;4+8 W_ONSET=50 W_EPLEN=4 W_ACTOV=deadleg0||gram

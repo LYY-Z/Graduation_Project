@@ -24,6 +24,7 @@
 
 | 日期 | 文档 | 一句话说明 | 状态 |
 |---|---|---|---|
+| 2026-12-07 | [05_experiments/capability_map/cause_analysis_2026-12-07.CN.md](05_experiments/capability_map/cause_analysis_2026-12-07.CN.md) | 成因分析：坏电机主表（坏法类别 × K1/M0/K2/兜底/故障训练 M2·M3·M4/教师，存活·直立·跟踪；故障训练后还剩什么）、门控（逐只狗最优与信号）、转弯；B 类候选的余地检查；五问表 | 进行中 |
 | 2026-12-07 | [04_research/novelty/gap_solution_map_2026-12-07.CN.md](04_research/novelty/gap_solution_map_2026-12-07.CN.md) | 7 个候选 gap（含两条手测新线索）的解法地图：已知方法用上之后还剩多少、最便宜的决定性实验、审稿人反对、排序与明天数据的改判条件 | 当前 |
 | 2026-12-07 | [04_research/method_notes_gap_finding.CN.md](04_research/method_notes_gap_finding.CN.md) | 找 gap 的方法文献（种子方差、多重比较、赢家诅咒等）与我们做法的违规表、最小改动清单 | 当前 |
 | 2026-12-07 | [04_research/survey_tree/03_final_tree.CN.md](04_research/survey_tree/03_final_tree.CN.md)、[02 R13](04_research/survey_tree/02_tree_iterations.CN.md)、[05 §8](04_research/survey_tree/05_neighbor_fields.CN.md)、[final_tree.html](04_research/survey_tree/final_tree.html) | 综述树 R13 补薄处：11 张新卡（DR 对适应、运行时保证、RL 的 OOD、元 / 上下文 RL、鲁棒 RL 基准、被动轮足综述），新增节点 L10b、L10c、L21、L12b、L12c | 当前 |

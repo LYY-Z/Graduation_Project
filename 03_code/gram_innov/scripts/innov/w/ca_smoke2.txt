@@ -1,0 +1,1 @@
+smk6|ca|M1|160|W_DMASK=grp: W_ONSET=50 W_EPLEN=12 W_CMDCELLS=0.5,0,0;0,0,0.5;0.5,0,0.5;1,0,0;0.5,0.5,0 W_CA_TS=1 W_CA_TSMODES=all W_FB_K=1||gram,fb_def,fb_crouch
