@@ -1,0 +1,5 @@
+10_关电机_K1对K2 | kill_FL_calf__K1对K2平地 | 第 5 秒关左前膝：K1 vs K2 | 1024 只随机关 1 个膝：20 秒时仍直立（倾角<30°、高>0.25 m）K1 0.36、K2 0.75；K2 的死膝折到关节限位上靠限位撑着 | K1_gram/nofault_kill_FL_calf_gram.mp4=K1 GRAM 原版 ; K2f_gram/K2f_kill_FL_calf_gram.mp4=K2 robot_lab 平地
+10_关电机_K1对K2 | kill_2calfs_mirror__K1对K2平地 | 第 5 秒关左右两个前膝：K1 vs K2 | 1024 只随机关 2 个（任意）：直立 K1 0.29、K2 0.44 | K1_gram/nofault_kill_2calfs_mirror_gram.mp4=K1 ; K2f_gram/K2f_kill_2calfs_mirror_gram.mp4=K2 平地
+10_关电机_K1对K2 | kill_FL_leg__K1对K2平地 | 整条左前腿（髋、大腿、膝、轮）关掉：K1 vs K2 | K1 第 4 秒关；K2 第 4 秒关；看：K2 是"站着"还是趴在膝/头上 | K1_gram/nofault_kill_FL_leg_gram.mp4=K1 ; K2f_gram/K2f_kill_FL_leg_gram.mp4=K2 平地
+10_关电机_K1对K2 | kill_all_legs__K1对K2平地 | 第 5 秒 12 个腿电机全关：K1 vs K2 | 旧的 K2 评估（只算机身着地）在这种情况下会把趴着的狗算"活着"；同一判据下两者都倒 | K1_gram/nofault_kill_all_legs_gram.mp4=K1 ; K2f_gram/K2f_kill_all_legs_gram.mp4=K2 平地
+10_关电机_K1对K2 | kill_all16__K1对K2平地 | 第 5 秒 16 个电机全关：K1 vs K2 | 1024 只关 16 个：旧判据 K2"存活" 0.24，同一判据 0.01，直立 0.00；K1 0.00 | K1_gram/nofault_kill_all16_gram.mp4=K1 ; K2f_gram/K2f_kill_all16_gram.mp4=K2 平地

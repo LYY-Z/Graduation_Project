@@ -9,8 +9,9 @@ W_FRICSIDE, W_TERRAIN, W_PUSH, W_BWRENCH, W_NOTERM, W_INIT, W_CMDSET, W_CMDREV, 
   * actuators are PhysX implicit PD: "strength s" = Kp, Kd and the torque limit of that joint multiplied by s
     (= s x clipped PD torque, the same as our ScaledDCMotor strength); dead = s 0; hardlock = PhysX joint limits clamped to
     q0 +- 0.005 rad with the actuator zeroed (no extra lock drive: Isaac Lab rewrites implicit position targets every step);
-  * robot_lab has no contact termination: a fall = first step with base contact force > 1 N (same body and threshold as
-    our base_contact termination), counted without ending the episode; all metrics stop at that step like ours;
+  * robot_lab has no contact termination: a fall = first step with contact force > 1 N on base, any hip, any thigh or the
+    head (= our port's base_contact termination, terminate_contacts=True; until 12-07 10:15 this script wrongly used the base
+    only, see W_FALLBODIES), counted without ending the episode; all metrics stop at that step like ours;
   * eval settings like ours: command vx, vy ~ U(-1, 1) fixed per episode, heading control to heading 0, no standing envs,
     start upright (robot_lab resets with random roll/pitch: disabled), no pushes / random external wrench; robot_lab's own
     material / mass / CoM / actuator-gain randomisation stays (as our eval keeps our training randomisation);
@@ -71,6 +72,16 @@ CMDSET = [float(x) for x in E("W_CMDSET", "").split(",")] if E("W_CMDSET") else 
 CMDREV = int(E("W_CMDREV", "-1"))
 EPLEN = float(E("W_EPLEN", "0")); CMDSTOP = int(E("W_CMDSTOP", "-1")); TSER = E("W_TSERIES", "0") == "1"   # 12-07, as w_eval.py
 LOCK_EPS = float(E("W_LOCK_EPS", "0.005"))
+# 12-07 09:20 dead-motor investigation (all off by default):
+#  W_FALLBODIES=<regex>  fall = contact > 1 N on any matching body (default: base only). Our GRAM port terminates on
+#                        "base|.*hip|.*thigh|Head_upper|Head_lower" (terminate_contacts=True) - use that for a like-for-like count
+#  W_DIAG=1              print/save diagnostics: per-kind sag of dead joints, PhysX projected joint force on dead vs healthy
+#                        joints, dead joints resting on a joint limit, pre-fault posture and torque by kind, end height and
+#                        ground-touching bodies of the 'survivors'
+#  W_ZEROACT=1           zero actions (legs at default pose targets, wheel speed 0): passive test
+# 12-07 10:15: default changed to our port's rule (the dead-motor investigation showed the base-only rule counts robots lying
+# on their head / thighs as alive); W_FALLBODIES=base restores the old rule. Every result json records "fall_bodies".
+FALLB = E("W_FALLBODIES", "base|.*hip|.*thigh|Head_upper|Head_lower"); DIAG = E("W_DIAG", "0") == "1"; ZEROACT = E("W_ZEROACT", "0") == "1"
 CMDSEQ = {}   # 12-07 evaluation design v2, same semantics as w_eval.py
 for it_ in [x for x in E("W_CMDSEQ", "").split(";") if x.strip()]:
     a_, b_ = it_.split(":"); CMDSEQ[int(a_)] = [float(x) for x in b_.split(",")]
@@ -106,6 +117,9 @@ for nm, t in list(env_cfg.rewards.__dict__.items()):
 ev = env_cfg.events
 ev.randomize_reset_base.params["pose_range"] = {"x": (-0.5, 0.5), "y": (-0.5, 0.5), "yaw": (-3.14, 3.14)}
 ev.randomize_reset_base.params["velocity_range"] = {}
+# W_NOGAINRAND=1 (12-07 dead-motor investigation): drop robot_lab's reset-time Kp/Kd x U(0.5, 2) randomisation (default: kept)
+if os.environ.get("W_NOGAINRAND", "0") == "1" and hasattr(ev, "randomize_actuator_gains"):
+    ev.randomize_actuator_gains = None
 for nm in ("randomize_apply_external_force_torque", "randomize_push_robot"):
     if hasattr(ev, nm):
         setattr(ev, nm, None)
@@ -417,13 +431,30 @@ if BWR:
     bw_body = torch.tensor([base_id], device=dev, dtype=torch.int32)
 
 
+sfall = None
+if FALLB:
+    sfall, sfall_n = sensor.find_bodies(FALLB)
+    P("fall bodies (W_FALLBODIES):", sfall_n)
+snonfoot, snonfoot_n = sensor.find_bodies("^(?!.*_foot$).*")   # every sensed body except the wheels (diagnostics)
+
+
 def base_contact():
+    if sfall is not None:
+        h = sensor.data.net_forces_w_history[:, :, sfall, :]
+        return (torch.norm(h, dim=-1) > 1.0).flatten(1).any(1)
     h = sensor.data.net_forces_w_history[:, :, sbase, :]
     return torch.max(torch.norm(h, dim=-1), dim=1)[0] > 1.0
 
 
+ddiag = None
+if DIAG:
+    import sys as _sys
+    _sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from dead_diag import DeadDiag
+    ddiag = DeadDiag(robot, sensor, Mart, act_j, kind, snonfoot, snonfoot_n, onset, T, u.scene.env_origins[:, 2])
+    P("W_DIAG on; non-wheel bodies sensed:", snonfoot_n, "| W_ZEROACT", ZEROACT)
 res = {"checkpoint": args.checkpoint, "task": args.task, "fault": ftype, "set": DMASK or FSET, "onset": onset, "num_envs": n,
-       "actuators": names, "kind": kind, "modes": {}, "robot_lab": True}
+       "actuators": names, "kind": kind, "modes": {}, "robot_lab": True, "fall_bodies": FALLB}
 npz = {"fact": fact.cpu().numpy()}
 mode = "gram"
 with torch.inference_mode():
@@ -518,6 +549,8 @@ with torch.inference_mode():
             cmd_onset = u.command_manager.get_command("base_velocity").clone()
             P(f"command reversed at t={t}: {vterm.vel_command_b[0].tolist()}")
         a = policy(obs); a_pol = a
+        if ZEROACT:
+            a = torch.zeros_like(a); a_pol = a
         if ANOISE > 0:
             a = a + ANOISE * torch.randn_like(a)
         if ADELAY > 0:
@@ -627,6 +660,8 @@ with torch.inference_mode():
                 ts["wvel"][:, k_] = d.joint_vel[:, wheel_j].abs().mean(-1) * wl2
                 ts["up"][:, k_] = wl2
         alive = alive * (1 - term)
+        if ddiag is not None:
+            ddiag.step(t, alive, q0a)
     sc_ = steps.clamp(min=1)
     m = {"norm_return_mean": (tot / 30).mean().item(), "norm_return_sem": ((tot / 30).std() / n ** 0.5).item(),
          "survival_rate": alive.mean().item(), "post_return_mean": (tot / 30).mean().item()}
@@ -662,6 +697,9 @@ with torch.inference_mode():
         kt = np.array(kind)[fact.cpu().numpy()]; r = (tot / 30).cpu().numpy(); s = alive.cpu().numpy()
         m["by_kind"] = {k: {"ret": float(r[kt == k].mean()), "surv": float(s[kt == k].mean()), "post": float(r[kt == k].mean())}
                         for k in sorted(set(kt))}
+    if ddiag is not None:
+        m["diag"] = ddiag.result()
+        P("DIAG", json.dumps(m["diag"]))
     res["modes"][mode] = m
     print(f"[W] {mode} return={m['norm_return_mean']:.3f} surv={m['survival_rate']:.3f} post={m['post_return_mean']:.3f}", flush=True)
     if INIT or NOTERM:

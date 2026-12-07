@@ -89,6 +89,9 @@ def main():
 
     E = os.environ.get
     DMASK = E("W_DMASK", ""); MFAULT = E("W_MFAULT", "dead")
+    # 12-07 dead-motor investigation (off by default): W_DIAG=1 diagnostics (scripts/cmap/dead_diag.py, first mode only);
+    # W_ZEROACT=1 zero actions (legs at default pose targets, wheel speed 0) = passive test
+    DIAG = E("W_DIAG", "0") == "1"; ZEROACT = E("W_ZEROACT", "0") == "1"
     ADELAY = int(E("W_ADELAY", "0")); ANOISE = float(E("W_ANOISE", "0"))
     TLIM = float(E("W_TLIM", "1")); OBSNOISE = float(E("W_OBSNOISE", "1"))
     GBIAS = [float(x) for x in E("W_GBIAS", "").split(",")] if E("W_GBIAS") else None
@@ -565,6 +568,14 @@ def main():
             if BWR:
                 bw_F = torch.tensor(BWR[:3], device=dev).expand(n, 1, 3).contiguous(); bw_T = torch.tensor(BWR[3:], device=dev).expand(n, 1, 3).contiguous()
             alive = torch.ones(n, device=dev)
+            ddiag = None
+            if DIAG and mode == modes[0]:
+                import sys as _sys
+                _sys.path.insert(0, E("W_CMAP_DIR", "/data3/robotic_dog/lyy_ws/gram_innov/scripts/cmap"))
+                from dead_diag import DeadDiag
+                nf_ids, nf_names = sensor.find_bodies("^(?!.*_foot$).*")
+                ddiag = DeadDiag(robot, sensor, Mart, act_j, kind, nf_ids, nf_names, onset, T, u.scene.env_origins[:, 2])
+                print("[CM] W_DIAG on; non-wheel bodies sensed:", nf_names, "| W_ZEROACT", ZEROACT, flush=True)
             tot = torch.zeros(n, device=dev); post = torch.zeros(n, device=dev); steps = torch.zeros(n, device=dev)
             acc = {"height": torch.zeros(n, device=dev), "tilt": torch.zeros(n, device=dev),
                    "vel_err": torch.zeros(n, device=dev), "speed": torch.zeros(n, device=dev),
@@ -753,6 +764,8 @@ def main():
                     print(f"[CM] t={t} state check: base z mean {d_.root_pos_w[:, 2].mean().item():.3f} | v_b mean {d_.root_lin_vel_b.mean(0).tolist()}"
                           f" | w_b mean {d_.root_ang_vel_b.mean(0).tolist()} | pg mean {d_.projected_gravity_b.mean(0).tolist()}"
                           f" | cmd mean {cmd_term.get_command('base_velocity').mean(0).tolist()} | alive {alive.mean().item():.3f}", flush=True)
+                if ZEROACT:
+                    a = torch.zeros_like(a)
                 a_pol = a
                 if ANOISE > 0:
                     a = a + ANOISE * torch.randn_like(a)
@@ -922,6 +935,8 @@ def main():
                             ts["alpha"][:, k_] = alpha * wl2
                         ts["up"][:, k_] = wl2
                 alive = alive * (1 - term)
+                if ddiag is not None:
+                    ddiag.step(t, alive, q0a)
             sc = steps.clamp(min=1)
             m = {"norm_return_mean": (tot / 30).mean().item(), "norm_return_sem": ((tot / 30).std() / n ** 0.5).item(),
                  "survival_rate": alive.mean().item(), "post_return_mean": (post / 30).mean().item(),
@@ -986,6 +1001,9 @@ def main():
                                 for k in sorted(set(kt))}
                 fa = fact.cpu().numpy()
                 m["by_act"] = {names[a]: {"ret": float(r[fa == a].mean()), "surv": float(s[fa == a].mean())} for a in sorted(set(fa))}
+            if ddiag is not None:
+                m["diag"] = ddiag.result()
+                print("[CM] DIAG", json.dumps(m["diag"]), flush=True)
             res["modes"][mode] = m
             npz[mode + "_ret"] = (tot / 30).cpu().numpy(); npz[mode + "_surv"] = alive.cpu().numpy()
             npz[mode + "_steps"] = steps.cpu().numpy()
