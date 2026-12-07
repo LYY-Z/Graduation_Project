@@ -7,6 +7,7 @@
 | 我想…… | 打开 |
 |---|---|
 | 看当前进度、决定和下一步 | [STATUS.CN.md](STATUS.CN.md) |
+| 看 12-08 早的阶段报告（差距、原因、创新点建议） | [stage_report_2026-12-08.CN.md](05_experiments/capability_map/stage_report_2026-12-08.CN.md) |
 | 看我今天要做的事 | [MY_TODO.CN.md](MY_TODO.CN.md) |
 | 给老师汇报 | [proposal_brief.CN.md](06_reports/topic_selection/proposal_brief.CN.md) |
 | 看能力地图和差距（gap） | [capability_map.CN.md](05_experiments/capability_map.CN.md) §5 |
