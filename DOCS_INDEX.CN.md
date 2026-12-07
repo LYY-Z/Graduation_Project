@@ -25,6 +25,7 @@
 
 | 日期 | 文档 | 一句话说明 | 状态 |
 |---|---|---|---|
+| 2026-12-08 | [04_research/novelty/applicable_methods_2026-12-08.CN.md](04_research/novelty/applicable_methods_2026-12-08.CN.md) | 查新（只列事实）：可借给 P-A（一个策略管上千种坏法组合）与 P-B（认不准 / 认得慢时怎么动）的已有方法。主表覆盖 18 个方法族：形态无关、对称、条件化、多任务规模、课程 / 对抗采样、估计值微调、信念策略、主动诊断、无需隔离的容错飞控、多模型、轮式邻域。另有按 P-A / P-B 分四档的清单、检索记录与缺口、给学生的检索串；全文 18 篇，PDF 在 `01_papers/gap_multifault/`（已查重） | 当前 |
 | 2026-12-07 | [04_research/novelty/multifault_prior_art_2026-12-07.CN.md](04_research/novelty/multifault_prior_art_2026-12-07.CN.md) | 查新（只列事实）：足式"同时 ≥ 2 个执行器失效"论文表（15 篇：平台、最多同时失效数、整腿、显式/隐式识别、实机、代码）；方向 A（显式健康估计）、B（专家→通才）各最近 3 篇；C–E 各一行；给学生的下载与检索清单；PDF 在 `01_papers/gap_multifault/` | 当前 |
 | 2026-12-07 | [04_research/exemplars/paper_blueprint.CN.md](04_research/exemplars/paper_blueprint.CN.md) | 论文蓝图：18 篇范文（17 篇全文）的共同解剖（页数、图表、基线、消融、种子、实机次数）、理论要多少（0 篇有定理）、我们问题的 3 种形式化候选、gap 检查表打分、主线论文骨架与最少基线、实机故障注入方案、到 2027-03-01 的倒排计划、10 条写作教训 | 当前 |
 | 2026-12-07 | [04_research/exemplars/how_to_read_a_paper.CN.md](04_research/exemplars/how_to_read_a_paper.CN.md)、[cards/](04_research/exemplars/cards/)（[核对记录](04_research/exemplars/cards/_VERIFY_LOG.CN.md)） | 给学生的三遍读法 + Gravina 示范 + 5 篇必读清单；每篇范文一张"怎么搭、怎么写"的卡；PDF 在 `01_papers/exemplars/` | 当前 |
