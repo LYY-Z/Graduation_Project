@@ -1,5 +1,5 @@
 # E｜2025｜Learn to Teach: Sample-Efficient Privileged Learning for Humanoid Locomotion over Real-World Uneven Terrain
-- 作者与单位：Feiyang Wu, Xavier Nal, Jaehwi Jang, Wei Zhu, Zhaoyuan Gu, Anqi Wu, Ye Zhao（脚注 1 为佐治亚理工，Xavier Nal 为 2 号单位，§首页脚注 p.1；单位全名未逐条核）。
+- 作者与单位：Feiyang Wu, Xavier Nal, Jaehwi Jang, Wei Zhu, Zhaoyuan Gu, Anqi Wu, Ye Zhao（首页脚注 p.1：除 Xavier Nal 外均为 Georgia Institute of Technology；Xavier Nal 为 EPFL 工程学院）。
 - 出处与状态：**已正式发表**——IEEE Robotics and Automation Letters, vol.10 no.9, pp.9048–9055, 2025-09，DOI 10.1109/LRA.2025.3592131（Crossref 核到）。PDF 首页页眉 "IEEE ROBOTICS AND AUTOMATION LETTERS. PREPRINT VERSION. ACCEPTED JULY, 2025"，脚注 "Accepted July, 12, 2025"，arXiv:2402.06783v3（2025-08-09）。arXiv 标题 v1 为 "...over Diverse Terrains"，发表版改了标题。
 - 篇幅与格式：双栏；正文约 7.4 页 + 参考文献约 1.4 页（p.8 下半至 p.9）= 共 9 页（PDF），RA-L 6+2 页上限内（注意：正文已用满 8 页扣掉参考文献后的版面）；无附录；有补充视频与代码链接（首页给出视频网址）。
 - 全文获取与本卡读法：arXiv v3 PDF 已存 `01_papers/exemplars/2025_wu_learntoteach.pdf`；txt 在 `.../exemplars_1207/txt/E_2025_wu_learntoteach.CN.txt`（-layout，双栏会交错）和 `.CN.raw.txt`（非 layout，便于核引文）。p.1–8 全部精读；参考文献只略读。
@@ -25,12 +25,12 @@
 - 框图 Fig. 2（p.3）：环境→回放池→老师 MLP（策略梯度）与学生 LSTM（模仿老师）。
 - Eq.(1)（p.4）混合采样规则：以概率 α_mix 用学生动作、1−α_mix 用老师动作；α_mix 线性从 0 升到 0.2。**作用**：把学生的分布外轨迹注入老师/回放池，缓解 imitation gap。
 - Eq.(2)（p.4）老师的 Policy Mirror Descent 更新（实际用 PPO 风格）。
-- Eq.(3)(4)（p.4）学生损失：L2 模仿 / KL；Eq.(5) 非对称（用老师 critic）损失。实际最好的是 L_IL（§III, p.4："we observed that using the L_IL imitation loss yields the best performance"）。
+- Eq.(3)(4)（p.4）学生损失：L2 模仿 / KL；Eq.(5) 非对称（用老师 critic）损失。实际最好的是 L_IL（§III, p.4："we observed that using the LIL imitation loss yields the best performance"）。
 - Eq.(6)(7)（p.5）两个奖励项：脚高跟踪（相对 CoM 的五次多项式）和接触匹配（相位 sin 与接触符号对齐）。
 - 判断：算法创新实质上是"混合采样 + 共享回放"，一条规则（Eq.1）+ 一个调度；其余方程都是已有方法的实例。
 
 ## 5. 理论
-无定理。仅有一句直觉论证（p.4）："If we can maintain π_s ≈ π_t, any student action a_s ∼ π_s(·|s) satisfies π_t(a_s|s) > 0, allowing us to view these student-generated transitions as valid (albeit lower-probability) samples from the teacher's distribution."——用于说明为何可把学生样本喂给老师。没有收敛/界；由实验（Fig. 3/4/6）替代。
+无定理。仅有一句直觉论证（p.4）："If we can maintain πs ≈ πt, any student action as ∼ πs(·|s) satisfies πt(as|s) > 0, allowing us to view these student-generated transitions as valid (albeit lower-probability) samples from the teacher's distribution."——用于说明为何可把学生样本喂给老师。没有收敛/界；由实验（Fig. 3/4/6）替代。
 
 ## 6. 实验设计
 - 研究问题：没有显式 "we aim to answer"；按小节标题组织：难度进度（§V-A）、imitation gap（§V-B）、消融（§V-C）、硬件地形（§VI-A）、扰动（§VI-B）。

@@ -11,7 +11,7 @@
 ## 2. 他们怎么陈述 gap、怎么引出动机
 - 引言结构：大背景（城市最后一公里物流）→ 为什么需要轮足（ANYmal 只能续航 1 小时、速度仅为人步行一半；纯轮式过不了台阶）→ 三个具体难点（混合运动、导航、系统集成）→ 本文方案。引言**没有**写贡献列表，而是在 p.3 用一段话概括做法与结果。
 - 难点一（运动）："Firstly, hybrid locomotion remains a challenging area in legged robotics. Existing approaches for hybrid locomotion build upon simple heuristics to decide when to step and when to drive [10] or rely on pre-defined gait sequences [11, 12]."（引言，p.1）
-- 难点二（导航）："Secondly, traditional navigation planning methods often overlook the unique characteristics of highly dynamic robots, leading to sub-optimal navigation plans."（引言，p.3）
+- 难点二（导航）："Secondly, traditional navigation planning methods often overlook the unique characteristics of highly dynamic robots, leading to ... navigation plans."（引言，p.3）
 - 难点三（集成）：以 Team Cerberus 在 DARPA SubT 中机器人"中途停下重规划、走之字形"为例（p.3），说明模块各自开发、靠启发式拼接会出问题。
 - gap 证据类型：**文献论证 + 他们自己团队的前作失败经验**（引 Cerberus 的现场问题），引言本身没有预实验图；定量证据放在后面的对比实验（Fig.7）和补充 Table S1。
 - 判断：gap 是"工程型"的（系统缺口），不是"理论缺口"；之所以能上 Science Robotics，是靠公里级真实部署的分量，而不是单点算法新意。

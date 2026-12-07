@@ -89,6 +89,12 @@
 - **打开**：[TODO_for_student.CN.md](04_research/survey_tree/TODO_for_student.CN.md) 的第二、三、四节。
 - 第四节是用 IEEE Xplore、Google Scholar、知网各搜几个关键词，把看到的综述题目发给 Claude。
 
+### ☐ 8b. 读 5 篇范文，学"一篇能发表的论文长什么样"（每篇 1–1.5 小时，本周内读完前 2 篇）
+
+- **打开**：[how_to_read_a_paper.CN.md](04_research/exemplars/how_to_read_a_paper.CN.md) 第 3 节的阅读清单，按顺序读（Gravina → GRAM → DreamFLEX → Liu RA-L → CTS），先看第 2 节的示范。
+- **告诉 Claude**：每篇填完的小表；读完 5 篇后回答"我们的论文只能有 3 张图，应该是哪 3 张"。背景结论在 [paper_blueprint.CN.md](04_research/exemplars/paper_blueprint.CN.md) 摘要。
+- **还要问老师两件事**（可并入第 9 项）：Go2-W 能不能做底层关节控制、有没有吊架；RA-L 超页费和本科毕业论文的时间节点。
+
 ### ☐ 9. 问老师（10 分钟）
 
 - **打开**：[TODO_for_student.CN.md](04_research/survey_tree/TODO_for_student.CN.md) 的第五节，里面列了要问的问题。
