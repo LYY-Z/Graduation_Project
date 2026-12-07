@@ -605,6 +605,18 @@ def main():
     col_leg = torch.tensor(col_leg, device=dev); col_wheel = torch.tensor(col_wheel, device=dev)
     col_left = torch.tensor(col_left, device=dev)
     crouch_vec = torch.tensor([0.0 if k_ == "wheel" else FB_CR[["hip", "thigh", "calf"].index(k_)] for k_ in col_kind], device=dev)
+    # 12-07 step 4: mode "sw" = this model before onset, a second (specialist) policy from onset on (oracle switch).
+    # W_SWITCH_CK = checkpoint of the specialist (same actor-critic class, i.e. both domain_rand); its own obs normaliser is used.
+    ac2 = norm2 = None
+    if os.environ.get("W_SWITCH_CK"):
+        import copy
+        sd2 = torch.load(os.environ["W_SWITCH_CK"], map_location=dev, weights_only=False)
+        ac2 = copy.deepcopy(ac); ac2.load_state_dict(sd2["model_state_dict"], strict=False); ac2.eval()
+        norm2 = copy.deepcopy(runner.obs_normalizer)
+        if "obs_norm_state_dict" in sd2:
+            norm2.load_state_dict(sd2["obs_norm_state_dict"])
+        norm2.eval()
+        print("[CA] switch policy loaded:", os.environ["W_SWITCH_CK"], "| own obs normaliser:", "obs_norm_state_dict" in sd2, flush=True)
     print("[CA] action columns:", list(zip(range(len(col_kind)), col_kind, col_leg.tolist(), col_left.tolist())), flush=True)
     if MASK is not None:
         deadleg = torch.zeros((n, 4), dtype=torch.bool, device=dev)
@@ -744,6 +756,7 @@ def main():
                           "| frac pg_z>-0.866 (tilted >30deg):", (robot.data.projected_gravity_b[:, 2] > -0.866).float().mean().item(),
                           "| v_w env0", robot.data.root_lin_vel_w[0].tolist(), flush=True)
             obs = corrupt(obs)
+            obs_raw = obs
             obs = runner.obs_normalizer(obs).to(dev)
             oh = torch.zeros((n, runner.obs_history_length, obs.shape[1]), device=dev)
             oh = runner._update_observation_history(oh, obs, ar)
@@ -823,8 +836,10 @@ def main():
                 else:   # domain_rand / robust_rl models (M0, M3): single robust policy, latent unused
                     zb = torch.zeros_like(zt); alpha = torch.ones(n, device=dev)
                 zg = alpha[:, None] * zb
-                if lat_mode in ("gram", "gram2"):
+                if lat_mode in ("gram", "gram2", "sw"):
                     z = zg
+                elif lat_mode.startswith("td:"):     # teacher latent, but only from onset + N steps (identification delay)
+                    z = zg if t < onset + int(lat_mode[3:]) else zt
                 elif lat_mode == "zero":
                     z = torch.zeros_like(zg)
                 elif lat_mode == "full":
@@ -839,6 +854,11 @@ def main():
                     raise ValueError(mode)
                 ac.update_distribution(obs, z, rmask)
                 a = ac.action_mean.clone()
+                if lat_mode == "sw" and t >= onset:
+                    with torch.no_grad():
+                        o2_ = norm2(obs_raw).to(dev)
+                        ac2.update_distribution(o2_, torch.zeros_like(z), torch.ones((n, 1), device=dev))
+                        a = ac2.action_mean.clone()
                 if CA_CHECK and t == 3:
                     ac.update_distribution(obs, zg, zero_mask); a_g = ac.action_mean.clone()
                     a_ref = ac.act_inference(obs, ctx, oh, unc, deterministic=True)
@@ -944,6 +964,7 @@ def main():
                     o2 = corrupt(obs)
                     print(f"[CM] obs corruption env0: max |diff| {(o2 - obs)[0].abs().max().item():.4f} at cols {torch.nonzero((o2 - obs)[0].abs() > 1e-6).flatten().tolist()}", flush=True)
                 obs = corrupt(obs)
+                obs_raw = obs
                 obs = runner.obs_normalizer(obs).to(dev)
                 rid = u.reset_buf.nonzero(as_tuple=False).squeeze(-1)
                 oh = runner._update_observation_history(oh, obs, rid)

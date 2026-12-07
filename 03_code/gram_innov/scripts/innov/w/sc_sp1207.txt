@@ -1,0 +1,6 @@
+# 12-07 step 4 clips: specialist vs generalist on the same configuration, motors dead from t=0. name | seconds | t: command ; ... | what to look at
+sp_a_thigh_knee   | 15 | 0: kill FL_thigh FL_calf ; 0: cmd 0.8 0 0 ; 8: cmd 0.5 0 0.5 | (a) left-front thigh + knee dead from the start
+sp_c_diag_knees   | 15 | 0: kill FL_calf RR_calf ; 0: cmd 0.8 0 0 ; 8: cmd 0.5 0 0.5 | (c) diagonal knees dead
+sp_d_thighs       | 15 | 0: kill FL_thigh FR_thigh ; 0: cmd 0.8 0 0 ; 8: cmd 0.5 0 0.5 | (d) both front thighs dead
+sp_e_whole_leg    | 15 | 0: kill FL ; 0: cmd 0.8 0 0 ; 8: cmd 0.5 0 0.5 | (e) whole left-front leg dead
+sp_f_three        | 15 | 0: kill FL_thigh FL_calf RR_calf ; 0: cmd 0.8 0 0 ; 8: cmd 0.5 0 0.5 | (f) three dead
