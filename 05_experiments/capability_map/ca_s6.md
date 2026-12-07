@@ -3,15 +3,15 @@
 | system | 1 dead | 2 dead (leg joints) | 2 wheels | 3 dead | 4 dead | whole leg | tracking (no fault) |
 |---|---|---|---|---|---|---|---|
 | M4 s1 deployed (old best) | 0.96 | 0.66 | 1.00 | 0.42 | 0.13 | 0.28 | 0.88 |
-| P2 no-info PPO + kdead | not available |
+| P2 no-info PPO + kdead | 0.89 | 0.65 | 1.00 | 0.45 | 0.19 | 0.62 | 0.87 |
 | P3 GRAM + kdead (deployed) | not available |
 | P3 GRAM + kdead, latent zero | not available |
 | P3 GRAM + kdead, teacher (true context) | not available |
 | EXP-P + DAgger round-3 classifier | 0.95 | 0.74 | 0.96 | 0.54 | 0.31 | 0.74 | 0.86 |
-| P5 h1: fallback P2 for 0.3 s after detection | not available |
-| P5 h1: fallback 1.0 s | not available |
-| P5 h2: P2 while unsure | not available |
-| P5 h3: P2 after detection (detection only) | not available |
+| P5 h1: fallback P2 for 0.3 s after detection | 0.91 | 0.68 | 0.97 | 0.50 | 0.28 | 0.66 | 0.85 |
+| P5 h1: fallback 1.0 s | 0.90 | 0.64 | 0.97 | 0.46 | 0.24 | 0.65 | 0.85 |
+| P5 h2: P2 while unsure | 0.92 | 0.65 | 0.99 | 0.46 | 0.18 | 0.70 | 0.85 |
+| P5 h3: P2 after detection (detection only) | 0.90 | 0.63 | 0.99 | 0.45 | 0.20 | 0.62 | 0.85 |
 | EXP-P true info, 10000 it | 0.98 | 0.87 | 0.99 | 0.67 | 0.48 | 0.81 | 0.85 |
 | EXP-P true info, resumed 15000 it | 0.98 | 0.87 | 0.98 | 0.70 | 0.53 | 0.78 | 0.88 |
 | EXP-P true info, resumed 20000 it | not available |
@@ -43,3 +43,9 @@
 - 2x wider at 15000 it: not available
 - P1 mini-generalist 5000 it (fault at 5 s) vs specialist switch: gaps a -0.03, b +0.03, c -0.00, d -0.00, e -0.28, f -0.07, g +0.90 -> within 0.05 on 6/7, >= 0.1 below on 1/7
 - P1 mini-generalist 5000 it, fault from t=0 vs specialist t=0: gaps a +0.01, b +0.01, c +0.01, d -0.01, e +0.00, f +0.00, g +0.96 -> within 0.05 on 6/7, >= 0.1 below on 1/7
+- P2 no-info minus EXP-P+classifier: 1 dead -0.06, 2 dead (leg joints) -0.10, 2 wheels +0.04, 3 dead -0.10, 4 dead -0.12, whole leg -0.12, tracking (no fault) +0.02
+- P5 best hybrid on 2 dead (leg joints): P5 h1: fallback P2 for 0.3 s after detection 0.68 vs P2 0.65, EXP-P+classifier 0.74 -> margin over the better parent -0.06 (gate has room needs >= +0.05)
+  - P5 h1: fallback P2 for 0.3 s after detection: share of post-onset steps on P2: no fault 0.00, 2 dead 0.19
+  - P5 h1: fallback 1.0 s: share of post-onset steps on P2: no fault 0.01, 2 dead 0.30
+  - P5 h2: P2 while unsure: share of post-onset steps on P2: no fault 0.05, 2 dead 0.55
+  - P5 h3: P2 after detection (detection only): share of post-onset steps on P2: no fault 0.12, 2 dead 0.96
