@@ -147,7 +147,16 @@ def main():
     CA_WIN = int(E("W_CA_WIN", "-1"))
     FB_B = float(E("W_FB_B", "0.25")); FB_K = float(E("W_FB_K", "1.0")); FB_SIGN = float(E("W_FB_SIGN", "1"))
     FB_CR = [float(x) for x in E("W_FB_CROUCH", "0,0.6,-1.2").split(",")]
-    CA_CHECK = E("W_CA_CHECK", "0") == "1"
+    CA_CHECK = E("W_CA_CHECK", "0") == "1"; SW_CHECK = E("W_SW_CHECK", "0") == "1"
+    XC = None
+    if E("W_XC_CLF", ""):   # 12-07 EXP-I classifier for mode xc (ca_xi.py output)
+        import torch.nn as _nn
+        _ck = torch.load(E("W_XC_CLF", ""), map_location="cuda:0", weights_only=False)
+        _net = _nn.Sequential(_nn.Linear(_ck["H"] * _ck["F"], 512), _nn.ELU(), _nn.Linear(512, 256), _nn.ELU(), _nn.Linear(256, 16)).to("cuda:0")
+        _net.load_state_dict(_ck["net"]); _net.eval()
+        XC = {"net": _net, "mu": _ck["mu"].to("cuda:0").float(), "sd": _ck["sd"].to("cuda:0").float(), "H": int(_ck["H"])}
+        print("[CA] EXP-I classifier for mode xc:", E("W_XC_CLF", ""), "H", XC["H"], "F", _ck["F"], flush=True)
+    DUMP = E("W_DUMP", ""); DUMP_PRE = int(E("W_DUMP_PRE", "100")); DUMP_POST = int(E("W_DUMP_POST", "60"))
     FB_KP = float(E("W_FB_KP", "60")); FB_KD = float(E("W_FB_KD", "1.5")); FB_HOLD = E("W_FB_HOLD", "default")   # fallback leg PD / hold target
     gstate = {"t": 0}
     if CMDSEQ and CMDSET is None:
@@ -611,7 +620,21 @@ def main():
     if os.environ.get("W_SWITCH_CK"):
         import copy
         sd2 = torch.load(os.environ["W_SWITCH_CK"], map_location=dev, weights_only=False)
-        ac2 = copy.deepcopy(ac); ac2.load_state_dict(sd2["model_state_dict"], strict=False); ac2.eval()
+        # GramActorCritic keeps parameter iterators as attributes (ac_params / ac_adapt_params / ac_robust_params / opt_params =
+        # itertools.chain(...), context_params / history_params = <module>.parameters() generators; gram_actor_critic.py ~l.383-428).
+        # deepcopy cannot copy generators -> set every iterator attribute aside during the copy (only the training optimiser
+        # uses them), then put them back on the original.
+        import collections.abc
+        held_ = {k_: v_ for k_, v_ in ac.__dict__.items() if isinstance(v_, collections.abc.Iterator)}
+        for k_ in held_:
+            del ac.__dict__[k_]
+        print("[CA] switch: iterator attributes set aside for the copy:", sorted(held_), flush=True)
+        try:
+            ac2 = copy.deepcopy(ac)
+        finally:
+            ac.__dict__.update(held_)
+        mk_ = ac2.load_state_dict(sd2["model_state_dict"], strict=False); ac2.eval()
+        print("[CA] switch policy state dict: missing", list(mk_.missing_keys)[:8], "unexpected", list(mk_.unexpected_keys)[:8], flush=True)
         norm2 = copy.deepcopy(runner.obs_normalizer)
         if "obs_norm_state_dict" in sd2:
             norm2.load_state_dict(sd2["obs_norm_state_dict"])
@@ -698,6 +721,7 @@ def main():
                    "jdev": torch.zeros(n, device=dev), "sat": torch.zeros(n, device=dev), "jlim": torch.zeros(n, device=dev),
                    "arate": torch.zeros(n, device=dev)}
             a_prev = None
+            xc_buf = None; xc_last_a = None   # mode xc (EXP-I closed loop): rolling [raw obs, previous action] history
             TS_K = list(range(249, T - 1, 250))
             ts = {k: torch.zeros((n, len(TS_K)), device=dev) for k in ("disp", "yaw", "jdev", "h", "wcreep", "wvel", "znorm", "zdrift", "alpha", "up")} if TSER else {}
             z0 = None
@@ -836,10 +860,28 @@ def main():
                 else:   # domain_rand / robust_rl models (M0, M3): single robust policy, latent unused
                     zb = torch.zeros_like(zt); alpha = torch.ones(n, device=dev)
                 zg = alpha[:, None] * zb
-                if lat_mode in ("gram", "gram2", "sw"):
+                # mode sw = switch to the specialist at onset; swdN = switch N steps (0.02 s each) after onset (M3 drives until then)
+                sw_at = onset if lat_mode == "sw" else (onset + int(lat_mode[3:]) if lat_mode.startswith("swd") else None)
+                if lat_mode in ("gram", "gram2", "sw") or lat_mode.startswith("swd"):
                     z = zg
                 elif lat_mode.startswith("td:"):     # teacher latent, but only from onset + N steps (identification delay)
                     z = zg if t < onset + int(lat_mode[3:]) else zt
+                elif lat_mode == "xc":
+                    # EXP-I closed loop: context with the 16 motor entries from the classifier (dead -> -5 like the true context;
+                    # predicted ok -> the true value if that motor is ok, else 0 = strength 1.0); other context entries stay true.
+                    if xc_last_a is None:
+                        xc_last_a = torch.zeros((n, nact), device=dev)
+                    f_ = torch.cat([obs_raw.to(dev).float(), xc_last_a], -1)
+                    xc_buf = f_[:, None].repeat(1, XC["H"], 1) if xc_buf is None else torch.cat([xc_buf[:, 1:], f_[:, None]], 1)
+                    pdead = torch.sigmoid(XC["net"](((xc_buf - XC["mu"]) / XC["sd"]).reshape(n, -1))) > 0.5
+                    cm_ = ctx[:, -nact:]
+                    ctx_hat = ctx.clone()
+                    ctx_hat[:, -nact:] = torch.where(pdead, torch.full_like(cm_, -5.0), torch.where(cm_ < -1.5, torch.zeros_like(cm_), cm_))
+                    z = ac.encode_context(ctx_hat)
+                    if t in (onset + 10, onset + 50) and mode == "xc":
+                        td_ = cm_ < -1.5
+                        print(f"[CA] xc t={t}: whole vector right {(pdead == td_).all(-1).float().mean().item():.3f}, "
+                              f"false alarm on faultless robots {pdead[~td_.any(-1)].any(-1).float().mean().item() if (~td_.any(-1)).any() else float('nan'):.3f}", flush=True)
                 elif lat_mode == "zero":
                     z = torch.zeros_like(zg)
                 elif lat_mode == "full":
@@ -854,11 +896,33 @@ def main():
                     raise ValueError(mode)
                 ac.update_distribution(obs, z, rmask)
                 a = ac.action_mean.clone()
-                if lat_mode == "sw" and t >= onset:
-                    with torch.no_grad():
-                        o2_ = norm2(obs_raw).to(dev)
-                        ac2.update_distribution(o2_, torch.zeros_like(z), torch.ones((n, 1), device=dev))
-                        a = ac2.action_mean.clone()
+                if sw_at is not None and (t >= sw_at or SW_CHECK):
+                    o2_ = norm2(obs_raw).to(dev)
+                    ac2.update_distribution(o2_, torch.zeros_like(z), torch.ones((n, 1), device=dev))
+                    a2_ = ac2.action_mean.clone()
+                    if SW_CHECK and t in (sw_at - 2, sw_at - 1, sw_at, sw_at + 1, sw_at + 50):
+                        ac.update_distribution(obs, z, rmask); a1_ = ac.action_mean.clone()
+                        a_used = a2_ if t >= sw_at else a
+                        print(f"[CA] SW_CHECK {mode} t={t} switch_at={sw_at}: |used - M3| max {(a_used - a1_).abs().max().item():.2e}"
+                              f" | |used - specialist| max {(a_used - a2_).abs().max().item():.2e} | |M3 - specialist| mean {(a1_ - a2_).abs().mean().item():.3f}", flush=True)
+                    if t >= sw_at:
+                        a = a2_
+                # 12-07 EXP-I: W_DUMP=<path.npz> -> first mode only, steps [onset - W_DUMP_PRE, onset + W_DUMP_POST): raw policy
+                # observation, the action sent, alive flag; plus the true health vector (1 ok, 0 dead from onset) per env.
+                if lat_mode == "xc":
+                    xc_last_a = a.float().clone()
+                if DUMP and mode == modes[0] and onset - DUMP_PRE <= t < onset + DUMP_POST:
+                    if t == onset - DUMP_PRE:
+                        dmp = {"obs": torch.zeros((n, DUMP_PRE + DUMP_POST, obs_raw.shape[-1]), dtype=torch.float16, device=dev),
+                               "act": torch.zeros((n, DUMP_PRE + DUMP_POST, a.shape[-1]), dtype=torch.float16, device=dev),
+                               "alive": torch.zeros((n, DUMP_PRE + DUMP_POST), dtype=torch.bool, device=dev)}
+                    k_ = t - (onset - DUMP_PRE)
+                    dmp["obs"][:, k_] = obs_raw.to(dev).half(); dmp["act"][:, k_] = a.half(); dmp["alive"][:, k_] = alive > 0
+                    if t == onset + DUMP_POST - 1:
+                        hl_ = (~MASK).float() if MASK is not None else torch.ones((n, nact), device=dev)
+                        np.savez_compressed(DUMP, obs=dmp["obs"].cpu().numpy(), act=dmp["act"].cpu().numpy(), alive=dmp["alive"].cpu().numpy(),
+                                            health=hl_.cpu().numpy().astype(np.uint8), onset=onset, pre=DUMP_PRE, post=DUMP_POST)
+                        print(f"[CA] EXP-I dump saved: {DUMP} obs {tuple(dmp['obs'].shape)}", flush=True)
                 if CA_CHECK and t == 3:
                     ac.update_distribution(obs, zg, zero_mask); a_g = ac.action_mean.clone()
                     a_ref = ac.act_inference(obs, ctx, oh, unc, deterministic=True)

@@ -25,6 +25,7 @@
 
 | 日期 | 文档 | 一句话说明 | 状态 |
 |---|---|---|---|
+| 2026-12-07 | [04_research/novelty/multifault_prior_art_2026-12-07.CN.md](04_research/novelty/multifault_prior_art_2026-12-07.CN.md) | 查新（只列事实）：足式"同时 ≥ 2 个执行器失效"论文表（15 篇：平台、最多同时失效数、整腿、显式/隐式识别、实机、代码）；方向 A（显式健康估计）、B（专家→通才）各最近 3 篇；C–E 各一行；给学生的下载与检索清单；PDF 在 `01_papers/gap_multifault/` | 当前 |
 | 2026-12-07 | [04_research/exemplars/paper_blueprint.CN.md](04_research/exemplars/paper_blueprint.CN.md) | 论文蓝图：18 篇范文（17 篇全文）的共同解剖（页数、图表、基线、消融、种子、实机次数）、理论要多少（0 篇有定理）、我们问题的 3 种形式化候选、gap 检查表打分、主线论文骨架与最少基线、实机故障注入方案、到 2027-03-01 的倒排计划、10 条写作教训 | 当前 |
 | 2026-12-07 | [04_research/exemplars/how_to_read_a_paper.CN.md](04_research/exemplars/how_to_read_a_paper.CN.md)、[cards/](04_research/exemplars/cards/)（[核对记录](04_research/exemplars/cards/_VERIFY_LOG.CN.md)） | 给学生的三遍读法 + Gravina 示范 + 5 篇必读清单；每篇范文一张"怎么搭、怎么写"的卡；PDF 在 `01_papers/exemplars/` | 当前 |
 | 2026-12-07 | [05_experiments/capability_map/cause_analysis_2026-12-07.CN.md](05_experiments/capability_map/cause_analysis_2026-12-07.CN.md) | 成因分析：坏电机主表（坏法类别 × K1/M0/K2/兜底/故障训练 M2·M3·M4/教师，存活·直立·跟踪；故障训练后还剩什么）、门控（逐只狗最优与信号）、转弯；B 类候选的余地检查；五问表 | 进行中 |
