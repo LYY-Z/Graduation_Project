@@ -73,6 +73,7 @@
 | 13 | 训练预算 | 10240 只、20000 次（约 49 亿步）；论文 > 16384 只 | 待定（§5） | |
 | 14 | 故障识别 | 论文：识别器输出类别；代码：逐关节二元；**发布策略关闭识别器，用真值** | 评估 (a) 真值 = 对应作者发布策略；(b) 我们的 DAgger 分类器（不是作者的环境内识别器） | (b) 是我们的接法，必须写明 |
 | 15 | 训练脚本 | `scripts/moe_rsl_rl/train_moe.py`（Isaac Lab 3.0） | `train_moe_ft.py`（只建环境、填配置、调作者 runner） | 作者脚本依赖 Isaac Lab 3.0 |
+| 17 | 左右对称数据增广（12-08 10:55 补查） | **发布策略**：`tested_policies/go2/moe_blind/params/agent.yaml` 里 `symmetry_cfg: null`，即关。**仓库当前默认**：`agents/rsl_rl_ppo_cfg.py` 的 `SYMMETRY_CFG`（`use_data_augmentation=True`，镜像损失关），挂在 `FlatPPORunnerCfg` 和 `RoughPPORunnerCfg` 上，注释说 rsl_rl 和 moe_rsl_rl 两个 runner 都用，即开 | **关**：`train_moe_ft.py` 第 72 行 `"symmetry_cfg": None`；`moeft2_s1` 存下来的 `params/agent.yaml` 第 52 行 `symmetry_cfg: null` | 我们按发布策略的 agent.yaml 逐项填写（偏差 12），所以跟发布策略一致，跟仓库当前默认不一致。增广对我们是**适用的**，见下方说明。按协调者要求，`moeft2_s1` 不重启 |
 
 ## 5. 冒烟测试（事实；数值不代表性能）
 
@@ -116,6 +117,23 @@
 5. **预算**：EXP-P 预算只有作者的 1/5。若只报这一档，审稿人可以说训练不足；至少要在一个种子上跑作者预算。
 6. **识别 (b) 是我们的分类器**，不是作者的环境内识别器（作者的发布策略也没用识别器）。(a) 才是与作者发布策略对应的结果，主表应以 (a) 为准，(b) 作为"可部署"对照。
 7. **数值差异**：GPU 上 TF32 使 TorchScript（CPU）与训练时输出差到 1e-3 量级；评估在 GPU 上进行，同 EXP-P 的做法，影响可忽略。
+
+### 偏差 17 的说明：左右对称增广（12-08 10:55，只查代码，没有运行）
+
+- **怎么查的（事实）**：
+  - 服务器 `moe_ws/moe_ft/train_moe_ft.py` 与 `moeft2_s1` 的 `params/agent.yaml`。
+  - 作者仓库 `iit-DLSLab/fault-locomotion-isaaclab` main 分支（12-08 网页读取，未克隆）：发布策略的 `agent.yaml`、`agents/rsl_rl_ppo_cfg.py`、`agents/rsl_rl_symmetry.py`、`README_train.md`。
+  - 作者的 MoE 库快照（`src/moe-rsl-rl`，commit 17ecf0b）。
+- **作者的增广函数做什么**（`compute_symmetric_states`，按网页读取的摘要，没有逐行核对）：
+  - 只做左右镜像，每个样本追加 1 个副本，批量翻倍。
+  - 镜像历史里的本体观测、动作、**关节健康状态（左右换位，不变号）**、评论家特权项。
+  - 专家编号不变：作者的 6 类按左右镜像是封闭的，一前腿、一后腿、两后腿、同侧、对角，镜像后仍是同一类。
+- **我们的移植是"不适用"还是"关"**：**是关，而且适用**。我们的 6 类专家编号沿用作者规则，镜像后不变；观测和健康标记有现成的左右映射（P8 / S1 已验证）。要打开，需要按我们 69 维一帧 × 5 帧历史 + 编号的布局写增广函数。
+- 发布策略的 `agent.yaml` 里还有一个顶层的 `morphologycal_symmetries_cfg`：属于另一个仓库 morphosymm-rl 的"结构上对称的网络"，作者 MoE 库里没有代码读取它，对 MoE 训练不起作用。
+- **对比较的影响（判断）**：
+  - `moeft2_s1` 与 EXP-P 都没有对称增广，彼此可比。
+  - 但它不是"作者仓库当前默认"的设置。
+  - S1（`go2w_ppsym_s1`）的结果出来后，如果对称增广明显有用，MoE-FT 也该带增广再比一次。是否做由协调者决定。
 
 ## 7a. 偏差 16：环境适配层里加的最小保护（12-08 07:45，协调者决定）
 
