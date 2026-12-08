@@ -22,6 +22,9 @@ q() {   # q <key> <ckpt>
   echo "S3t0_$1|ca|$1|4096|GRAM_LEGSHARE=1 W_DMASK=$G W_ONSET=0 W_MASK_SEED=11||full" >> $J
   echo "S7_S2_QUEUED $1 $2 $(date +%m-%d_%H:%M)" >> $ST; wk; }
 touch $J
+# 12-08 11:58 restart after the smoke failure (validation path bug, fixed): P4 was resumed by the failure branch -> pause it again
+if [ -d /proc/$P4PID ] && tr '\0' ' ' < /proc/$P4PID/cmdline | grep -q "run_name go2w_pphard_s1 " && [ "$(readlink /proc/$P4PID/cwd)" = "$I/code/gram_wfam" ]; then
+  kill -STOP $P4PID; echo "$(date -Is) SIGSTOP go2w_pphard_s1 pid $P4PID again (S2 restarted after the smoke fix)" >> logs_console/PAUSED_FOR_USER.txt; echo "S7_P4_PAUSED $(date +%m-%d_%H:%M)" >> $ST; fi
 [ "$(ps -u robotic_dog -o args= | grep -v grep | grep -c 'source.train .*--run_name go2w_minishare')" = 0 ] || exit 1
 export GRAM_FAULT_FAMILY=1 GRAM_FF_MODE=sets GRAM_FF_SETS=";4+8;8+12;8+11;4+5;0+4+8+12;4+8+11;3+4+6+11" GRAM_LEGSHARE=1
 A=$(sed "s/--max_iterations 10000/--max_iterations 200/" tmp/mini_args.txt)

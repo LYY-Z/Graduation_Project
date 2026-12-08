@@ -1,23 +1,47 @@
-# -*- coding: utf-8 -*-
-"""12-08 P6b step 1 read-out: round-3 classifier watching frozen EXP-P (true context drives, mode xcv) with noise-free vs
-sampled actions. Per file: fault-free robots with any false flag during the run (xc_tff >= 0) and flagged at the end (xc_fin),
-per-actuator recall at the end of the run (dead actuators flagged / dead actuators; all robots, final alive step), share of
-faulted robots fully correct at the end, median time to fully correct, and upright (to show how much the noise itself hurts).
-Usage: python ca_p6b.py results/ca results/ca/groups_B2.json P6B1_det P6B1_smp [...]"""
+"""12-08 P6b (go2w_p6b2_s1) read-out: upright per fault class (B2 + whole leg from S3, fault at 5 s), true info and closed loop.
+'2 dead (6 classes)' = mean of the 5 leg-joint pair classes + two wheels (the definition of the P6 / P6b rule);
+'2 dead (5 classes)' = leg-joint pairs only (the step-6 summary table).
+Usage: python ca_p6b.py results/ca results/ca/groups_B2.json"""
 import json
+import os
 import sys
 
 import numpy as np
 
-RD = sys.argv[1]; gcls = np.array(json.load(open(sys.argv[2]))["class"])
-print("| run | upright, no fault / faulted | fault-free: any false flag during run | fault-free: flagged at end | recall of dead actuators at end | faulted: fully correct at end | median time to fully correct (s) |")
-print("|---|---|---|---|---|---|---|")
-for f in sys.argv[3:]:
-    d = np.load(f"{RD}/{f}.npz"); m = "xcv"
-    c = gcls[d["fgrp"]]; nf = c == "none"
-    up = d[m + "_surv"] * d[[k for k in d.files if k.startswith(m + "_up") and k[len(m) + 3:].isdigit() and int(k[len(m) + 3:]) > 900][0]]
-    tff = d[m + "_xc_tff"]; fin = d[m + "_xc_fin"].astype(bool); dead = d["fmask"].astype(bool); tc = d[m + "_xc_tc"].astype(float)
-    rec = (fin & dead).sum() / max(dead.sum(), 1)
-    full = (fin == dead).all(-1)[~nf].mean()
-    tc2 = tc[~nf]; tc2[tc2 < 0] = np.inf
-    print(f"| {f} | {up[nf].mean():.2f} / {up[~nf].mean():.2f} | {(tff[nf] >= 0).mean():.3f} | {fin[nf].any(-1).mean():.3f} | {rec:.2f} | {full:.2f} | {np.median(tc2) * 0.02:.2f} |")
+RD = sys.argv[1]
+gcls = np.array(json.load(open(sys.argv[2]))["class"])
+C1 = ["1_hip", "1_thigh", "1_calf", "1_wheel"]
+C2 = ["2_sameleg_joints", "2_sameleg_joint+wheel", "2_diagonal", "2_mirrored", "2_sameside"]
+
+
+def ld(f):
+    p = os.path.join(RD, f + ".npz")
+    return np.load(p) if os.path.exists(p) else None
+
+
+def upk(d, m):
+    return [k for k in d.files if k.startswith(m + "_up") and k[len(m) + 3:].isdigit() and int(k[len(m) + 3:]) > 900][0]
+
+
+def m3(d, m, sel):
+    s = d[m + "_surv"].astype(float); u = s * d[upk(d, m)]; tr = d[m + "_sum_trk_orig"].astype(float) / (15.0 * 1.5)
+    return u[sel].mean(), tr[sel].mean()
+
+
+ROWS = [("EXP-P true info (10000 it)", "B2_PP", "S3_PP", "full"), ("EXP-P + MLP round-3 classifier", "DG3_B2", "DG3_S3", "xc"),
+        ("P3 GRAM + kdead deployed", "B2_GK", "S3_GK", "gram"),
+        ("P6b true info", "B2_P6bT", "S3_P6bT", "full"),
+        ("P6b + n1 classifier, probabilities (xcp)", "P6bC_B2", "P6bC_S3", "xcp"), ("P6b + n1 classifier, threshold (xc)", "P6bC_B2", "P6bC_S3", "xc"),
+        ("P6b + DAgger round on P6b, probabilities (xcp)", "P6bD_B2", "P6bD_S3", "xcp"), ("P6b + DAgger round on P6b, threshold (xc)", "P6bD_B2", "P6bD_S3", "xc")]
+print("| system | 1 dead | 2 dead (6 classes) | 2 dead (5 leg classes) | 2 wheels | 3 dead | 4 dead | whole leg | tracking (no fault) |")
+print("|---|---|---|---|---|---|---|---|---|")
+for nm, b2, s3, m in ROWS:
+    b, s = ld(b2), ld(s3)
+    if b is None or s is None or m + "_surv" not in b.files:
+        print(f"| {nm} | not available |"); continue
+    c = gcls[b["fgrp"]]
+    two5 = np.mean([m3(b, m, c == k)[0] for k in C2]); tw = m3(b, m, c == "2_two_wheels")[0]
+    two6 = np.mean([m3(b, m, c == k)[0] for k in C2 + ["2_two_wheels"]])
+    r = [np.mean([m3(b, m, c == k)[0] for k in C1]), two6, two5, tw, m3(b, m, c == "3_random")[0], m3(b, m, c == "4_random")[0],
+         m3(s, m, np.isin(s["fgrp"], [1, 2, 3, 4]))[0], m3(b, m, c == "none")[1]]
+    print(f"| {nm} | " + " | ".join(f"{x:.2f}" for x in r) + " |")
