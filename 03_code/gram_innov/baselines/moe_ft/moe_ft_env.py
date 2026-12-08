@@ -63,6 +63,11 @@ class MoeFtVecEnv(VecEnv):
         self.H = int(os.environ.get("MOEFT_HIST", "5"))
         self.linvel = os.environ.get("MOEFT_LINVEL", "0") == "1"
         self.diag_every = int(os.environ.get("MOEFT_DIAG_EVERY", "240"))
+        self.g_rmax = float(os.environ.get("MOEFT_GUARD_RMAX", "1e4"))
+        self.g_clamp = float(os.environ.get("MOEFT_OBS_CLAMP", "100"))
+        self.g_every = int(os.environ.get("MOEFT_GUARD_EVERY", "24"))
+        self.g_win = 0; self.g_tot = 0; self.g_maxwin = 0
+        self.g_log = os.environ.get("MOEFT_GUARD_LOG", "")
         self.act_leg = self.ff.act_leg
         self.na = self.ff.na
         obs0, _ = inner.get_observations()
@@ -103,11 +108,43 @@ class MoeFtVecEnv(VecEnv):
     def step(self, actions):
         self._check_routing()
         obs, rew, dones, extras = self.inner.step(actions)   # GRAM wrapper: env.step, then FaultFamily.post_step()
+        obs, rew, dones, extras = self._guard(obs, rew, dones, extras)
         self._last = self._build(obs, dones.bool())
         self.nstep += 1
+        if self.g_every > 0 and self.nstep % self.g_every == 0:
+            msg = f"[MOEFT] guard: {self.g_win} robots reset in the last {self.g_every} env-steps (max per window so far {max(self.g_maxwin, self.g_win)}, total {self.g_tot})"
+            if self.g_win or self.nstep % (self.g_every * 50) == 0:
+                print(msg, flush=True)
+            if self.g_log:
+                with open(self.g_log, "a") as f_:
+                    f_.write(f"{self.nstep} {self.g_win} {self.g_tot}\n")
+            self.g_maxwin = max(self.g_maxwin, self.g_win); self.g_win = 0
         if self.diag_every > 0 and self.nstep % self.diag_every == 0:
             self._print_diag()
         return self._last, rew, dones, extras
+
+    def _guard(self, obs, rew, dones, extras):
+        u = self.unwrapped; r = u.scene["robot"].data
+        st = torch.cat([r.root_state_w, r.joint_pos, r.joint_vel], -1)
+        bad = (~torch.isfinite(rew)) | (rew.abs() > self.g_rmax) | (~torch.isfinite(obs).all(-1)) | (~torch.isfinite(st).all(-1))
+        if not bad.any():
+            return obs, rew, dones, extras
+        ids = bad.nonzero(as_tuple=False).squeeze(-1)
+        self.g_win += len(ids); self.g_tot += len(ids)
+        u._reset_idx(ids); u.scene.write_data_to_sim(); u.sim.forward()
+        ff = self.ff
+        lk = ids[ff.locked[ids]]
+        if len(lk):
+            ff._release_lock(lk)
+        ff._sample(ids); ff._write_scale(ids); ff._update_context(ids)
+        o2, _ = self.inner.get_observations()
+        obs = obs.clone(); obs[ids] = o2[ids].to(obs.device)
+        rew = rew.clone(); rew[ids] = 0.0
+        dones = dones.clone(); dones[ids] = 1
+        to = extras.get("time_outs", None)
+        if to is not None:
+            to = to.clone(); to[ids] = 0; extras["time_outs"] = to
+        return obs, rew, dones, extras
 
     def close(self):
         return self.inner.close()
@@ -119,7 +156,7 @@ class MoeFtVecEnv(VecEnv):
 
     def _build(self, obs, reset_mask):
         h = self.health()
-        o = obs.to(self.device)
+        o = torch.nan_to_num(obs.to(self.device), nan=0.0, posinf=self.g_clamp, neginf=-self.g_clamp).clamp(-self.g_clamp, self.g_clamp)
         if self.linvel:
             o = torch.cat([self.unwrapped.scene["robot"].data.root_lin_vel_b, o], dim=-1)
         frame = torch.cat([o, h], dim=-1)
@@ -131,7 +168,7 @@ class MoeFtVecEnv(VecEnv):
         self._last_idx = idx
         flat = self.hist.reshape(self.num_envs, -1)
         idxf = idx.float()[:, None]
-        ctx = self.inner.get_context().to(self.device)
+        ctx = torch.nan_to_num(self.inner.get_context().to(self.device)).clamp(-self.g_clamp, self.g_clamp)
         self._diag_acc(h, idx)
         return TensorDict({"policy": torch.cat([flat, idxf], -1), "critic": torch.cat([flat, ctx, idxf], -1)},
                           batch_size=[self.num_envs], device=self.device)

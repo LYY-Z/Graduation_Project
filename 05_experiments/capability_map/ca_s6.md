@@ -4,9 +4,9 @@
 |---|---|---|---|---|---|---|---|
 | M4 s1 deployed (old best) | 0.96 | 0.66 | 1.00 | 0.42 | 0.13 | 0.28 | 0.88 |
 | P2 no-info PPO + kdead | 0.89 | 0.65 | 1.00 | 0.45 | 0.19 | 0.62 | 0.87 |
-| P3 GRAM + kdead (deployed) | not available |
-| P3 GRAM + kdead, latent zero | not available |
-| P3 GRAM + kdead, teacher (true context) | not available |
+| P3 GRAM + kdead (deployed) | 0.99 | 0.79 | 1.00 | 0.58 | 0.27 | 0.71 | 0.83 |
+| P3 GRAM + kdead, latent zero | 0.96 | 0.70 | 1.00 | 0.49 | 0.21 | 0.52 | 0.77 |
+| P3 GRAM + kdead, teacher (true context) | 0.98 | 0.85 | 0.99 | 0.69 | 0.32 | 0.81 | 0.82 |
 | EXP-P + DAgger round-3 classifier | 0.95 | 0.74 | 0.96 | 0.54 | 0.31 | 0.74 | 0.86 |
 | P5 h1: fallback P2 for 0.3 s after detection | 0.91 | 0.68 | 0.97 | 0.50 | 0.28 | 0.66 | 0.85 |
 | P5 h1: fallback 1.0 s | 0.90 | 0.64 | 0.97 | 0.46 | 0.24 | 0.65 | 0.85 |
