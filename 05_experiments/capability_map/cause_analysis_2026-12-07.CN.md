@@ -2967,6 +2967,7 @@ M2 = GRAM + 故障训练，3 个种子（s1、s2、s4），格内是均值（最
   - **单元测试（CPU，`tmp/fr_unit.py`）**：开关关时，新文件载入旧权重，参数名相同、输出完全相同（最大差 0.0）；开关开且两个头都设成旧头时，输出与旧 actor 完全相同（0.0）；只改后头时，前腿动作变化 0.0、后腿动作变化 4.86。
 - **训练**：`go2w_pphpsharefr_s1` = `go2w_pphpshare_s1` 完全相同（EXP-P 配方、种子 1、10000 次、每 2500 次存档、`GRAM_HEAD_PEN=1 GRAM_LEGSHARE=1`）+ `GRAM_LEGSHARE_FR=1`。GPU0 单独；GPU1 上没有我们的训练。
   - 脚本 `scripts/cmap/pphpsharefr_run.sh`（由 `pphpshare_run.sh` 改成），12-09 17:04 启动：先冒烟 20 次（要有 [HEADPEN]、`[LS] ... + 1 bit`、`[LS-FR] ... Linear(128, 8)` 三行），通过后开跑。
+  - **开跑**：冒烟一次通过（第 19 次、无报错、回报有限、三行都有）。17:06 在 GPU0 开跑；日志环境变量 GRAM_FAULT_FAMILY=1、GRAM_FF_MODE=kdead、GRAM_HEAD_PEN=1、GRAM_LEGSHARE=1、GRAM_LEGSHARE_FR=1、GRAM_SAVE_EVERY=2500。17:12 在第 252 次，1.24 s/次，日志 ETA 12946 s（约 20:50 结束；2500 次约 18:00）。
 - **评估**：`PSF25` / `PSF50` / `PSF75` / `PSF100`，与 pphpshare 相同的任务行，前面加 `GRAM_LEGSHARE=1 GRAM_LEGSHARE_FR=1`。每个检查点：B2、S3、S3 第 0 步；5000 和 10000 次另加 B2 第 0 步与集合 A / B。GPU1 的 pshw1 跑。
 - **结果**：待。
 
