@@ -47,7 +47,20 @@ def main():
     env_cfg = parse_env_cfg(args_cli.task, device=args_cli.device, num_envs=args_cli.num_envs,
                             use_fabric=not args_cli.disable_fabric)
     env_cfg.seed = seed
+    # 12-10 S7.43 MOEFT_LEG_SCALE=<s> (default unset = GRAM Go2-W leg scale 0.25 with hips x0.5): the authors' Go2 uses
+    # target = action_scale * a + default with action_scale 0.5 for every leg joint (go2_env_cfg.py). Sets the leg position
+    # action scale to s for all 12 leg joints (hip multiplier 1.0). Wheels keep our velocity scale 5.0 (no author value exists).
+    if E("MOEFT_LEG_SCALE", ""):
+        env_cfg.actions.joint_pos.scale = float(E("MOEFT_LEG_SCALE"))
+        env_cfg.actions.joint_pos.hip_scale_mult = 1.0
+        print(f"[MOEFT] MOEFT_LEG_SCALE={env_cfg.actions.joint_pos.scale}: leg action scale for all 12 leg joints (hip mult 1.0)", flush=True)
     raw = gym.make(args_cli.task, cfg=env_cfg)
+    try:
+        am_ = raw.unwrapped.action_manager
+        print("[MOEFT] action terms: joint_pos scale per joint", [round(float(x), 4) for x in am_.get_term("joint_pos")._scale.flatten()[:12]],
+              "| joint_vel scale", am_.get_term("joint_vel")._scale, flush=True)
+    except Exception as ex_:
+        print("[MOEFT] action scale print failed:", ex_, flush=True)
     inner = ContextRslRlVecEnvWrapper(raw, inputs_cfg)
     inner.seed(seed)
     env = MoeFtVecEnv(inner)

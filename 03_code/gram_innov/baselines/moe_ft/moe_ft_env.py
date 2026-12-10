@@ -41,6 +41,14 @@ def expert_index(legs_down: torch.Tensor) -> torch.Tensor:
     return idx
 
 
+def author_action_pipeline(actions, filt, clip, alpha):
+    """12-10 S7.43: fault_locomotion_env._pre_physics_step order. Returns (clamped action = observed last action,
+    new filter state = action the env scales). clip <= 0: no clamp; alpha <= 0: no filter (filter state = clamped)."""
+    a_c = torch.clamp(actions, -clip, clip) if clip > 0 else actions
+    f = alpha * a_c + (1.0 - alpha) * filt if alpha > 0 else a_c
+    return a_c, f
+
+
 def legs_down_from_health(health: torch.Tensor, act_leg: torch.Tensor) -> torch.Tensor:
     """health (n, 16) 1 ok / 0 dead -> (n, 4) bool, leg down if any of its actuators is dead."""
     dead = health < 0.5
@@ -68,6 +76,24 @@ class MoeFtVecEnv(VecEnv):
         self.g_every = int(os.environ.get("MOEFT_GUARD_EVERY", "24"))
         self.g_win = 0; self.g_tot = 0; self.g_maxwin = 0
         self.g_log = os.environ.get("MOEFT_GUARD_LOG", "")
+        # 12-10 S7.43 the authors' action pipeline (fault_locomotion_env._pre_physics_step, in this order):
+        #   self._actions = clamp(actions, -desired_clip_actions, +desired_clip_actions)      (go2_env_cfg: 3.0)
+        #   self._filtered_actions = alpha * self._actions + (1 - alpha) * self._filtered_actions   (alpha 0.8; zeroed at reset)
+        #   target = action_scale * self._filtered_actions + default_joint_pos                (action_scale 0.5)
+        #   the policy observes self._actions (clamped, NOT filtered) as its last action.
+        # MOEFT_ACT_CLIP=<c> (default 0 = off) and MOEFT_ACT_EMA=<alpha> (default 0 = off) do the first two steps here; the env
+        # gets the filtered action (leg scale: MOEFT_LEG_SCALE in train_moe_ft.py). When either is on, the "last action" part of
+        # the observation (last 16 entries of the 53) is replaced by the clamped action, as theirs. PPO keeps the unclamped
+        # sample for its log-prob (rsl-rl stores the policy output; same as the authors' setup). Default off = old behaviour.
+        self.act_clip = float(os.environ.get("MOEFT_ACT_CLIP", "0"))
+        self.act_ema = float(os.environ.get("MOEFT_ACT_EMA", "0"))
+        self.pipe = self.act_clip > 0 or self.act_ema > 0
+        self.filt = torch.zeros((inner.num_envs, inner.num_actions), device=inner.device)
+        self.a_obs = torch.zeros((inner.num_envs, inner.num_actions), device=inner.device)
+        self.pipe_checked = False
+        if self.pipe:
+            print(f"[MOEFT] author action pipeline: MOEFT_ACT_CLIP={self.act_clip} MOEFT_ACT_EMA={self.act_ema} "
+                  f"(clamp -> EMA -> env scale; last-action obs = clamped action)", flush=True)
         self.act_leg = self.ff.act_leg
         self.na = self.ff.na
         obs0, _ = inner.get_observations()
@@ -107,8 +133,23 @@ class MoeFtVecEnv(VecEnv):
 
     def step(self, actions):
         self._check_routing()
+        if self.pipe:   # 12-10 S7.43 authors' action pipeline (see __init__)
+            a_c, self.filt = author_action_pipeline(actions, self.filt, self.act_clip, self.act_ema)
+            actions = self.filt if self.act_ema > 0 else a_c
         obs, rew, dones, extras = self.inner.step(actions)   # GRAM wrapper: env.step, then FaultFamily.post_step()
         obs, rew, dones, extras = self._guard(obs, rew, dones, extras)
+        if self.pipe:
+            na_ = self.num_actions
+            if not self.pipe_checked:   # one-time check that the last 16 obs entries are the env's last action
+                la_ = self.unwrapped.action_manager.action
+                ok_ = ~dones.bool()
+                print(f"[MOEFT] pipeline check: max |obs[:, -{na_}:] - action passed to env| (non-reset envs) "
+                      f"{(obs[ok_, -na_:].to(la_.device) - la_[ok_]).abs().max().item():.2e}; max |clamped| {a_c.abs().max().item():.3f}; "
+                      f"max |filtered| {self.filt.abs().max().item():.3f}", flush=True)
+                self.pipe_checked = True
+            rs_ = dones.bool()
+            self.filt[rs_] = 0.0                      # authors: self._filtered_actions[env_ids] = 0.0 at reset
+            obs = obs.clone(); obs[:, -na_:] = a_c.to(obs.device); obs[rs_, -na_:] = 0.0   # last action = clamped (0 after reset)
         self._last = self._build(obs, dones.bool())
         self.nstep += 1
         if self.g_every > 0 and self.nstep % self.g_every == 0:

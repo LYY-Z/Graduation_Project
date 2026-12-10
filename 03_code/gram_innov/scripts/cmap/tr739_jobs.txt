@@ -1,0 +1,12 @@
+TR_bFL_TCHg15|ca|TCHg15|1024|GRAM_LEGSHARE=1 W_DMASK=grp:8+12 W_ONSET=250 W_MASK_SEED=11 W_TRACE=/data3/robotic_dog/lyy_ws/gram_innov/results/ca/trace/TR_bFL_TCHg15.npz||full
+TR_bFL_TCHj15|ca|TCHj15|1024|GRAM_LEGSHARE=1 W_DMASK=grp:8+12 W_ONSET=250 W_MASK_SEED=11 W_TRACE=/data3/robotic_dog/lyy_ws/gram_innov/results/ca/trace/TR_bFL_TCHj15.npz||full
+TR_bFL_TCHf15|ca|TCHf15|1024|GRAM_LEGSHARE=1 W_DMASK=grp:8+12 W_ONSET=250 W_MASK_SEED=11 W_TRACE=/data3/robotic_dog/lyy_ws/gram_innov/results/ca/trace/TR_bFL_TCHf15.npz||full
+TR_bFL_TCHh15|ca|TCHh15|1024|GRAM_LEGSHARE=1 W_DMASK=grp:8+12 W_ONSET=250 W_MASK_SEED=11 W_TRACE=/data3/robotic_dog/lyy_ws/gram_innov/results/ca/trace/TR_bFL_TCHh15.npz||full
+TR_bFL_PAV100|ca|PAV100|1024|GRAM_MIRROR_AVG=1 W_DMASK=grp:8+12 W_ONSET=250 W_MASK_SEED=11 W_TRACE=/data3/robotic_dog/lyy_ws/gram_innov/results/ca/trace/TR_bFL_PAV100.npz||full
+TR_bFL_PHP100|ca|PHP100|1024|W_DMASK=grp:8+12 W_ONSET=250 W_MASK_SEED=11 W_TRACE=/data3/robotic_dog/lyy_ws/gram_innov/results/ca/trace/TR_bFL_PHP100.npz||full
+TR_aFL_TCHg15|ca|TCHg15|1024|GRAM_LEGSHARE=1 W_DMASK=grp:4+8 W_ONSET=250 W_MASK_SEED=11 W_TRACE=/data3/robotic_dog/lyy_ws/gram_innov/results/ca/trace/TR_aFL_TCHg15.npz||full
+TR_aFL_TCHj15|ca|TCHj15|1024|GRAM_LEGSHARE=1 W_DMASK=grp:4+8 W_ONSET=250 W_MASK_SEED=11 W_TRACE=/data3/robotic_dog/lyy_ws/gram_innov/results/ca/trace/TR_aFL_TCHj15.npz||full
+TR_aFL_TCHf15|ca|TCHf15|1024|GRAM_LEGSHARE=1 W_DMASK=grp:4+8 W_ONSET=250 W_MASK_SEED=11 W_TRACE=/data3/robotic_dog/lyy_ws/gram_innov/results/ca/trace/TR_aFL_TCHf15.npz||full
+TR_aFL_TCHh15|ca|TCHh15|1024|GRAM_LEGSHARE=1 W_DMASK=grp:4+8 W_ONSET=250 W_MASK_SEED=11 W_TRACE=/data3/robotic_dog/lyy_ws/gram_innov/results/ca/trace/TR_aFL_TCHh15.npz||full
+TR_aFL_PAV100|ca|PAV100|1024|GRAM_MIRROR_AVG=1 W_DMASK=grp:4+8 W_ONSET=250 W_MASK_SEED=11 W_TRACE=/data3/robotic_dog/lyy_ws/gram_innov/results/ca/trace/TR_aFL_PAV100.npz||full
+TR_aFL_PHP100|ca|PHP100|1024|W_DMASK=grp:4+8 W_ONSET=250 W_MASK_SEED=11 W_TRACE=/data3/robotic_dog/lyy_ws/gram_innov/results/ca/trace/TR_aFL_PHP100.npz||full
