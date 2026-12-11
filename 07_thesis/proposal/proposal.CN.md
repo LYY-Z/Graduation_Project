@@ -12,13 +12,13 @@
 
 **国内外发展状况**
 
-在运动控制方法上，基于模型的方法（如模型预测控制、全身控制）依赖准确的动力学模型，当机器人自身特性发生未预先建模的变化时性能下降明显。近年来，深度强化学习逐渐成为足式机器人运动控制的主流方法：在仿真中大规模并行训练策略，再迁移到实物上，已经在复杂地形行走、高速奔跑和轮足机器人自主导航等任务上取得了良好效果，国内外高校和企业都有大量成果。
+在运动控制方法上，基于模型的方法（如模型预测控制、全身控制）依赖准确的动力学模型，当机器人自身特性发生未预先建模的变化时性能下降明显。近年来，深度强化学习逐渐成为足式机器人运动控制的主流方法：在仿真中大规模并行训练策略，再迁移到实物上，已经在复杂地形行走[1,2]、轮足机器人的自主导航与长距离行驶[3,4]等任务上取得了良好效果。国内学者也在双足机器人步态控制[5]、四足机器人步态学习[6]以及结构与控制的协同设计[7]等方面开展了研究。
 
-在自适应能力方面，现有工作主要有两种思路。一种是在训练时对质量、摩擦、电机特性等参数做大范围随机化，使策略对变化不敏感；另一种是让策略根据一段时间内的历史观测，在线推断当前的环境和自身状态，并据此调整动作。这些方法对负载、地面摩擦等连续变化的适应效果较好。
+在自适应能力方面，现有工作主要有两种思路。一种是在训练时对质量、摩擦、电机特性等参数做大范围随机化，使策略对变化不敏感；另一种是让策略根据一段时间内的历史观测，在线推断当前的环境和自身状态，并据此调整动作[1,8]。这些方法对负载、地面摩擦等连续变化的适应效果较好。
 
-针对电机和关节故障，国内外已有不少研究。按故障形式分，有关节失去出力、关节锁死和关节出力下降等；按方法分，有在训练中随机屏蔽关节、为不同故障分别训练专门策略后再合并成一个策略、借助故障检测模块切换控制方式等。总体来看，这些研究多以纯足式四足机器人为对象，考虑的故障多为单个关节或同一条腿上的关节，故障多在运动开始前就已设定。
+针对电机和关节故障，国内外已有不少研究。按故障形式分，有关节突然失去出力后自由摆动[9]、执行器性能退化[10]和关节部分失效[11]等；按方法分，有在训练中随机屏蔽关节[12]、利用元强化学习快速适应故障[13]、结合中枢模式发生器应对多关节故障[14]，以及先检测故障关节再进行容错控制[11]等。总体来看，这些研究多以纯足式四足机器人为对象，考虑的故障多为单个关节或少数几个关节，对轮足机器人上腿部关节电机与轮子电机同时失效的情形涉及较少。
 
-与本课题相关的还有两类方法。一是利用机器人结构的对称性：四足机器人左右对称、各腿结构相同，已有工作通过镜像数据、对称约束或对称的网络结构来提高学习效率。二是多任务学习中"专项"与"通用"策略的结合：先针对个别困难任务训练专项策略，再把其能力传递给一个覆盖全部任务的通用策略。
+与本课题相关的还有两类研究。一是利用机器人结构的对称性：四足机器人左右对称、各腿结构相同，已有工作对机器人的形态对称性作了系统分析[15]，并通过镜像数据与对称约束[16]或具有对称性的网络结构[17]来提高学习效率。二是训练过程的安排：当任务种类多、难度差别大时，可以在训练中自动调整任务难度，使策略逐步掌握较困难的任务[2]。
 
 综合现有研究，以下几个方面仍有较大的研究空间：针对轮足构型、同时考虑腿部关节电机和轮子电机失效的研究较少；分布在不同腿上的多个电机同时失效的情形研究较少；对"行驶过程中突然发生故障"这一更接近实际的情形，还缺少系统的评价；当故障种类很多时，单一策略往往在部分故障上表现明显偏弱，如何提升这些薄弱环节而不影响其他情形，尚无成熟做法。
 
@@ -72,34 +72,34 @@
 
 [1] LEE J, HWANGBO J, WELLHAUSEN L, et al. Learning quadrupedal locomotion over challenging terrain[J]. Science Robotics, 2020, 5(47): eabc5986.
 
-[2] LEE J, BJELONIC M, RESKE A, et al. Learning robust autonomous navigation and locomotion for wheeled-legged robots[J]. Science Robotics, 2024, 9(89): eadi9641.
+[2] LI Z, LI C, HUTTER M. Scaling rough terrain locomotion with automatic curriculum reinforcement learning[J]. IEEE Robotics and Automation Letters, 2026, 11(8): 9295-9302.
 
-[3] MATSUZAWA T, IRIE K, YOSHIDA T, et al. Long-distance real-world navigation of the legged-wheeled robot Go2-W using deep reinforcement learning[J]. ROBOMECH Journal, 2026, 13(1): 31.
+[3] LEE J, BJELONIC M, RESKE A, et al. Learning robust autonomous navigation and locomotion for wheeled-legged robots[J]. Science Robotics, 2024, 9(89): eadi9641.
 
-[4] 吴晓光, 刘绍维, 杨磊, 等. 基于深度强化学习的双足机器人斜坡步态控制方法[J]. 自动化学报, 2021, 47(8): 1976-1987.
+[4] MATSUZAWA T, IRIE K, YOSHIDA T, et al. Long-distance real-world navigation of the legged-wheeled robot Go2-W using deep reinforcement learning[J]. ROBOMECH Journal, 2026, 13(1): 31.
 
-[5] 朱晓庆, 陈江涛, 张思远, 等. 基于深度仲裁策略的四足机器人步态学习[J]. 北京理工大学学报, 2023, 43(11): 1197-1204.
+[5] 吴晓光, 刘绍维, 杨磊, 等. 基于深度强化学习的双足机器人斜坡步态控制方法[J]. 自动化学报, 2021, 47(8): 1976-1987.
 
-[6] 陈词, 余纪宇, 李超, 等. 基于预训练—微调框架的四足机器人结构—控制协同设计[J]. 机器人, 2025, 47(5): 625-635.
+[6] 朱晓庆, 陈江涛, 张思远, 等. 基于深度仲裁策略的四足机器人步态学习[J]. 北京理工大学学报, 2023, 43(11): 1197-1204.
 
-[7] MATSUURA K, SATO N. Learning a unified fault-tolerant gait policy for quadruped robots under single-joint sudden free-swinging failures[J]. Artificial Life and Robotics, 2026, 31(2): 405-417.
+[7] 陈词, 余纪宇, 李超, 等. 基于预训练—微调框架的四足机器人结构—控制协同设计[J]. 机器人, 2025, 47(5): 625-635.
 
-[8] WU X, DONG W, LAI H, et al. Adaptive control strategy for quadruped robots in actuator degradation scenarios[C]//Proceedings of the Fifth International Conference on Distributed Artificial Intelligence. New York: ACM, 2023: 1-13.
+[8] LIU M, PATHAK D, AGARWAL A. LocoFormer: generalist locomotion via long-context adaptation[C]//Proceedings of the Conference on Robot Learning (CoRL 2025). [S.l.]: PMLR, 2025: 532-546.
 
-[9] KIM M, SHIN U, KIM J Y. Learning quadrupedal locomotion with impaired joints using random joint masking[C]//2024 IEEE International Conference on Robotics and Automation (ICRA). Piscataway: IEEE, 2024: 9751-9757.
+[9] MATSUURA K, SATO N. Learning a unified fault-tolerant gait policy for quadruped robots under single-joint sudden free-swinging failures[J]. Artificial Life and Robotics, 2026, 31(2): 405-417.
 
-[10] WU L, CHOW C O, WONG W R, et al. Meta reinforcement learning for robust quadruped locomotion under joint failures[J]. PLOS ONE, 2026, 21(10): e0361099.
+[10] WU X, DONG W, LAI H, et al. Adaptive control strategy for quadruped robots in actuator degradation scenarios[C]//Proceedings of the Fifth International Conference on Distributed Artificial Intelligence. New York: ACM, 2023: 1-13.
 
-[11] ZHANG P, HUA Z, QIU Q, et al. FT-CPG: learning central pattern generators for fault-tolerant quadruped locomotion under multi-joint failures[J]. IEEE Robotics and Automation Letters, 2025, 10(7): 6936-6943.
+[11] LIU K, WANG Z, LI B, et al. Fault joint detection and adaptive fault-tolerant control of legged robots under joint partial failures[J]. IEEE Robotics and Automation Letters, 2025, 10(10): 10234-10241.
 
-[12] LIU K, WANG Z, LI B, et al. Fault joint detection and adaptive fault-tolerant control of legged robots under joint partial failures[J]. IEEE Robotics and Automation Letters, 2025, 10(10): 10234-10241.
+[12] KIM M, SHIN U, KIM J Y. Learning quadrupedal locomotion with impaired joints using random joint masking[C]//2024 IEEE International Conference on Robotics and Automation (ICRA). Piscataway: IEEE, 2024: 9751-9757.
 
-[13] LIU M, PATHAK D, AGARWAL A. LocoFormer: generalist locomotion via long-context adaptation[C]//Proceedings of the Conference on Robot Learning (CoRL 2025). [S.l.]: PMLR, 2025: 532-546.
+[13] WU L, CHOW C O, WONG W R, et al. Meta reinforcement learning for robust quadruped locomotion under joint failures[J]. PLOS ONE, 2026, 21(10): e0361099.
 
-[14] ORDOÑEZ APRAEZ D, TURRISI G, KOSTIC V, et al. Morphological symmetries in robotics[J]. The International Journal of Robotics Research, 2025, 44(10-11): 1743-1766.
+[14] ZHANG P, HUA Z, QIU Q, et al. FT-CPG: learning central pattern generators for fault-tolerant quadruped locomotion under multi-joint failures[J]. IEEE Robotics and Automation Letters, 2025, 10(7): 6936-6943.
 
-[15] MITTAL M, RUDIN N, KLEMM V, et al. Symmetry considerations for learning task symmetric robot policies[C]//2024 IEEE International Conference on Robotics and Automation (ICRA). Piscataway: IEEE, 2024: 7433-7439.
+[15] ORDOÑEZ APRAEZ D, TURRISI G, KOSTIC V, et al. Morphological symmetries in robotics[J]. The International Journal of Robotics Research, 2025, 44(10-11): 1743-1766.
 
-[16] HAKODA R, LIU Y, HWANG M, et al. Morphological symmetry-aware generalized policy network for deep reinforcement learning[J]. Frontiers in Robotics and AI, 2026, 13: 1816301.
+[16] MITTAL M, RUDIN N, KLEMM V, et al. Symmetry considerations for learning task symmetric robot policies[C]//2024 IEEE International Conference on Robotics and Automation (ICRA). Piscataway: IEEE, 2024: 7433-7439.
 
-[17] LI Z, LI C, HUTTER M. Scaling rough terrain locomotion with automatic curriculum reinforcement learning[J]. IEEE Robotics and Automation Letters, 2026, 11(8): 9295-9302.
+[17] HAKODA R, LIU Y, HWANG M, et al. Morphological symmetry-aware generalized policy network for deep reinforcement learning[J]. Frontiers in Robotics and AI, 2026, 13: 1816301.
