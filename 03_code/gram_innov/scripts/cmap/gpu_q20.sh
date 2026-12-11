@@ -26,20 +26,20 @@ sigint() { for p in $(ps -u robotic_dog -o pid=,args= | grep -v grep | grep -E "
 N=$1
 case $N in
   A) T=moeft_x743a_s1; EXT="MOEFT_SAVE_EVERY=100";;
-  B) T=moeft_x743b_s1; EXT="MOEFT_SAVE_EVERY=100 MOEFT_ACT_CLIP=3.0 MOEFT_ACT_EMA=0.8 MOEFT_LEG_SCALE=0.5 MOEFT_LINVEL=1";;   # 12-10 21:00 full author pipeline; 21:10 + true base lin vel (authors' obs)
+  B) T=moeft_x743b_s1; EXT="MOEFT_SAVE_EVERY=100 MOEFT_ACT_CLIP=3.0 MOEFT_ACT_EMA=0.8 MOEFT_LEG_SCALE=0.5 MOEFT_LINVEL=1 MOEFT_NUM_EXPERTS=4";;   # 21:55 published policy: 4 experts (classes 4/5 -> expert 0); 12-10 21:00 full author pipeline; 21:10 + true base lin vel (authors' obs)
   *) echo "usage: gpu_q20.sh A|B [run]"; exit 1;;
 esac
-[ "${2:-}" = run ] || { echo "$N T=$T env=$EXT cnt0=$(cnt 0) cnt1=$(cnt 1) prio_ok69=$(prio_ok 69 && echo y || echo n)"; exit 0; }
-M=$Q/69_MOE$N; L=$W/console/$T.log
+[ "${2:-}" = run ] || { echo "$N T=$T env=$EXT cnt0=$(cnt 0) cnt1=$(cnt 1) prio_ok70=$(prio_ok 70 && echo y || echo n)"; exit 0; }
+M=$Q/70_MOE$N; L=$W/console/$T.log
 stop1() { echo "S70_STOPPED $N: $1 $(date +%m-%d_%H:%M)" >> $ST; echo "$(date -Is) gpu_q20 $N stopped: $1 (no retry)" >> $PL; touch $M.started; exit 1; }
 alive $T && stop1 "$T already running"
-touch $M.wait; echo "S70_Q20_START 69 MoE-$N $T ($EXT) $(date +%m-%d_%H:%M)" >> $ST
+touch $M.wait; echo "S70_Q20_START 70 MoE-$N $T ($EXT) $(date +%m-%d_%H:%M)" >> $ST
 G=
 while [ -z "$G" ]; do
-  if prio_ok 69; then for g in 0 1; do
+  if prio_ok 70; then for g in 0 1; do
     LK=$I/tmp/g${g}_launch.lock
     if mkdir $LK 2> /dev/null; then
-      if [ "$(cnt $g)" -le 1 ] && prio_ok 69; then
+      if [ "$(cnt $g)" -le 1 ] && prio_ok 70; then
         ( export $EXT MOEFT_GUARD_LOG=$W/console/${T}_guard.log; bash $W/moe_ft/run_moe_ft.sh $g $T 2 --num_envs 4096 --max_iterations 300 >> $ST )
         t0=$(date +%s); until [ "$(onx $g $T)" -ge 1 ] || [ $(( $(date +%s) - t0 )) -gt 240 ]; do sleep 5; done; rmdir $LK; G=$g; break
       fi
@@ -55,9 +55,10 @@ rs=$(grep -a -c "rsl_rl from .*moe_ws/pylib" $L); ad=$(grep -a -c "\[MOEFT\] ada
 cl=$(grep -a -c "author action pipeline: MOEFT_ACT_CLIP=3.0 MOEFT_ACT_EMA=0.8" $L); lsc=$(grep -a -c "joint_pos scale per joint \[0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5\]" $L)
 pck=$(grep -a "pipeline check" $L | head -1 | cut -c1-200); [ $N = B ] && { [ "$lsc" = 0 ] || [ -z "$pck" ] || ! grep -a -q "(+linvel True)" $L; } && cl=0
 envl=$(grep -a -E "^(GRAM_|MOEFT_)" $L | tr '\n' ' ')
-echo "S70_CHECK $T rsl551 $rs adapter $ad pipeline $cl legscale05 $lsc tb $tb | $pck | $(grep -a 'joint_pos scale per joint' $L | head -1 | cut -c1-160) | env: $envl| $(grep -a 'Learning iteration' $L | tail -1 | tr -s ' ') $(date +%m-%d_%H:%M)" >> $ST
+ne=$(grep -h "num_experts:" $W/logs/moe_ft_go2w/*_$T/params/agent.yaml 2>/dev/null | head -1 | tr -d " ")
+echo "S70_CHECK $T rsl551 $rs adapter $ad pipeline $cl legscale05 $lsc tb $tb $ne | $pck | $(grep -a 'joint_pos scale per joint' $L | head -1 | cut -c1-160) | env: $envl| $(grep -a 'Learning iteration' $L | tail -1 | tr -s ' ') $(date +%m-%d_%H:%M)" >> $ST
 ok=1; [ "$rs" = 0 ] && ok=0; [ "$ad" = 0 ] && ok=0; [ "$tb" != 0 ] && ok=0
-[ $N = B ] && [ "$cl" = 0 ] && ok=0; [ $N = A ] && [ "$cl" != 0 ] && ok=0
+[ $N = B ] && [ "$cl" = 0 ] && ok=0; [ $N = B ] && [ "$ne" != "num_experts:4" ] && ok=0; [ $N = A ] && [ "$cl" != 0 ] && ok=0
 [ $ok = 1 ] || { sigint $T "S7.43 start check failed"; stop1 "start check failed"; }
 while alive $T; do sleep 60; done; sleep 20
 d=$(ls -d $W/logs/moe_ft_go2w/*_$T | tail -1)

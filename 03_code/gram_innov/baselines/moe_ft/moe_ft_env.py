@@ -38,6 +38,11 @@ def expert_index(legs_down: torch.Tensor) -> torch.Tensor:
     idx[legs_down[:, 2] & legs_down[:, 3] & (n_down == 2)] = 3
     idx[((legs_down[:, 0] & legs_down[:, 2]) | (legs_down[:, 1] & legs_down[:, 3])) & (n_down == 2)] = 4
     idx[((legs_down[:, 0] & legs_down[:, 3]) | (legs_down[:, 1] & legs_down[:, 2])) & (n_down == 2)] = 5
+    # 12-10 S7.45 coordinator: the PUBLISHED policy (tested_policies/go2/moe_blind agent.yaml) has 4 experts (all fine, one front,
+    # one rear, both rear). With MOEFT_NUM_EXPERTS=4 the classes 4 (same side) and 5 (diagonal) have no expert and go to expert 0,
+    # the same treatment the authors' rule gives every other out-of-list fault (FL+FR, 3 or 4 legs). Our adaptation. Default 6 = unchanged.
+    if int(os.environ.get("MOEFT_NUM_EXPERTS", "6")) == 4:
+        idx[idx >= 4] = 0
     return idx
 
 
