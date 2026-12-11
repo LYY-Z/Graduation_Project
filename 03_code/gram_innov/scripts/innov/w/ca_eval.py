@@ -148,15 +148,52 @@ def main():
     FB_B = float(E("W_FB_B", "0.25")); FB_K = float(E("W_FB_K", "1.0")); FB_SIGN = float(E("W_FB_SIGN", "1"))
     FB_CR = [float(x) for x in E("W_FB_CROUCH", "0,0.6,-1.2").split(",")]
     CA_CHECK = E("W_CA_CHECK", "0") == "1"; SW_CHECK = E("W_SW_CHECK", "0") == "1"
+    P0 = E("W_P0", "0") == "1"   # 12-11 P0-2 W_P0 (default off): mode dep (deployable input) + per-window metric sums
+    if P0:
+        from source.p0_eval import MirrorPair, P0Rec, deploy_context, set_passive
+    MIRK = int(E("W_P0_MIRPAIR", "0")) if P0 else 0   # 12-11 P0-2b W_P0_MIRPAIR/W_P0_PASSIVE: mirror-pair check (K pairs per 2K groups)
+    PASSIVE = [float(x) for x in E("W_P0_PASSIVE", "").split(",")] if (P0 and E("W_P0_PASSIVE", "")) else None   # 12-11 P0-2b W_P0_MIRPAIR/W_P0_PASSIVE / P0-7: "c,F"
+    mirp = None   # 12-11 P0-2b W_P0_MIRPAIR/W_P0_PASSIVE
+    # 12-11 S7.50 torque-residual detector (default off; source/det_rule.py): modes det / detv / deto, see patch_det.py
+    DET = E("W_DET", "0") == "1"
+    if DET:
+        from source.det_rule import DetRule, DetGrid, FalseAlarm
+        DETP = {"win": int(E("W_DET_WIN", "3")), "floor": float(E("W_DET_FLOOR", "1.0")), "ratio": float(E("W_DET_RATIO", "0.2")),
+                "floor_w": float(E("W_DET_FLOOR_W", E("W_DET_FLOOR", "1.0"))), "seed": int(E("W_DET_SEED", "0")),
+                "cal_wins": [int(x) for x in E("W_DET_CAL", "").split(",") if x], "stat": E("W_DET_STAT", "proj"),
+                "grid": [int(x) for x in E("W_DET_GRID", "").split(",") if x],
+                "grid_f": [float(x) for x in E("W_DET_GRID_F", "0.02,0.05,0.10").split(",") if x],
+                "grid_s": [x for x in E("W_DET_GRID_S", "proj,abs").split(",") if x],
+                "fa": [int(x) for x in E("W_DET_FA", "100,700").split(",")],
+                "align": [int(x) for x in E("W_DET_ALIGN", "0").split(",")]}
+        _nz = [float(x) for x in E("W_DET_NOISE", "0").split(",")]; _lg = [float(x) for x in E("W_DET_LAG", "0").split(",")]
+        assert len(_nz) == len(_lg), "W_DET_NOISE and W_DET_LAG need the same number of entries"
+        DETNL = list(zip(_nz, _lg))
+        print("[DET] W_DET=1", DETP, "noise/lag", DETNL, flush=True)
+        from source.det_rule import Cusum, dc_clip, HS_DEFAULT   # 12-11 S7.50 v2 (W_DET_STAT=cusum), see patch_det2.py
+        DET2 = {"sigma": float(E("W_DET_SIGMA", "0.05")), "mlag": float(E("W_DET_MLAG", str(DETNL[0][1]))), "h": float(E("W_DET_H", "-1")),
+                "hs": [float(x) for x in E("W_DET_HS", ",".join(str(h_) for h_ in HS_DEFAULT)).split(",") if x]}
+        if DETP["stat"] == "cusum":
+            print("[DET] v2 cusum", DET2, flush=True)
     XC = None
     if E("W_XC_CLF", ""):   # 12-07 EXP-I classifier for mode xc (ca_xi.py output)
         import torch.nn as _nn
         _ck = torch.load(E("W_XC_CLF", ""), map_location="cuda:0", weights_only=False)
-        _net = _nn.Sequential(_nn.Linear(_ck["H"] * _ck["F"], 512), _nn.ELU(), _nn.Linear(512, 256), _nn.ELU(), _nn.Linear(256, 16)).to("cuda:0")
+        if _ck.get("kind", "mlp") == "gru":
+            class _G(_nn.Module):
+                def __init__(s_, F_):
+                    super().__init__(); s_.g = _nn.GRU(F_, 256, batch_first=True); s_.h = _nn.Linear(256, 16)
+
+                def forward(s_, x):
+                    return s_.h(s_.g(x)[0][:, -1])
+            _net = _G(_ck["F"]).to("cuda:0")
+        else:
+            _net = _nn.Sequential(_nn.Linear(_ck["H"] * _ck["F"], 512), _nn.ELU(), _nn.Linear(512, 256), _nn.ELU(), _nn.Linear(256, 16)).to("cuda:0")
         _net.load_state_dict(_ck["net"]); _net.eval()
-        XC = {"net": _net, "mu": _ck["mu"].to("cuda:0").float(), "sd": _ck["sd"].to("cuda:0").float(), "H": int(_ck["H"])}
+        XC = {"net": _net, "mu": _ck["mu"].to("cuda:0").float(), "sd": _ck["sd"].to("cuda:0").float(), "H": int(_ck["H"]), "gru": _ck.get("kind", "mlp") == "gru"}
         print("[CA] EXP-I classifier for mode xc:", E("W_XC_CLF", ""), "H", XC["H"], "F", _ck["F"], flush=True)
     DUMP = E("W_DUMP", ""); DUMP_PRE = int(E("W_DUMP_PRE", "100")); DUMP_POST = int(E("W_DUMP_POST", "60"))
+    TRACE = E("W_TRACE", "")   # 12-10 §7.35 per-step trace (first mode), default off
     FB_KP = float(E("W_FB_KP", "60")); FB_KD = float(E("W_FB_KD", "1.5")); FB_HOLD = E("W_FB_HOLD", "default")   # fallback leg PD / hold target
     gstate = {"t": 0}
     if CMDSEQ and CMDSET is None:
@@ -176,9 +213,20 @@ def main():
             if nz is not None and hasattr(nz, "n_min"):
                 nz.n_min *= OBSNOISE; nz.n_max *= OBSNOISE
                 print(f"[CM] obs noise {nm_}: U({nz.n_min:.3f},{nz.n_max:.3f})", flush=True)
+    if P0 and E("W_P0_ENVSEED", "1") == "1":   # 12-11 P0-2 W_P0 / P0-6: seed the env BEFORE creation (startup randomization of mass,
+        # (P0-6) friction, joint offsets happens inside gym.make; env.seed(seed) further down comes too late for it)
+        env_cfg.seed = int(getattr(args_cli, "seed", None) or 1)
+        print("[P0] env_cfg.seed set before env creation:", env_cfg.seed, flush=True)
     if EPLEN > 0:
         env_cfg.episode_length_s = EPLEN
         print("[CM] episode length set to", EPLEN, "s", flush=True)
+    # 12-09 §7.13: W_TERMBASE=1 terminates on BASE contact only (= the training criterion; eval mode otherwise uses
+    # base|hip|thigh|head) and logs per robot hip / thigh contact, height, tilt and along-command speed (keys <mode>_tb_*).
+    TERMBASE = E("W_TERMBASE", "0") == "1"
+    if TERMBASE:
+        env_cfg.terminations.base_contact.params["sensor_cfg"].body_names = "base"
+        print("[CM] W_TERMBASE: base_contact termination bodies ->", env_cfg.terminations.base_contact.params["sensor_cfg"].body_names,
+              "threshold", env_cfg.terminations.base_contact.params.get("threshold"), flush=True)
     if NOTERM:
         env_cfg.terminations.base_contact = None
         print("[CM] base_contact termination disabled; terminations left:",
@@ -212,7 +260,17 @@ def main():
             track_friction_forces=True, max_contact_data_count_per_prim=int(os.environ.get("W_MAXC", "8")), history_length=0)
     agent_cfg = parse_agent_cfg(args_cli.task, args_cli, eval_mode=True)
     seed = agent_cfg.seed
-    env = ContextRslRlVecEnvWrapper(gym.make(args_cli.task, cfg=env_cfg), cfg_in)
+    # 12-08 §6.12: W_FRAMES="t1,t2,..." (steps) saves a PNG of robot W_FRAME_ENV (default 0) at those steps, mode W_FRAME_MODE
+    # (needs --enable_cameras); three-quarter view following the robot. W_FRAME_DIR output folder.
+    FRAMES = [int(x) for x in os.environ.get("W_FRAMES", "").split(",") if x]
+    if FRAMES:
+        env_cfg.viewer.origin_type = "asset_root"; env_cfg.viewer.asset_name = "robot"
+        env_cfg.viewer.env_index = int(os.environ.get("W_FRAME_ENV", "0"))
+        env_cfg.viewer.eye, env_cfg.viewer.lookat = (1.6, 2.4, 1.0), (0.0, 0.0, 0.0)
+        env_cfg.viewer.resolution = (640, 480)
+        env = ContextRslRlVecEnvWrapper(gym.make(args_cli.task, cfg=env_cfg, render_mode="rgb_array"), cfg_in)
+    else:
+        env = ContextRslRlVecEnvWrapper(gym.make(args_cli.task, cfg=env_cfg), cfg_in)
     tmp = os.path.join(os.path.dirname(os.path.abspath(out)), "_runner_tmp")
     runner = GRAMOnPolicyRunner(env, legacy_runner_cfg(agent_cfg.to_dict()), log_dir=tmp, device=agent_cfg.device)
     ckpt = get_checkpoint_path(os.path.abspath(os.path.join("logs", agent_cfg.experiment_name)),
@@ -613,13 +671,27 @@ def main():
             col_kind.append(k_); col_wheel.append(k_ == "wheel")
     col_leg = torch.tensor(col_leg, device=dev); col_wheel = torch.tensor(col_wheel, device=dev)
     col_left = torch.tensor(col_left, device=dev)
+    MASKACT = E("W_MASK_ACTION", "0") == "1"   # 12-10 S7.37: actions of dead actuators set to 0 from the onset on (as in training)
+    if MASKACT:
+        assert MASK is not None and MFAULT == "dead", "W_MASK_ACTION needs W_DMASK with dead faults"
+        _jl = []
+        for tn, td in zip(aterms, adims):
+            j_ = u.action_manager.get_term(tn)._joint_ids
+            j_ = list(range(robot.num_joints)) if isinstance(j_, slice) else [int(x) for x in j_]
+            _jl += j_[:td]
+        MCOL = torch.zeros((n, len(_jl)), dtype=torch.bool, device=dev)
+        for i_, j_ in enumerate(act_j.tolist()):
+            MCOL[:, _jl.index(int(j_))] = MASK[:, i_]
+        print(f"[CM] W_MASK_ACTION=1: masked action entries per env min/max {int(MCOL.sum(1).min())}/{int(MCOL.sum(1).max())}, from step {onset}", flush=True)
     crouch_vec = torch.tensor([0.0 if k_ == "wheel" else FB_CR[["hip", "thigh", "calf"].index(k_)] for k_ in col_kind], device=dev)
     # 12-07 step 4: mode "sw" = this model before onset, a second (specialist) policy from onset on (oracle switch).
     # W_SWITCH_CK = checkpoint of the specialist (same actor-critic class, i.e. both domain_rand); its own obs normaliser is used.
     ac2 = norm2 = None
-    if os.environ.get("W_SWITCH_CK"):
+    SWAP = os.environ.get("W_SWAP_CK", "")   # 12-10 S7.41 (default off)
+    assert not (SWAP and os.environ.get("W_SWITCH_CK")), "W_SWAP_CK and W_SWITCH_CK are exclusive"
+    if os.environ.get("W_SWITCH_CK") or SWAP:
         import copy
-        sd2 = torch.load(os.environ["W_SWITCH_CK"], map_location=dev, weights_only=False)
+        sd2 = torch.load(os.environ.get("W_SWITCH_CK") or SWAP, map_location=dev, weights_only=False)
         # GramActorCritic keeps parameter iterators as attributes (ac_params / ac_adapt_params / ac_robust_params / opt_params =
         # itertools.chain(...), context_params / history_params = <module>.parameters() generators; gram_actor_critic.py ~l.383-428).
         # deepcopy cannot copy generators -> set every iterator attribute aside during the copy (only the training optimiser
@@ -639,7 +711,11 @@ def main():
         if "obs_norm_state_dict" in sd2:
             norm2.load_state_dict(sd2["obs_norm_state_dict"])
         norm2.eval()
-        print("[CA] switch policy loaded:", os.environ["W_SWITCH_CK"], "| own obs normaliser:", "obs_norm_state_dict" in sd2, flush=True)
+        if getattr(ac2, "legshare", False):   # 12-10 S7.41: the shared-leg actor de-normalises with its own normaliser
+            ac2.actor._norm[0] = norm2
+        if getattr(ac2, "mirror_avg", False):
+            ac2._ma_norm[0] = norm2
+        print("[CA] switch policy loaded:", os.environ.get("W_SWITCH_CK") or SWAP, "| own obs normaliser:", "obs_norm_state_dict" in sd2, flush=True)
     print("[CA] action columns:", list(zip(range(len(col_kind)), col_kind, col_leg.tolist(), col_left.tolist())), flush=True)
     if MASK is not None:
         deadleg = torch.zeros((n, 4), dtype=torch.bool, device=dev)
@@ -679,6 +755,12 @@ def main():
             random.seed(seed); np.random.seed(seed); torch.manual_seed(seed); torch.cuda.manual_seed(seed)
             gstate["t"] = 0
             legs.stiffness[:] = kp_orig; legs.damping[:] = kd_orig
+            if MIRK:   # 12-11 P0-2b W_P0_MIRPAIR/W_P0_PASSIVE: mirror the startup draws of env i into env i + K
+                mirp = mirp or MirrorPair(u, robot, legs, wheels, base_leg, base_wheel, MIRK)
+                mirp.params()
+            if PASSIVE:   # 12-11 P0-2b W_P0_MIRPAIR/W_P0_PASSIVE / P0-7: no passive resistance before the fault onset
+                assert onset > 0 and MASK is not None, "W_P0_PASSIVE needs W_DMASK and W_ONSET > 0"
+                set_passive(robot, Mart, PASSIVE, False, verbose=(mode == modes[0]))
             ctx = set_fault(onset <= 0)
             ctx0 = ctx.clone()
             fall_link = torch.full((n,), -1, device=dev, dtype=torch.long); low_link = torch.full((n,), -1, device=dev, dtype=torch.long)
@@ -721,13 +803,15 @@ def main():
                    "jdev": torch.zeros(n, device=dev), "sat": torch.zeros(n, device=dev), "jlim": torch.zeros(n, device=dev),
                    "arate": torch.zeros(n, device=dev)}
             a_prev = None
-            xc_buf = None; xc_last_a = None   # mode xc (EXP-I closed loop): rolling [raw obs, previous action] history
+            xc_buf = None; xc_last_a = None; xc_cnt = None; xc_ffw = None   # mode xc (EXP-I closed loop): rolling [raw obs, previous action] history
+            dets = None   # 12-11 S7.50 detector instances of this mode (W_DET=1 and mode det / detv / deto only)
             TS_K = list(range(249, T - 1, 250))
             ts = {k: torch.zeros((n, len(TS_K)), device=dev) for k in ("disp", "yaw", "jdev", "h", "wcreep", "wvel", "znorm", "zdrift", "alpha", "up")} if TSER else {}
             z0 = None
             wcreep = torch.zeros(n, device=dev); p0 = None; yaw_0 = None
             cc["on"] = False
             cmd_onset = torch.zeros((n, 3), device=dev)
+            onst = torch.zeros((n, 29), device=dev)
             sums = {k: torch.zeros(n, device=dev) for k in ("trk_orig", "trk_clip", "prog")}
             lat_s, lat_v, lat_c = None, torch.zeros(n, device=dev), torch.zeros(n, device=dev)
             fj_dev_max = torch.zeros(n, device=dev)
@@ -755,9 +839,31 @@ def main():
             up_at = {250: torch.zeros(n, device=dev), 500: torch.zeros(n, device=dev), T - 2: torch.zeros(n, device=dev)}
             up_run = torch.zeros(n, device=dev); t_rec = torch.full((n,), -1, device=dev, dtype=torch.long)
             win = {k: torch.zeros(n, device=dev) for k in ("verr_5_10", "n_5_10", "verr_10_20", "n_10_20", "prog_5_20", "upfrac")}
+            p0r = P0Rec(n, T, onset, dev, int(E("W_P0_B2", "550"))) if P0 else None   # 12-11 P0-2 W_P0
             q0a = torch.zeros((n, robot.num_joints), device=dev)
+            if TERMBASE:   # §7.13 per-robot logging (alive, non-reset steps)
+                tb = {k: torch.zeros((n, 4), device=dev) for k in ("hipc", "thighc", "calfc", "footc")}
+                tb["headc"] = torch.zeros(n, device=dev)
+                if "_tb_ids2" not in globals():
+                    _cid = [sensor.find_bodies(f"{L}_calf")[0][0] for L in LEGS]; _fid = [sensor.find_bodies(f"{L}_foot")[0][0] for L in LEGS]
+                    _hd = sensor.find_bodies("Head_.*")[0]
+                    globals()["_tb_ids2"] = (torch.tensor(_cid, device=dev), torch.tensor(_fid, device=dev), torch.tensor(_hd, device=dev))
+                    print("[CM] W_TERMBASE logging bodies calf", [sensor.body_names[i] for i in _cid], "foot", [sensor.body_names[i] for i in _fid],
+                          "head", [sensor.body_names[i] for i in _hd], flush=True)
+                tb.update({k: torch.zeros(n, device=dev) for k in ("anyc", "nf", "h820", "g820", "n820", "hend", "tiltend", "v520", "n520")})
+                tb["tevalfall"] = torch.full((n,), -1, device=dev, dtype=torch.long)
+                if "_tb_ids" not in globals():
+                    _hid = [sensor.find_bodies(f"{L}_hip")[0][0] for L in LEGS]; _tid = [sensor.find_bodies(f"{L}_thigh")[0][0] for L in LEGS]
+                    globals()["_tb_ids"] = (torch.tensor(_hid, device=dev), torch.tensor(_tid, device=dev))
+                    print("[CM] W_TERMBASE logging bodies hip", [sensor.body_names[i] for i in _hid], "thigh", [sensor.body_names[i] for i in _tid],
+                          "| eval fall bodies", fb_names, flush=True)
             aq = []   # action delay queue
             obs, _ = env.reset()
+            if MIRK:   # 12-11 P0-2b W_P0_MIRPAIR/W_P0_PASSIVE: mirrored post-reset state / command, fresh observation for the mirrored envs
+                mirp.state()
+                _jm = torch.zeros(n, dtype=torch.bool, device=dev); _jm[mirp.jj] = True
+                obs = torch.where(_jm[:, None], u.observation_manager.compute()["policy"].to(obs.device), obs)
+                print(f"[P0] mirror pair check {mode}: pairs {len(mirp.ii)} K {MIRK} | max abs diff after write {mirp.check(ctx)}", flush=True)
             if INIT:
                 from isaaclab.utils.math import quat_from_euler_xyz
                 d0 = robot.data
@@ -786,11 +892,26 @@ def main():
             oh = runner._update_observation_history(oh, obs, ar)
             unc = ac.calculate_uncertainty_metric(oh)
             for t in range(T):
+                if FRAMES and (t in FRAMES or (min(FRAMES) - 100 <= t < min(FRAMES) and t % 5 == 0)) and mode == os.environ.get("W_FRAME_MODE", mode):   # 12-08: warm-up renders (the first render calls come out black / over-exposed)
+                    import imageio
+                    _vc = getattr(u, "viewport_camera_controller", None)
+                    if _vc is not None:
+                        _vc.update_view_to_asset_root("robot")
+                    _img = u.render()
+                    _fd = os.environ.get("W_FRAME_DIR", out + "_frames"); os.makedirs(_fd, exist_ok=True)
+                    if t in FRAMES:
+                        imageio.imwrite(os.path.join(_fd, f"{mode}_t{t:04d}.png"), _img)
+                        print(f"[FRAME] {mode} t={t} env {os.environ.get('W_FRAME_ENV', '0')} -> {_fd}", flush=True)
                 if t == onset:
                     if onset > 0:
                         ctx = set_fault(True)
+                    if PASSIVE:   # 12-11 P0-2b W_P0_MIRPAIR/W_P0_PASSIVE / P0-7: passive resistance on the dead joints from the onset on
+                        set_passive(robot, Mart, PASSIVE, True, verbose=(mode == modes[0]))
                     q0 = robot.data.joint_pos[ar, fj].clone()
                     q0a = robot.data.joint_pos.clone()
+                    onst = torch.cat([cmd_term.get_command("base_velocity")[:, :3], robot.data.root_lin_vel_b, robot.data.root_ang_vel_b,
+                                      (robot.data.root_pos_w[:, 2] - u.scene.env_origins[:, 2])[:, None], robot.data.projected_gravity_b,
+                                      robot.data.joint_pos[:, act_j[:12]], sensor.data.net_forces_w[:, foot_ids, 2]], 1).clone()
                     if ftype == "hardlock":
                         if MASK is not None:
                             hardlock_engage_mask(q0a); physx_diag("hardlock-mask")
@@ -866,24 +987,102 @@ def main():
                     z = zg
                 elif lat_mode.startswith("td:"):     # teacher latent, but only from onset + N steps (identification delay)
                     z = zg if t < onset + int(lat_mode[3:]) else zt
-                elif lat_mode == "xc":
+                elif lat_mode.startswith("xc"):
                     # EXP-I closed loop: context with the 16 motor entries from the classifier (dead -> -5 like the true context;
                     # predicted ok -> the true value if that motor is ok, else 0 = strength 1.0); other context entries stay true.
                     if xc_last_a is None:
                         xc_last_a = torch.zeros((n, nact), device=dev)
                     f_ = torch.cat([obs_raw.to(dev).float(), xc_last_a], -1)
                     xc_buf = f_[:, None].repeat(1, XC["H"], 1) if xc_buf is None else torch.cat([xc_buf[:, 1:], f_[:, None]], 1)
-                    pdead = torch.sigmoid(XC["net"](((xc_buf - XC["mu"]) / XC["sd"]).reshape(n, -1))) > 0.5
+                    if XC["gru"]:
+                        pr_ = torch.sigmoid(XC["net"](((xc_buf[:, -min(t + 1, XC["H"]):] - XC["mu"]) / XC["sd"])))
+                    else:
+                        pr_ = torch.sigmoid(XC["net"](((xc_buf - XC["mu"]) / XC["sd"]).reshape(n, -1)))
+                    praw_ = pr_ > 0.5
+                    if xc_ffw is None:
+                        xc_ffw = torch.zeros(n, dtype=torch.bool, device=dev)
+                    if t < XC["H"]:
+                        xc_ffw |= praw_.any(-1) & ~(ctx[:, -nact:] < -1.5).any(-1) & (alive > 0)
+                    if t < XC["H"]:   # warm-up: no decision until the history holds H real steps
+                        praw_ = torch.zeros_like(praw_); pr_ = torch.zeros_like(pr_)
                     cm_ = ctx[:, -nact:]
+                    if xc_cnt is None:
+                        xc_cnt = torch.zeros((n, nact), dtype=torch.long, device=dev); xc_lat = torch.zeros((n, nact), dtype=torch.bool, device=dev)
+                        xc_tc = torch.full((n,), -1, dtype=torch.long, device=dev); xc_tff = torch.full((n,), -1, dtype=torch.long, device=dev)
+                        xc_fin = torch.zeros((n, nact), dtype=torch.bool, device=dev)
+                    NL_ = int(lat_mode[3:]) if lat_mode.startswith("xcl") else 0
+                    if NL_ > 0:
+                        xc_cnt = (xc_cnt + 1) * praw_.long(); xc_lat |= xc_cnt >= NL_; pdead = xc_lat
+                    else:
+                        pdead = praw_
+                    tdt_ = cm_ < -1.5; al_ = alive > 0
+                    nc_ = (xc_tc < 0) & al_ & (pdead == tdt_).all(-1) & (t >= onset); xc_tc[nc_] = t - onset
+                    nf_ = (xc_tff < 0) & al_ & (pdead & ~tdt_).any(-1); xc_tff[nf_] = t
+                    xc_fin = torch.where(al_[:, None], pdead, xc_fin)
                     ctx_hat = ctx.clone()
                     ctx_hat[:, -nact:] = torch.where(pdead, torch.full_like(cm_, -5.0), torch.where(cm_ < -1.5, torch.zeros_like(cm_), cm_))
+                    if lat_mode == "xcp":   # 12-08 P6: classifier probabilities (same mapping as the P6 training rollouts)
+                        ctx_hat[:, -nact:] = pr_ * (-5.0) + (1 - pr_) * torch.where(cm_ < -1.5, torch.zeros_like(cm_), cm_)
                     z = ac.encode_context(ctx_hat)
-                    if t in (onset + 10, onset + 50) and mode == "xc":
+                    if lat_mode == "xcv":   # 12-08 P6b step 1: classifier runs and is logged, but the policy gets the TRUE context
+                        z = zt
+                    if t in (50, 150, onset - 1, onset + 10, onset + 50, T - 1):
                         td_ = cm_ < -1.5
-                        print(f"[CA] xc t={t}: whole vector right {(pdead == td_).all(-1).float().mean().item():.3f}, "
+                        print(f"[CA] {mode} t={t}: whole vector right {(pdead == td_).all(-1).float().mean().item():.3f}, "
                               f"false alarm on faultless robots {pdead[~td_.any(-1)].any(-1).float().mean().item() if (~td_.any(-1)).any() else float('nan'):.3f}", flush=True)
+                elif DET and (lat_mode in ("det", "detv", "deto", "fa") or lat_mode.startswith("deto:")):   # 12-11 S7.50 torque-residual detector (v2: deto:D)
+                    if dets is None:
+                        _ll = torch.as_tensor(legs.effort_limit, device=dev).float().reshape(-1, nl).expand(n, nl)
+                        _lim = torch.cat([_ll, torch.as_tensor(wheels.effort_limit, device=dev).float().reshape(-1, nact - nl).expand(n, nact - nl)], -1) if wheels is not None else _ll
+                        if DETP["stat"] == "cusum" and lat_mode != "fa":   # 12-11 S7.50 v2
+                            _acts = [legs] + ([wheels] if wheels is not None else [])
+                            _clipf = lambda c_: dc_clip(c_, _acts)
+                            _chkf = lambda c_: dc_clip(c_, _acts, scale=torch.cat([a_._effort_scale for a_ in _acts], -1))
+                            _sc0 = torch.cat([a_._effort_scale for a_ in _acts], -1)
+                            assert lat_mode == "detv" or (len(DETNL) == 1 and DET2["h"] > 0), "det / deto with cusum: one noise / lag setting and W_DET_H"
+                            dets = [Cusum(n, nact, _lim, DET2["sigma"], DETNL, DET2["mlag"], DET2["hs"] if lat_mode == "detv" else [DET2["h"]], onset, _clipf,
+                                          dead_mask=MASK, seed=DETP["seed"], dev=dev, h_close=(DET2["h"] if DET2["h"] > 0 else None), n_legs=nl, scale0=_sc0, chkf=_chkf)]
+                            if lat_mode == "detv" and DETP["grid"]:
+                                dets.append(DetGrid(n, nact, _lim, DETP["grid"], DETP["grid_f"], DETP["grid_s"], DETNL[:1], onset, ratio=DETP["ratio"],
+                                                    seed=DETP["seed"] + 7, dev=dev, aligns=DETP["align"]))
+                        elif lat_mode == "fa":
+                            dets = [FalseAlarm(n, nact, DETP["fa"][0], DETP["fa"][1], seed=DETP["seed"], dev=dev, mask=MASK)]
+                        elif lat_mode == "detv" and DETP["grid"]:
+                            dets = [DetGrid(n, nact, _lim, DETP["grid"], DETP["grid_f"], DETP["grid_s"], DETNL, onset, ratio=DETP["ratio"], seed=DETP["seed"], dev=dev, aligns=DETP["align"])]
+                        else:
+                            assert lat_mode == "detv" or len(DETNL) == 1, "det / deto take one noise / lag setting"
+                            dets = [DetRule(n, nact, _lim, DETP["win"], DETP["floor"], DETP["ratio"], nz_, lg_, onset, dead_mask=MASK, seed=DETP["seed"] + 1000 * i_,
+                                            dev=dev, floor_w=DETP["floor_w"], n_legs=nl, cal_wins=DETP["cal_wins"], stat=DETP["stat"], align=DETP["align"][0]) for i_, (nz_, lg_) in enumerate(DETNL)]
+                        print(f"[DET] {mode}: {type(dets[0]).__name__} x{len(dets)} | step_dt {u.step_dt} s | effort limit legs {_lim[0, :nl].tolist()} wheels {_lim[0, nl:].tolist()}", flush=True)
+                    cm_ = ctx[:, -nact:]
+                    ctx_hat = ctx.clone()
+                    if lat_mode == "det":
+                        ctx_hat[:, -nact:] = dets[0].context_entries()
+                    elif lat_mode == "deto":
+                        ctx_hat[:, -nact:] = dets[0].context_entries(oracle_t=t)
+                    elif lat_mode.startswith("deto:"):   # 12-11 S7.50 P1-6: true dead flags from onset + D policy steps, healthy nominal
+                        ctx_hat[:, -nact:] = dets[0].context_entries(oracle_t=t - int(lat_mode[5:]))
+                    elif lat_mode == "fa":
+                        ctx_hat = dets[0].apply(ctx_hat, t, nact)
+                    z = ac.encode_context(ctx_hat)
+                    if t in (0, onset - 1, onset + 10, onset + 50, T - 2):
+                        _td = cm_ < -1.5
+                        print(f"[DET] {mode} t={t}: flagged frac {dets[0].flag.float().mean().item():.4f} | whole vector right {(dets[0].flag == _td).all(-1).float().mean().item():.3f}"
+                              f" | |true healthy ctx| max {(cm_[~_td].abs().max().item() if (~_td).any() else 0.0):.3f} | ctx_hat motor entries != true "
+                              f"{(ctx_hat[:, -nact:] != cm_).float().mean().item():.4f}", flush=True)
+                elif lat_mode == "hist":   # 12-11 S7.47 RJF: deployment latent from the student history estimator (Kim et al.)
+                    z = ac.encode_history(oh)
                 elif lat_mode == "zero":
                     z = torch.zeros_like(zg)
+                elif lat_mode in ("mlr", "mfb", "mlrfb", "mll"):
+                    z = zt   # replaced below by the mirrored context latent
+                elif P0 and lat_mode == "dep":   # 12-11 P0-2 W_P0: deployable input
+                    ctx_hat = deploy_context(env, ctx, nact); z = ac.encode_context(ctx_hat)
+                    if t in (0, onset - 1, onset + 1, onset + 50):
+                        _dd = (ctx[:, -nact:] < -1.5)
+                        print(f"[P0] dep t={t}: entries != true ctx {(ctx_hat != ctx).float().mean().item():.4f} | motor entries == true where dead "
+                              f"{bool((ctx_hat[:, -nact:][_dd] == ctx[:, -nact:][_dd]).all())} | distinct motor values {torch.unique(ctx_hat[:, -nact:]).tolist()}"
+                              f" | ctx_hat[0, :2] {ctx_hat[0, :2].tolist()}", flush=True)
                 elif lat_mode == "full":
                     z = zt
                 elif lat_mode == "a1":
@@ -894,8 +1093,90 @@ def main():
                     z = zt.clone(); dd_ = dims_of(lat_mode[4:]); z[:, dd_] = zg[:, dd_]
                 else:
                     raise ValueError(mode)
-                ac.update_distribution(obs, z, rmask)
-                a = ac.action_mean.clone()
+                if lat_mode in ("mlr", "mfb", "mlrfb", "mll"):
+                    _seq = {"mlr": ["lr"], "mfb": ["fb"], "mlrfb": ["lr", "fb"], "mll": ["lr", "lr"]}[lat_mode]
+                    _MR = globals().setdefault("_MIRROR_MAPS", {})
+                    if not _MR:
+                        def _jm(lp, sg):
+                            pm = [T * 4 + lp[L] for T in range(4) for L in range(4)]; sv = [sg[T] for T in range(4) for L in range(4)]
+                            return pm, sv
+                        for nm_, lp_, sg_, ang_, grav_, cmd_ in (("lr", [1, 0, 3, 2], [-1, 1, 1, 1], [-1, 1, -1], [1, -1, 1], [1, -1, -1]),
+                                                               ("fb", [2, 3, 0, 1], [1, -1, -1, -1], [1, -1, -1], [-1, 1, 1], [-1, 1, -1])):
+                            pm, sv = _jm(lp_, sg_)
+                            op = list(range(9)) + [9 + i for i in pm[:12]] + [21 + i for i in pm] + [37 + i for i in pm]
+                            os_ = ang_ + grav_ + cmd_ + sv[:12] + sv + sv
+                            cp = [0, 1] + [2 + i for i in pm[:12]] + [14 + i for i in pm]
+                            cs = [1, 1] + sv[:12] + [1] * 16
+                            T_ = lambda v: torch.tensor(v, device=dev)
+                            _MR[nm_] = {"op": T_(op), "os": T_(os_).float(), "ap": T_(pm), "as": T_(sv).float(), "cp": T_(cp), "cs": T_(cs).float()}
+                        print(f"[CA] P8 mirror maps built; obs dim {obs_raw.shape[-1]} ctx dim {ctx.shape[-1]} act dim {nact}", flush=True)
+                        assert obs_raw.shape[-1] == 53 and ctx.shape[-1] == 30 and nact == 16
+                    om_ = obs_raw.to(dev).float(); cm2_ = ctx.float()
+                    for k_ in _seq:
+                        om_ = om_[:, _MR[k_]["op"]] * _MR[k_]["os"]; cm2_ = cm2_[:, _MR[k_]["cp"]] * _MR[k_]["cs"]
+                    ac.update_distribution(runner.obs_normalizer(om_).to(dev), ac.encode_context(cm2_), rmask)
+                    a = ac.action_mean.clone()
+                    for k_ in _seq[::-1]:
+                        a = a[:, _MR[k_]["ap"]] * _MR[k_]["as"]
+                    if t in (onset - 1, onset + 50) and mode in ("mll",):
+                        ac.update_distribution(obs, zt, rmask)
+                        print(f"[CA] P8 check {mode} t={t}: |a(double mirror) - a(plain)| max {(a - ac.action_mean).abs().max().item():.2e}", flush=True)
+                else:
+                    if getattr(ac, "legshare", False):   # 12-08 S2: shared-leg actor reads the raw context; true info only
+                        _xcls = (os.environ.get("W_XC_LS", "0") == "1" and lat_mode in ("xc", "xcp")) or (DET and (lat_mode in ("det", "detv", "deto", "fa") or lat_mode.startswith("deto:"))) or (P0 and lat_mode == "dep")   # 12-11 S7.47 E2: estimated context; S7.50 detector
+                        assert lat_mode == "full" or _xcls, lat_mode
+                        ac._ls_ctx = (ctx_hat if _xcls else ctx).float()
+                        if _xcls and t in (onset - 1, onset + 50):
+                            print(f"[CA] E2 W_XC_LS t={t}: shared-leg actor reads the estimated context; entries differing from the true context "
+                                  f"{(ctx_hat != ctx).float().mean().item():.4f}", flush=True)
+                    if getattr(ac, "mirror_avg", False):   # 12-09 S7.23: averaged actor needs the raw context; true info only
+                        assert lat_mode == "full", lat_mode
+                        ac._ma_ctx = ctx.float(); ac._ma_fromctx = True
+                    ac.update_distribution(obs, z, rmask)
+                    a = ac.action_mean.clone()
+                    if os.environ.get("W_MIRCHK", "0") == "1" and lat_mode == "full":   # 12-08 S1 H1/H2 test: |mu(M o, M c) - M mu(o, c)|^2 per action dim
+                        _MC = globals().setdefault("_MIRCHK", {})
+                        if "op" not in _MC:
+                            _lp = [1, 0, 3, 2]; _pm = [T * 4 + _lp[L] for T in range(4) for L in range(4)]; _sv = [[-1, 1, 1, 1][T] for T in range(4) for L in range(4)]
+                            _MC["pm"] = torch.tensor(_pm, device=dev); _MC["sv"] = torch.tensor(_sv, device=dev).float()
+                            _MC["op"] = torch.tensor(list(range(9)) + [9 + i for i in _pm[:12]] + [21 + i for i in _pm] + [37 + i for i in _pm], device=dev)
+                            _MC["os"] = torch.tensor([-1, 1, -1, 1, -1, 1, 1, -1, -1] + _sv[:12] + _sv + _sv, device=dev).float()
+                            _MC["cp"] = torch.tensor([0, 1] + [2 + i for i in _pm[:12]] + [14 + i for i in _pm], device=dev)
+                            _MC["cs"] = torch.tensor([1, 1] + _sv[:12] + [1] * 16, device=dev).float()
+                            assert obs_raw.shape[-1] == 53 and ctx.shape[-1] == 30 and a.shape[-1] == 16
+                        if t == 0:
+                            _MC["s"] = torch.zeros((2, n, 16), device=dev); _MC["c"] = torch.zeros((2, n), device=dev)
+                        _om = obs_raw.to(dev).float()[:, _MC["op"]] * _MC["os"]; _cm = ctx.float()[:, _MC["cp"]] * _MC["cs"]
+                        ac.update_distribution(runner.obs_normalizer(_om).to(dev), ac.encode_context(_cm), rmask)
+                        _d = (ac.action_mean - a[:, _MC["pm"]] * _MC["sv"]).pow(2)
+                        _w = (alive > 0).float(); _k = 0 if t < onset else 1
+                        _MC["s"][_k] += _d * _w[:, None]; _MC["c"][_k] += _w
+                        _VS = os.environ.get("W_MIRVARS", "")   # 12-08: alternative sign conventions, name:hip,thigh,calf,wheel:ang3:grav3:cmd3:perm(lr|id)|...
+                        if _VS and t < onset:
+                            _MV = globals().setdefault("_MIRVAR", {})
+                            for _v in _VS.split("/"):
+                                _nm, _js, _an, _gr, _cmv, _pr = _v.split(":")
+                                if _nm not in _MV:
+                                    _lp = [1, 0, 3, 2] if _pr == "lr" else [0, 1, 2, 3]; _sg = [float(x) for x in _js.split(",")]
+                                    _pm = [T * 4 + _lp[L] for T in range(4) for L in range(4)]; _sv = [_sg[T] for T in range(4) for L in range(4)]
+                                    _o3 = [float(x) for x in (_an + "," + _gr + "," + _cmv).split(",")]
+                                    _MV[_nm] = dict(pm=torch.tensor(_pm, device=dev), sv=torch.tensor(_sv, device=dev).float(),
+                                                    op=torch.tensor(list(range(9)) + [9 + i for i in _pm[:12]] + [21 + i for i in _pm] + [37 + i for i in _pm], device=dev),
+                                                    os=torch.tensor(_o3 + _sv[:12] + _sv + _sv, device=dev).float(),
+                                                    cp=torch.tensor([0, 1] + [2 + i for i in _pm[:12]] + [14 + i for i in _pm], device=dev),
+                                                    cs=torch.tensor([1, 1] + _sv[:12] + [1] * 16, device=dev).float(), s=torch.zeros(16, device=dev), c=0.0)
+                                _q = _MV[_nm]
+                                ac.update_distribution(runner.obs_normalizer(obs_raw.to(dev).float()[:, _q["op"]] * _q["os"]).to(dev), ac.encode_context(ctx.float()[:, _q["cp"]] * _q["cs"]), rmask)
+                                _q["s"] += ((ac.action_mean - a[:, _q["pm"]] * _q["sv"]).pow(2) * _w[:, None]).sum(0); _q["c"] += _w.sum().item()
+                            if t == onset - 1:
+                                for _nm, _q in _MV.items():
+                                    _e = _q["s"] / max(_q["c"], 1)
+                                    print(f"[MIRVAR] {_nm}: mean {_e.mean().item():.4f} | hip {_e[0:4].mean().item():.4f} thigh {_e[4:8].mean().item():.4f} calf {_e[8:12].mean().item():.4f} wheel {_e[12:16].mean().item():.4f}", flush=True)
+                        if t in (1, onset + 1):
+                            print(f"[MIR] {mode} t={t}: mean |mu(Mo)-M mu(o)|^2 {(_d.mean(-1) * _w).sum().item() / _w.sum().clamp(min=1).item():.4f}", flush=True)
+                        ac.update_distribution(obs, z, rmask)
+                if os.environ.get("W_SAMPLE", "0") == "1":   # 12-08 P6b: sampled (training-style, noisy) actions
+                    a = ac.distribution.sample()
                 if sw_at is not None and (t >= sw_at or SW_CHECK):
                     o2_ = norm2(obs_raw).to(dev)
                     ac2.update_distribution(o2_, torch.zeros_like(z), torch.ones((n, 1), device=dev))
@@ -907,9 +1188,47 @@ def main():
                               f" | |used - specialist| max {(a_used - a2_).abs().max().item():.2e} | |M3 - specialist| mean {(a1_ - a2_).abs().mean().item():.3f}", flush=True)
                     if t >= sw_at:
                         a = a2_
+                if SWAP:   # 12-10 S7.41: policy B wherever the context shows a dead actuator
+                    assert lat_mode == "full", lat_mode
+                    if getattr(ac2, "legshare", False):
+                        ac2._ls_ctx = ctx.float()
+                    if getattr(ac2, "mirror_avg", False):
+                        ac2._ma_ctx = ctx.float(); ac2._ma_fromctx = True
+                    ac2.update_distribution(norm2(obs_raw).to(dev), ac2.encode_context(ctx), rmask)
+                    a2s_ = ac2.action_mean.clone()
+                    dnow_ = (ctx[:, -nact:] < -1.5).any(-1)
+                    if mode == modes[0] and t in (1, onset - 1, onset, onset + 1, onset + 50):
+                        print(f"[SWAP] t={t}: envs on B {int(dnow_.sum())}/{n} | |a_A - a_B| mean {(a - a2s_).abs().mean().item():.4f}", flush=True)
+                    a = torch.where(dnow_[:, None], a2s_, a)
                 # 12-07 EXP-I: W_DUMP=<path.npz> -> first mode only, steps [onset - W_DUMP_PRE, onset + W_DUMP_POST): raw policy
                 # observation, the action sent, alive flag; plus the true health vector (1 ok, 0 dead from onset) per env.
-                if lat_mode == "xc":
+                if lat_mode.startswith("xch") and ac2 is not None:
+                    if t == 0:
+                        hy_td = torch.full((n,), -1, dtype=torch.long, device=dev); hy_n = torch.zeros(n, device=dev); hy_d = torch.zeros(n, device=dev)
+                    al2_ = alive > 0
+                    nd_ = (hy_td < 0) & al2_ & praw_.any(-1) & (t >= onset); hy_td[nd_] = t
+                    if lat_mode in ("xch03", "xch10"):
+                        T_ = 15 if lat_mode == "xch03" else 50
+                        use_ = (hy_td >= 0) & (t < hy_td + T_)
+                    elif lat_mode == "xchu":
+                        use_ = (t >= onset) & ((pr_ > 0.2) & (pr_ < 0.8)).any(-1)
+                    elif lat_mode == "xchd":
+                        use_ = hy_td >= 0
+                    else:
+                        raise ValueError(mode)
+                    o2_ = norm2(obs_raw).to(dev)
+                    ac2.update_distribution(o2_, torch.zeros_like(z), torch.ones((n, 1), device=dev))
+                    a2_ = ac2.action_mean.clone()
+                    a1_ = a
+                    a = torch.where(use_[:, None], a2_, a1_)
+                    if t >= onset:
+                        hy_n += al2_.float(); hy_d += (al2_ & use_).float()
+                    if os.environ.get("W_HY_CHECK") == "1" and t in (onset - 1, onset + 5, onset + 20, onset + 60, T - 1):
+                        u_ = use_ & al2_; v_ = ~use_ & al2_
+                        print(f"[CA] HY_CHECK {mode} t={t}: on P2 {int(u_.sum())} envs |a - P2| max {((a - a2_)[u_].abs().max().item() if u_.any() else 0):.2e}"
+                              f" | on EXP-P {int(v_.sum())} envs |a - EXP-P| max {((a - a1_)[v_].abs().max().item() if v_.any() else 0):.2e}"
+                              f" | |EXP-P - P2| mean {(a1_ - a2_).abs().mean().item():.3f}", flush=True)
+                if lat_mode.startswith("xc"):
                     xc_last_a = a.float().clone()
                 if DUMP and mode == modes[0] and onset - DUMP_PRE <= t < onset + DUMP_POST:
                     if t == onset - DUMP_PRE:
@@ -1017,6 +1336,8 @@ def main():
                         print("[CA] value estimate unavailable:", ex_, flush=True); val_ok["v"] = False; vnow = torch.zeros(n, device=dev)
                 else:
                     vnow = torch.zeros(n, device=dev)
+                if MASKACT and t >= onset:   # 12-10 S7.37
+                    a = a.masked_fill(MCOL, 0.0)
                 obs, rew, dones, ext_ = env.step(a)
                 gstate["t"] = t + 1
                 try:
@@ -1033,6 +1354,9 @@ def main():
                 rid = u.reset_buf.nonzero(as_tuple=False).squeeze(-1)
                 oh = runner._update_observation_history(oh, obs, rid)
                 unc = ac.calculate_uncertainty_metric(oh)
+                if dets is not None:   # 12-11 S7.50: detector reads the torques of the step just simulated; its flags act from the next step
+                    for _dt in dets:
+                        _dt.update(t, robot.data.computed_torque[:, act_j], robot.data.applied_torque[:, act_j], alive > 0)
                 tot += rew * alive
                 rtrace.append(((rew * alive).sum() / alive.sum().clamp(min=1)).item())
                 atrace.append(((alpha * alive).sum() / alive.sum().clamp(min=1)).item())
@@ -1161,6 +1485,25 @@ def main():
                 dd = robot.data
                 wl = alive * (1 - dones.float())
                 power += (dd.applied_torque * dd.joint_vel).abs().sum(-1) * wl
+                if TERMBASE:
+                    _fh = sensor.data.net_forces_w_history.norm(dim=-1).max(dim=1)[0]          # (n, bodies), as illegal_contact
+                    _hc = (_fh[:, _tb_ids[0]] > 1.0).float(); _tc = (_fh[:, _tb_ids[1]] > 1.0).float()
+                    _ef = (_fh[:, fb_ids] > 1.0).any(-1) & (wl > 0) & (tb["tevalfall"] < 0)       # eval-mode fall rule
+                    tb["tevalfall"][_ef] = t
+                    _h = dd.root_pos_w[:, 2] - u.scene.env_origins[:, 2]
+                    _tl = torch.rad2deg(torch.acos((-dd.projected_gravity_b[:, 2]).clamp(-1, 1)))
+                    if t >= onset:
+                        tb["hipc"] += _hc * wl[:, None]; tb["thighc"] += _tc * wl[:, None]
+                        tb["anyc"] += torch.maximum(_hc.max(-1)[0], _tc.max(-1)[0]) * wl; tb["nf"] += wl
+                        tb["calfc"] += (_fh[:, _tb_ids2[0]] > 1.0).float() * wl[:, None]; tb["footc"] += (_fh[:, _tb_ids2[1]] > 1.0).float() * wl[:, None]
+                        tb["headc"] += (_fh[:, _tb_ids2[2]] > 1.0).any(-1).float() * wl
+                    if t >= 400:
+                        tb["h820"] += _h * wl; tb["g820"] += _tl * wl; tb["n820"] += wl
+                    if t >= 250:
+                        _cm = cmd_term.get_command("base_velocity")
+                        tb["v520"] += (dd.root_lin_vel_b[:, :2] * _cm[:, :2]).sum(-1) / _cm[:, :2].norm(dim=-1).clamp(min=1e-6) * wl; tb["n520"] += wl
+                    if t == T - 2:
+                        tb["hend"] = _h * wl; tb["tiltend"] = _tl * wl + 180.0 * (1 - wl)
                 upr = ((dd.projected_gravity_b[:, 2] < -0.866) & (dd.root_pos_w[:, 2] - u.scene.env_origins[:, 2] > 0.25)).float() * wl
                 up_run = (up_run + 1) * upr
                 t_rec = torch.where((t_rec < 0) & (up_run >= 25), torch.full_like(t_rec, t - 24), t_rec)
@@ -1175,6 +1518,53 @@ def main():
                 if t >= 250:
                     win["prog_5_20"] += (dd.root_lin_vel_b[:, :2] * cmdn[:, :2]).sum(-1) / cmdn[:, :2].norm(dim=-1).clamp(min=1e-6) * upr * u.step_dt
                     win["upfrac"] += upr
+                if P0 and t < T - 1:   # 12-11 P0-2 W_P0
+                    p0r.step(t, cmdn, dd.root_lin_vel_b[:, :2], dd.root_ang_vel_b[:, 2], wl_)
+                if TRACE and mode == modes[0]:   # 12-10 §7.35 per-step trace
+                    if t == 0:
+                        _fb = lambda p: [sensor.find_bodies(p)[0][0] for p in p]
+                        _tri = torch.tensor(list(sensor.find_bodies("Head_.*")[0]) + _fb([f"{L}_hip" for L in LEGS]) + _fb([f"{L}_thigh" for L in LEGS])
+                                            + _fb([f"{L}_calf" for L in LEGS]), device=dev)
+                        print("[TRACE] contact bodies", [sensor.body_names[i] for i in _tri.tolist()], "| head bodies", sensor.find_bodies("Head_.*")[1],
+                              "| actuators", names, "| feet", [robot.body_names[i] for i in bid_feet.tolist()], flush=True)
+                        _TW = dict(h=1, rp=2, wz=1, v=2, cmd=3, q=nact, dq=nact, tau=nact, act=a.shape[-1], fz=4, cont=len(_tri), feet=8, com=2)
+                        TRd = {k: torch.zeros((n, T, w_), dtype=torch.float16, device=dev) for k, w_ in _TW.items()}
+                        TRd["wl"] = torch.zeros((n, T), dtype=torch.uint8, device=dev); TRd["term"] = torch.zeros((n, T), dtype=torch.uint8, device=dev)
+                        _tms = robot.data.default_mass.to(dev)
+                    _d = robot.data; _g = _d.projected_gravity_b
+                    TRd["h"][:, t, 0] = (_d.root_pos_w[:, 2] - u.scene.env_origins[:, 2]).half()
+                    TRd["rp"][:, t] = torch.stack([torch.atan2(_g[:, 1], -_g[:, 2]), torch.atan2(-_g[:, 0], -_g[:, 2])], -1).half()
+                    TRd["wz"][:, t, 0] = _d.root_ang_vel_b[:, 2].half(); TRd["v"][:, t] = _d.root_lin_vel_b[:, :2].half()
+                    TRd["cmd"][:, t] = cmd_term.get_command("base_velocity")[:, :3].half()
+                    TRd["q"][:, t] = _d.joint_pos[:, act_j].half(); TRd["dq"][:, t] = _d.joint_vel[:, act_j].half()
+                    TRd["tau"][:, t] = _d.applied_torque[:, act_j].half(); TRd["act"][:, t] = a.half()
+                    TRd["fz"][:, t] = sensor.data.net_forces_w[:, foot_ids, 2].half()
+                    TRd["cont"][:, t] = (sensor.data.net_forces_w_history.norm(dim=-1).max(dim=1)[0][:, _tri] > 1.0).half()
+                    _bp = body_pos(); _r = _d.root_pos_w
+                    _qw, _qx, _qy, _qz = _d.root_quat_w.unbind(-1); _yw = torch.atan2(2 * (_qw * _qz + _qx * _qy), 1 - 2 * (_qy * _qy + _qz * _qz))
+                    _c, _s = torch.cos(_yw)[:, None], torch.sin(_yw)[:, None]
+                    _fp = _bp[:, bid_feet, :2] - _r[:, None, :2]
+                    TRd["feet"][:, t] = torch.stack([_c * _fp[..., 0] + _s * _fp[..., 1], -_s * _fp[..., 0] + _c * _fp[..., 1]], -1).reshape(n, 8).half()
+                    _cm = (_bp * _tms[..., None]).sum(1) / _tms.sum(-1)[:, None] - _r
+                    TRd["com"][:, t] = torch.stack([_c[:, 0] * _cm[:, 0] + _s[:, 0] * _cm[:, 1], -_s[:, 0] * _cm[:, 0] + _c[:, 0] * _cm[:, 1]], -1).half()
+                    TRd["wl"][:, t] = (wl > 0).to(torch.uint8); TRd["term"][:, t] = (term > 0).to(torch.uint8)
+                    if t == T - 1:
+                        _hl = (~MASK).to(torch.uint8).cpu().numpy() if MASK is not None else np.ones((n, nact), dtype=np.uint8)
+                        np.savez_compressed(TRACE, **{k: v_.cpu().numpy() for k, v_ in TRd.items()}, health=_hl, onset=onset, step_dt=u.step_dt,
+                                            actuators=np.array(names), feet_bodies=np.array([robot.body_names[i] for i in bid_feet.tolist()]),
+                                            cont_bodies=np.array([sensor.body_names[i] for i in _tri.tolist()]))
+                        print(f"[TRACE] saved {TRACE}: {n} robots x {T} steps", flush=True)
+                if os.environ.get("W_BEHAV", "0") == "1" and t >= 400:   # 12-08 §6.12: 8-20 s, weighted by upright & alive
+                    if "bh" not in globals() or t == 400:
+                        globals()["bh"] = {k: torch.zeros((n, w_), device=dev) for k, w_ in (("fz", 4), ("cont", 4), ("jpos", 12), ("wv", 4), ("sc", 6))}
+                    _b = globals()["bh"]; _fz = sensor.data.net_forces_w[:, foot_ids, 2].clamp(min=0)
+                    _b["fz"] += _fz * upr[:, None]; _b["cont"] += (_fz > 1.0).float() * upr[:, None]
+                    _b["jpos"] += dd.joint_pos[:, leg_j] * upr[:, None]
+                    if len(wheel_j):
+                        _b["wv"] += dd.joint_vel[:, wheel_j] * upr[:, None]
+                    _g = dd.projected_gravity_b
+                    _b["sc"] += torch.stack([dd.root_pos_w[:, 2] - u.scene.env_origins[:, 2], torch.atan2(_g[:, 1], -_g[:, 2]), torch.atan2(-_g[:, 0], -_g[:, 2]),
+                                             dd.root_lin_vel_b[:, 0], dd.root_ang_vel_b[:, 2], torch.ones_like(upr)], -1) * upr[:, None]
                 if TSER:
                     qw, qx, qy, qz = dd.root_quat_w.unbind(-1)
                     yw_ = torch.atan2(2 * (qw * qz + qx * qy), 1 - 2 * (qy * qy + qz * qz))
@@ -1268,8 +1658,30 @@ def main():
                 npz[mode + f"_up{k}"] = v.cpu().numpy()
             for k, v in win.items():
                 npz[mode + "_win_" + k] = v.cpu().numpy()
+            if P0:   # 12-11 P0-2 W_P0
+                p0r.save(npz, mode)
+            if os.environ.get("W_BEHAV", "0") == "1" and "bh" in globals():
+                for k, v in globals()["bh"].items():
+                    npz[mode + "_bh_" + k] = v.cpu().numpy()
+                npz["bh_leg_names"] = np.array([robot.joint_names[i] for i in leg_j.tolist()])
+                npz["bh_wheel_names"] = np.array([robot.joint_names[i] for i in wheel_j.tolist()])
+                del globals()["bh"]
             if MASK is not None:
                 npz["fmask"] = MASK.cpu().numpy(); npz["fgrp"] = fgrp.cpu().numpy()
+            if TERMBASE:
+                _nf = tb["nf"].clamp(min=1)
+                npz[mode + "_tb_hipc"] = (tb["hipc"] / _nf[:, None]).cpu().numpy(); npz[mode + "_tb_thighc"] = (tb["thighc"] / _nf[:, None]).cpu().numpy()
+                npz[mode + "_tb_anyc"] = (tb["anyc"] / _nf).cpu().numpy(); npz[mode + "_tb_nf"] = tb["nf"].cpu().numpy()
+                npz[mode + "_tb_calfc"] = (tb["calfc"] / _nf[:, None]).cpu().numpy(); npz[mode + "_tb_footc"] = (tb["footc"] / _nf[:, None]).cpu().numpy()
+                npz[mode + "_tb_headc"] = (tb["headc"] / _nf).cpu().numpy()
+                npz[mode + "_tb_h820"] = (tb["h820"] / tb["n820"].clamp(min=1)).cpu().numpy(); npz[mode + "_tb_tilt820"] = (tb["g820"] / tb["n820"].clamp(min=1)).cpu().numpy()
+                npz[mode + "_tb_n820"] = tb["n820"].cpu().numpy()
+                npz[mode + "_tb_hend"] = tb["hend"].cpu().numpy(); npz[mode + "_tb_tiltend"] = tb["tiltend"].cpu().numpy()
+                npz[mode + "_tb_v520"] = (tb["v520"] / tb["n520"].clamp(min=1)).cpu().numpy(); npz[mode + "_tb_n520"] = tb["n520"].cpu().numpy()
+                npz[mode + "_tb_tevalfall"] = tb["tevalfall"].cpu().numpy()
+                _sv = alive > 0
+                print(f"[CM] {mode} W_TERMBASE: survived {_sv.float().mean().item():.3f} | eval-rule contact ever {(tb['tevalfall'] >= 0).float().mean().item():.3f}"
+                      f" | survivors: hip/thigh contact >10 % {((tb['anyc'] / _nf) > 0.1)[_sv].float().mean().item() if _sv.any() else float('nan'):.3f}", flush=True)
             if INIT or NOTERM:
                 print(f"[CM] {mode} upright@5s {m['upright']['250']:.3f} @10s {m['upright']['500']:.3f} @end {m['upright'][str(T - 2)]:.3f}"
                       f" | recovered (0.5 s upright) {(t_rec >= 0).float().mean().item():.3f}", flush=True)
@@ -1287,8 +1699,22 @@ def main():
             res["modes"][mode] = m
             npz[mode + "_ret"] = (tot / 30).cpu().numpy(); npz[mode + "_surv"] = alive.cpu().numpy()
             npz[mode + "_steps"] = steps.cpu().numpy()
+            if "_MIRCHK" in globals() and "s" in globals()["_MIRCHK"]:
+                npz[mode + "_mir_sum"] = globals()["_MIRCHK"]["s"].cpu().numpy(); npz[mode + "_mir_cnt"] = globals()["_MIRCHK"]["c"].cpu().numpy()
             npz[mode + "_fj_dev_max"] = fj_dev_max.cpu().numpy(); npz[mode + "_q0"] = q0.cpu().numpy()
             npz[mode + "_cmd_onset"] = cmd_onset.cpu().numpy()
+            npz[mode + "_onst"] = onst.cpu().numpy()
+            if lat_mode.startswith("xch") and ac2 is not None:
+                npz[mode + "_hy_frac"] = (hy_d / hy_n.clamp(min=1)).cpu().numpy(); npz[mode + "_hy_td"] = hy_td.cpu().numpy()
+            if dets is not None:   # 12-11 S7.50
+                m["det"] = []
+                for i_, _dt in enumerate(dets):
+                    _dt.save(npz, mode if i_ == 0 else f"{mode}_v{i_}"); m["det"].append(_dt.summary(u.step_dt))
+                print(f"[DET] {mode}:", json.dumps(m["det"]), flush=True)
+            if xc_cnt is not None:
+                npz[mode + "_xc_tc"] = xc_tc.cpu().numpy(); npz[mode + "_xc_tff"] = xc_tff.cpu().numpy(); npz[mode + "_xc_fin"] = xc_fin.cpu().numpy()
+                if xc_ffw is not None:
+                    npz[mode + "_xc_ffw"] = xc_ffw.cpu().numpy()
             for k, v in sums.items():
                 npz[mode + "_sum_" + k] = v.cpu().numpy()
             if lat_s is not None:
