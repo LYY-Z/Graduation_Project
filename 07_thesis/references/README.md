@@ -2,6 +2,27 @@
 
 编号 [1]–[17] 与开题报告"参考文献"里的编号一一对应，文件名开头的两位数字就是这个编号。
 
+## 4 页版开题报告对应的 12 篇（2026-12-12）
+
+`03_proposal_4p_12refs/` 存放 4 页版开题报告（`07_thesis/proposal/` 下文件名以 `_4p.doc` 结尾）引用的 12 篇文献，都是出版社版本，从 `01_published_version/` 复制，文件名前的编号与 4 页版的参考文献编号一致。
+
+| 4 页版编号 | 8 页版编号 | 文件 |
+|---|---|---|
+| [1] | [1] | 01_Lee2020_LearningQuadrupedalLocomotion.pdf |
+| [2] | [3] | 02_Lee2024_WheeledLeggedNavigation.pdf |
+| [3] | [4] | 03_Matsuzawa2026_Go2W_LongDistance.pdf |
+| [4] | [6] | 04_ZhuXQ2023_DeepArbitrationGait.pdf |
+| [5] | [7] | 05_ChenC2025_PretrainFinetuneCoDesign.pdf |
+| [6] | [8] | 06_Liu2025_LocoFormer.pdf |
+| [7] | [9] | 07_Matsuura2026_UnifiedFaultTolerantGait.pdf |
+| [8] | [11] | 08_LiuK2025_FaultJointDetection.pdf |
+| [9] | [12] | 09_Kim2024_RandomJointMasking.pdf |
+| [10] | [14] | 10_ZhangP2025_FTCPG.pdf |
+| [11] | [16] | 11_Mittal2024_SymmetryTaskSymmetric.pdf |
+| [12] | [17] | 12_Hakoda2026_SymmetryAwarePolicy.pdf |
+
+4 页版没有引用的 5 篇（8 页版的 [2]、[5]、[10]、[13]、[15]）仍在 `01_published_version/`。
+
 ## 当前状态（2026-12-12 更新）
 
 17 篇已全部放进 `01_published_version\`，不再需要下载。下面第二、三节的"缺失 / 建议下载"清单是 12-11 的旧状态，只留作记录。
