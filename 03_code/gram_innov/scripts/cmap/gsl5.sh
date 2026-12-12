@@ -27,7 +27,7 @@ launch() {   # launch <tag> <its> <env> <args sed> <load_run> <ckpt>
     echo "$(date -Is) gsl5 started $T $N it GPU$G $LR/$CK (env: $E)" >> $PL ); }
 waitend() { sleep 90; while alive $1; do sleep 60; done; sleep 20; }
 fail() { st "FAILED GSL" "$1"; rm -f $QD/GSL; exit 1; }
-while [ $(ls $QD | wc -l) -ge 3 ]; do sleep 60; done; touch $QD/GSL
+[ -n "${GSL_SKIPWAIT:-}" ] || { while [ $(ls $QD | wc -l) -ge 3 ]; do sleep 60; done; }; touch $QD/GSL   # 12-12 §7.60: q_main3 orders the slot
 st "RUNNING GSL" "demo collection (5 specialists + generalist, deployable input)"
 SPECARGS=""
 for kv in bFL:8+12 aFL:4+8 g:3+4+6+11 m:1+6+13 f:4+8+11; do

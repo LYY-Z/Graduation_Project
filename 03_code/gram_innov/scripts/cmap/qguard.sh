@@ -9,5 +9,5 @@ while true; do
   want=$(( q < 3 ? q : 3 ))
   if [ $tr -lt $want ]; then [ -f $H ] || { touch $H; echo "$(date -Is) qguard: P1HOLD set ($tr trainings running, $q pipelines waiting/active)" >> $PL; }
   else [ -f $H ] && { rm -f $H; echo "$(date -Is) qguard: P1HOLD removed ($tr trainings running, $q pipelines)" >> $PL; }; fi
-  if [ $q -eq 0 ] && ! ps -u robotic_dog -o args= | grep -v grep | grep -q "q_main.sh\|q_main2.sh\|gsl5.sh"; then rm -f $H; echo "$(date -Is) qguard ended" >> $PL; exit 0; fi
+  if [ $q -eq 0 ] && ! ps -u robotic_dog -o args= | grep -v grep | grep -q "q_main.sh\|q_main2.sh\|q_main3.sh\|gsl5.sh"; then rm -f $H; echo "$(date -Is) qguard ended" >> $PL; exit 0; fi
   sleep 30; done
