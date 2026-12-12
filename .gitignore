@@ -30,3 +30,6 @@ wandb/
 Thumbs.db
 .vscode/
 .idea/
+
+# Office temporary lock files
+~$*
