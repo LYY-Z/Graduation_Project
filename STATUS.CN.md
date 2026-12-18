@@ -14,7 +14,7 @@
 
 ## 2. 下一步
 
-1. 先核对[原双种子规则](06_reports/2026-12-15_innovation_motivation_report.CN.md#two-seed)、同预算曲线、实训权重、严格评分和[60 类逐类结果](06_reports/2026-12-15_innovation_motivation_report.CN.md#group-check)。同时补查 JAT、Damage-Aware 与授权数据库。若获确认，先做[轮与腿的分端评测](04_research/novelty/motivation_survey_2026-12-14/00_main.CN.md#drag-check)。
+1. 先核对[原双种子规则](06_reports/2026-12-15_innovation_motivation_report.CN.md#two-seed)、同预算曲线、实训权重、严格评分和[60 类逐类结果](06_reports/2026-12-15_innovation_motivation_report.CN.md#group-check)。JAT 和 Damage-Aware 的 PDF 已收录在[多故障文献目录](01_papers/gap_multifault/user_found_2026-12/)，下一步核读原文并补查授权数据库。若获确认，先做[轮与腿的分端评测](04_research/novelty/motivation_survey_2026-12-14/00_main.CN.md#drag-check)。
 2. 获确认后再按[实验协议](04_research/novelty/motivation_survey_2026-12-14/00_main.CN.md#test-protocol)开展三策略、两组互换训练。先审议 6 次，按[停止条件](06_reports/2026-12-15_innovation_motivation_report.CN.md#plan)决定是否独立复验和进入实机阶段。
 
 ## 3. 决策日志（2026-12-04 起）
