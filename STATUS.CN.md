@@ -2,27 +2,42 @@
 
 所有文档在哪里 → [DOCS_INDEX.CN.md](DOCS_INDEX.CN.md)
 
-更新：2026-12-06。这是所有 agent 和协作者的**第一入口**：只记录当前状态和判断，详细证据通过链接查看。长期目标与质量标准见[研究目标与标准](04_research/00_goals_and_standards.CN.md)。
+更新于 2026-12-18。长期目标与质量标准见[研究目标与标准](04_research/00_goals_and_standards.CN.md)。
 
-## 1. 阶段与当前状态（2026-12-06）
+## 1. 研究判断与当前证据
 
-（12-11 晚补：本节和第 2 节仍是 12-06 的内容，没有重写。12-08 以后的状态看第 3 节决策日志末尾，12-11 的状态在最后几条。）
-
-- **主线**：2026-12-04 起为 Go2-W 轮足冗余容错（坏腿自己的轮子顶替坏掉的大腿/膝电机），基础方法 GRAM。方案见 [rethink §9](04_research/rethink_2026-12-04.CN.md)，数据见 [轮足冗余容错记录](05_experiments/wheel_leg_redundancy.CN.md)。
-- **工作流**：2026-12-05 起「先地图后方法」：测原生 Go2-W 与 GRAM 在各类扰动下的全能力 → 列 gap → 再选 gap 和方法。结果见 [能力地图](05_experiments/capability_map.CN.md)（单种子，§5 gap、§6 可疑结果）。
-- **并行**：综述演化树找切入点，见 [最终树](04_research/survey_tree/03_final_tree.CN.md)；需要学生帮忙下载的文献见 [TODO_for_student](04_research/survey_tree/TODO_for_student.CN.md)。
-- **尚未选定**：gap 与方法都没定，在地图和树出结果前不提新方法。12-05 已放弃学习式限速器和准静态可行性判据；分组门控与「自信地认错」路线已退出主线（历史）。
-- **实机**：创新点定下之前暂缓。
-- 给老师的最新汇报：[proposal_brief](06_reports/topic_selection/proposal_brief.CN.md)。文档导航：[DOCS_INDEX.CN.md](DOCS_INDEX.CN.md)。
+- **建议选题**　Go2-W 多电机突发失驱下的逐腿观测对齐与故障组合泛化。研究已知失驱位置时，三腿各有一处失驱的新搭配能否继续行驶。多智能体、共享和样本效率已有先例。见[组会结论](06_reports/2026-12-15_innovation_motivation_report.CN.md#decision)和[文献复核](04_research/novelty/motivation_survey_2026-12-14/00_main.CN.md#review-20261215)。
+- **证据**　[旧 PHS100 的三腿失驱复算](04_research/novelty/motivation_survey_2026-12-14/00_main.CN.md#archived-outcomes)显示，被动阻力改变行驶能力。另在 R18 开发集上，两个逐腿种子相对同一个镜像整机种子的三故障成绩高 8.0–9.7 点，仍没有未见组合的结论。
+- **进度**　师生尚未确认研究方案。已合并 [`acaf63c` 的审阅意见与判据](https://github.com/LYY-Z/Graduation_Project/commit/acaf63cd0888a510ad6faed466e4e81b613434cb)。本次更新限于文档与离线复核，未查询服务器、运行仿真或训练。
+- **早期依据**　[12 月 4 日转向](04_research/rethink_2026-12-04.CN.md) · [轮足冗余容错记录](05_experiments/wheel_leg_redundancy.CN.md) · [能力地图](05_experiments/capability_map.CN.md) · [综述演化树](04_research/survey_tree/03_final_tree.CN.md) · [文献线索](04_research/survey_tree/TODO_for_student.CN.md)。
 - 11 月的旧决定、旧判断、旧下一步和 12-04 之前的决策日志已原文移到 [99_archive/STATUS_log_2026-11.CN.md](99_archive/STATUS_log_2026-11.CN.md)。
 
-## 2. 下一步（2026-12-06）
+## 2. 下一步
 
-1. 能力地图：服务器队列无人值守，进度看 `logs_console/QUEUE_STATUS.txt`；补第二种子；核实 §6 可疑结果（情境 RL 回正需录像核实）。
-2. 综述树：22 个全文已读完并更新树与打分（[06 总结](04_research/survey_tree/06_fulltext_update_2026-12-06.CN.md)）；剩余待办见 [TODO 末节](04_research/survey_tree/TODO_for_student.CN.md)（最要紧：Liu 等 RA-L 2025、原生检索 #23–26）。
-3. 据地图 gap 清单与树的开放节点，选定 gap 再选方法；选定后再恢复实机计划。
+1. 先核对[原双种子规则](06_reports/2026-12-15_innovation_motivation_report.CN.md#two-seed)、同预算曲线、实训权重、严格评分和[60 类逐类结果](06_reports/2026-12-15_innovation_motivation_report.CN.md#group-check)。同时补查 JAT、Damage-Aware 与授权数据库。若获确认，先做[轮与腿的分端评测](04_research/novelty/motivation_survey_2026-12-14/00_main.CN.md#drag-check)。
+2. 获确认后再按[实验协议](04_research/novelty/motivation_survey_2026-12-14/00_main.CN.md#test-protocol)开展三策略、两组互换训练。先审议 6 次，按[停止条件](06_reports/2026-12-15_innovation_motivation_report.CN.md#plan)决定是否独立复验和进入实机阶段。
 
-## 3. 决策日志（2026-12-04 起，新的在上）
+## 3. 决策日志（2026-12-04 起）
+
+- 2026-12-18｜合并研究报告与实验补记。原三策略比较沿用[既定双种子判据](06_reports/2026-12-15_innovation_motivation_report.CN.md#two-seed)，[未见组合试验](04_research/novelty/motivation_survey_2026-12-14/00_main.CN.md#test-protocol)单列为待确认的研究方案。
+
+- 2026-12-17｜[复核决策](06_reports/2026-12-15_innovation_motivation_report.CN.md#decision)保留组合泛化为主问题，撤回单侧数据拆分镜像贡献的说法。[旧模型复算](06_reports/2026-12-15_innovation_motivation_report.CN.md#wheel-evidence)中，含轮失驱的 41 类加入被动阻力后全部下降，先查阻力来源和推进损失，再评估逐腿对齐。少量专家引导暂缓。
+
+- 2026-12-15｜[选题建议](06_reports/2026-12-15_innovation_motivation_report.CN.md#decision)收敛到未见故障组合。已有增益不能归因于对齐，原划分每折还有 64 个目标能由前后互换得到。将两折共 128 个无四位置对应的目标定为建议主检验，另报完整 256 个。建议在同一组训练中检验整体方案与排列作用，减少重复投入。[分组与判据](04_research/novelty/motivation_survey_2026-12-14/00_main.CN.md#test-protocol)。
+
+- 2026-12-15：同步 main 至 `a962282`，保留本地开题报告和同步记录。
+
+- 2026-12-12：用户关闭 Word 后，同步 main 至 `43ec45a`（1 个新提交）。六页报告存在二进制内容冲突，工作区保留本地编辑版，远程版保留于该提交；三份本地 Word 文件均与同步前备份逐字节一致，其他本地记录完整保留。未运行程序、实验或连接服务器。
+
+- 2026-12-12：同步请求已 fetch 至远程 `43ec45a`，但本地六页开题报告 Word 被占用且与上游同时修改，尚未合并。本地全部修改已恢复并逐字节核验，备份保留在 `stash@{0}`（codex-preserve-local-before-pull-2026-12-12d）；待关闭 Word 后继续，未运行程序或实验。
+
+- 2026-12-12：按用户要求同步 main 至 `24c037c`（1 个新提交）。Word 占用导致暂存后的工作区清理未完全完成；采用保留占用文件直接快进，再恢复其余本地修改，核对两份 Word 文件与备份逐字节一致，日志无冲突。未运行程序、实验或连接服务器。
+
+- 2026-12-12：按用户要求同步 main 至 `3ee7a6d`（1 个新提交），本地开题报告 Word 修改及未提交记录完整保留，无冲突；未运行程序、实验或连接服务器。
+
+- 2026-12-12：按用户要求同步 main 至 `c59522f`（1 个新提交），完整保留本地开题报告 Word 文件修改及同步记录，无冲突；未运行程序、实验或连接服务器。
+
+- 2026-12-12：按用户要求同步 main 至 `88e7843`（6 个新提交），拉取前工作区干净，无冲突；本轮仅同步仓库，未运行程序、实验或连接服务器。
 
 - 2026-12-15 14:3x（审稿人 review_T1_and_positioning_B.md，协调者采纳；详见主记录 §7.76 补记四）：
   - 两种子读法在出数据前写入（14:38，此时没有任何种子 2 读数）。
