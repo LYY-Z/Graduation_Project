@@ -1,0 +1,39 @@
+{
+ "clips": [
+  {
+   "name": "SMOKE_V2_layouttest_LSC_both_panels",
+   "layout": "pair",
+   "t0": 200,
+   "t1": 450,
+   "onset": 250,
+   "lines": [
+    "第 5 秒 2 个电机失效：左后大腿、左前轮",
+    "随机方向行驶｜该类成功率，仿真，1 个随机种子"
+   ],
+   "panels": [
+    {
+     "label": "普通网络",
+     "dir": "/data3/robotic_dog/lyy_ws/gram_innov/results/vid/VIDS_LSC_main0_frames",
+     "envs": [
+      76,
+      156,
+      236,
+      316
+     ],
+     "rate": "成功率 0.66"
+    },
+    {
+     "label": "四腿共用网络",
+     "dir": "/data3/robotic_dog/lyy_ws/gram_innov/results/vid/VIDS_LSC_main0_frames",
+     "envs": [
+      76,
+      156,
+      236,
+      316
+     ],
+     "rate": "成功率 0.90"
+    }
+   ]
+  }
+ ]
+}

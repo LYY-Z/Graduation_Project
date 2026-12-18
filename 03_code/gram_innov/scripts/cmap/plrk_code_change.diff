@@ -1,0 +1,137 @@
+--- plr_sampler.py.bak_20261214plrk	2026-12-14 22:15:02.985267362 +0800
++++ plr_sampler.py	2026-12-14 22:17:43.061930817 +0800
+@@ -105,3 +105,80 @@
+     if not L:
+         return torch.zeros(0, dtype=torch.long), torch.zeros(0)
+     return torch.cat(L), torch.cat(S)
++
++
++class StratPLR:
++    """12-14 §7.73 referee ruling PLR part 2 (GRAM_FF_PLR_STRAT=1 on top of GRAM_FF_PLR=1; default off): "PLR within each fault count".
++    The number of dead actuators (and the no-fault share and the whole-leg part) is drawn by fault_family.py exactly as kdead does;
++    among the sets with that count, one unchanged PLRSampler per count (own scores, staleness, seen flags, replay gate) picks the
++    set. No reweighting of scores across counts. Levels keep the global numbering of enumerate_levels (2516), so masks, names and
++    the runner's level bookkeeping are unchanged. Attributes n / scores / unseen / n_draw / n_replay / n_new mirror PLRSampler's for
++    fault_family.plr_report (n_draw is a global array; setting n_replay or n_new to 0 resets every stratum's counters)."""
++
++    def __init__(self, kof, beta=0.1, rho=0.1, seed=0):
++        self.kof = np.asarray(kof); self.n = len(self.kof); self.beta, self.rho = beta, rho
++        self.ks = sorted(int(k) for k in np.unique(self.kof))
++        self.gidx = {k: np.flatnonzero(self.kof == k) for k in self.ks}            # stratum-local -> global level index
++        self.loc = np.empty(self.n, dtype=np.int64)
++        for k in self.ks:
++            self.loc[self.gidx[k]] = np.arange(len(self.gidx[k]))                  # global -> stratum-local index
++        self.s = {k: PLRSampler(len(self.gidx[k]), beta, rho, seed=(seed + 7919 * k) % (2 ** 32)) for k in self.ks}
++        self.n_draw = np.zeros(self.n, dtype=np.int64)
++        print(f"[PLR-STRAT] GRAM_FF_PLR_STRAT=1: one PLR sampler per dead count {self.ks} with "
++              f"{[len(self.gidx[k]) for k in self.ks]} levels; count drawn as kdead; rank beta {beta}, staleness rho {rho}", flush=True)
++
++    def _glob(self, attr):
++        a = np.zeros(self.n)
++        for k in self.ks:
++            a[self.gidx[k]] = getattr(self.s[k], attr)
++        return a
++
++    @property
++    def scores(self):
++        return self._glob("scores")
++
++    @property
++    def unseen(self):
++        return self._glob("unseen")
++
++    @property
++    def n_replay(self):
++        return sum(self.s[k].n_replay for k in self.ks)
++
++    @n_replay.setter
++    def n_replay(self, v):
++        for k in self.ks:
++            self.s[k].n_replay = v; self.s[k].n_draw[:] = 0
++
++    @property
++    def n_new(self):
++        return sum(self.s[k].n_new for k in self.ks)
++
++    @n_new.setter
++    def n_new(self, v):
++        for k in self.ks:
++            self.s[k].n_new = v
++
++    def sample_k(self, kvec):
++        """kvec: dead count per draw (values in self.ks), in draw order. Returns global level indices (same order)."""
++        kvec = np.asarray(kvec); out = np.empty(len(kvec), dtype=np.int64)
++        for j, k in enumerate(kvec.tolist()):
++            g = int(self.gidx[k][self.s[k].sample_one()]); out[j] = g; self.n_draw[g] += 1
++        return out
++
++    def update(self, levels, scores):
++        """episode scores in time order, global level indices; routed to the level's stratum (alpha = 1 overwrite there)."""
++        for i, sc in zip(np.asarray(levels).tolist(), np.asarray(scores).tolist()):
++            k = int(self.kof[i]); self.s[k].update(np.array([self.loc[i]]), np.array([sc]))
++
++    def stratum_stats(self):
++        """per count: (levels, seen, replay draws, new draws, draws, effective number of levels of the current replay weights
++        1 / sum w^2, share of this window's draws on the 10 % most-drawn levels)."""
++        out = {}
++        for k in self.ks:
++            p = self.s[k]; w = p.weights(); w = w / w.sum() if w.sum() > 0 else w
++            enl = float(1.0 / (w ** 2).sum()) if w.sum() > 0 else float("nan")
++            d = p.n_draw; tot = int(d.sum()); m = max(1, int(np.ceil(0.1 * p.n)))
++            top = float(np.sort(d)[::-1][:m].sum()) / tot if tot else float("nan")
++            out[k] = (p.n, int(p.n - p.unseen.sum()), p.n_replay, p.n_new, tot, enl, top)
++        return out
+--- fault_family.py.bak_20261214plrk	2026-12-14 22:15:02.988267394 +0800
++++ fault_family.py	2026-12-14 22:20:27.062540962 +0800
+@@ -178,7 +178,14 @@
+         if e("GRAM_FF_PLR", "0") == "1":
+             from source.envs.plr_sampler import PLRSampler, enumerate_levels
+             lv_, cl_ = enumerate_levels(self.na)
+-            self.plr = PLRSampler(len(lv_), float(e("GRAM_PLR_BETA", "0.1")), float(e("GRAM_PLR_RHO", "0.1")), seed=int(torch.initial_seed()) % (2 ** 32))
++            self.plr_strat = e("GRAM_FF_PLR_STRAT", "0") == "1"   # 12-14 §7.73 PLR part 2 (default off): PLR within each dead count
++            if self.plr_strat:
++                from source.envs.plr_sampler import StratPLR
++                assert self.mode == "kdead" and not self.rjm, "GRAM_FF_PLR_STRAT needs kdead"
++                self.plr = StratPLR(np.array([len(c_) for c_ in lv_]), float(e("GRAM_PLR_BETA", "0.1")), float(e("GRAM_PLR_RHO", "0.1")), seed=int(torch.initial_seed()) % (2 ** 32))
++                self.plr_cat = np.zeros(6, dtype=np.int64)   # resets since the last report: no fault, 1, 2, 3, 4 dead (PLR), whole leg (outside PLR)
++            else:
++                self.plr = PLRSampler(len(lv_), float(e("GRAM_PLR_BETA", "0.1")), float(e("GRAM_PLR_RHO", "0.1")), seed=int(torch.initial_seed()) % (2 ** 32))
+             self.plr_masks = torch.zeros((len(lv_), self.na), dtype=torch.bool, device=self.dev)
+             for i_, c_ in enumerate(lv_):
+                 self.plr_masks[i_, list(c_)] = True
+@@ -312,7 +319,19 @@
+                 if len(al_):
+                     sel_ = (u_ > 0).nonzero().squeeze(-1)
+                     km[sel_, torch.tensor(al_, device=dev)[u_[sel_] - 1]] = True
+-            if self.plr is not None:   # 12-10 S7.37 (90): replaces the kdead draw above
++            if self.plr is not None and getattr(self, "plr_strat", False):   # 12-14 GRAM_FF_PLR_STRAT: count (kk), no fault and whole leg (wl) from the kdead draw above
++                kk_ = torch.where(wl, torch.zeros_like(kk), kk)              # whole leg: outside PLR, as kdead drew it; kk 0 and no wl: no fault
++                sel_ = kk_ > 0
++                lv_ = torch.full((k,), -1, dtype=torch.long, device=dev)
++                if bool(sel_.any()):
++                    lv_[sel_] = torch.as_tensor(self.plr.sample_k(kk_[sel_].cpu().numpy()), device=dev)
++                    km = km.clone(); km[sel_] = self.plr_masks[lv_[sel_]]   # the kdead set of that count replaced by the stratum's PLR set
++                self.level[ids] = lv_
++                nf_ = (kk_ == 0) & ~wl
++                self.plr_nf[0] += int(nf_.sum()); self.plr_nf[1] += k
++                cat_ = torch.where(wl, torch.full_like(kk_, 5), kk_)
++                self.plr_cat += np.bincount(cat_.cpu().numpy(), minlength=6)
++            elif self.plr is not None:   # 12-10 S7.37 (90): replaces the kdead draw above
+                 nf_ = torch.rand(k, device=dev) < self.plr_pnone
+                 m_ = int((~nf_).sum())
+                 lv_ = torch.full((k,), -1, dtype=torch.long, device=dev)
+@@ -461,6 +480,14 @@
+             q_ = np.percentile(sc_[sn_], [10, 50, 90]) if sn_.any() else [float("nan")] * 3
+             print(f"[PLR-DIST] it {it}: mean score of seen levels 1/2/3/4 dead/whole leg " + "/".join(f"{x:.4f}" for x in cm_)
+                   + "; seen-level score p10/p50/p90 " + "/".join(f"{x:.4f}" for x in q_), flush=True)
++        if getattr(self, "plr_strat", False):   # 12-14 GRAM_FF_PLR_STRAT: count shares of all resets (must stay at the kdead prior) + concentration per stratum
++            c_ = self.plr_cat; tc_ = max(int(c_.sum()), 1); pw_, kp_ = self.p_wholeleg, self.kp.tolist()
++            pri_ = [(1 - pw_) * kp_[0]] + [(1 - pw_) * x for x in kp_[1:]] + [pw_]
++            print(f"[PLR-STRAT] it {it}: resets {tc_}; share no fault/1/2/3/4 dead/whole leg " + "/".join(f"{x / tc_:.3f}" for x in c_)
++                  + " (kdead prior " + "/".join(f"{x:.3f}" for x in pri_) + "); per count: "
++                  + "; ".join(f"k{kq} seen {sv}/{nv} replay {rp}/new {nw} draws {dr} ENL {en:.1f} ({en / nv:.3f} of levels) top10%-share {tp:.3f}"
++                              for kq, (nv, sv, rp, nw, dr, en, tp) in p.stratum_stats().items()), flush=True)
++            self.plr_cat[:] = 0
+         p.n_draw[:] = 0; p.n_replay = 0; p.n_new = 0; self.plr_nscored = 0; self.plr_nf = [0, 0]
+ 
+     def _draw_kdead(self, k):

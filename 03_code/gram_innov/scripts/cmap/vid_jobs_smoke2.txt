@@ -1,0 +1,2 @@
+# 12-14 19:0x video jobs (coordinator order: smoke on V2, then V2, V3, V1, V1b, V4). Frames t 100..848 every 2nd step = 15 s real time; fault at t 250.
+VIDS3_LSC_main0|R18LSC10000|G1W_R18LSC10000_main0|W_FRAME_RES=640x480 W_FRAME_EYE=1.6,1.6,0.9 W_FRAME_LOOK=0,0,0.15 W_FRAME_MODE=dep W_FRAME_NODEBUGVIS=1 W_FRAME_HIDE_OTHERS=1 W_FRAME_REP=1 W_FRAME_ENVS=76,156,236,316 W_FRAME_RANGE=200:450:2|ca_eval_vid

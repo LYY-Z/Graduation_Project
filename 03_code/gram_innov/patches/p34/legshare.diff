@@ -1,0 +1,39 @@
+--- gram_wfam_source_algs_gram_legshare.py	2026-12-18 01:22:22.002137200 -0500
++++ legshare_new.py	2026-12-18 01:25:40.743702300 -0500
+@@ -73,6 +73,20 @@
+         self.register_buffer("fc_p", torch.tensor([f[0] for f in frames_c]), persistent=False)
+         self.register_buffer("fc_s", torch.tensor([f[1] for f in frames_c], dtype=torch.float32), persistent=False)
+         self.register_buffer("bit", torch.tensor([0.0, 0.0, 1.0, 1.0]), persistent=False)
++        # 12-18 G34 GRAM_LS_FIXED=1 (default off; reviewer's "shared-fixed" control): the 4 input rows are I, M, I, M instead of
++        # I, M, S, SM, i.e. the rear legs read the observation / context in the front-first order (no front-rear swap); left-right
++        # mirror, front/rear bit, output back-mapping and the normalization statistic (still averaged over the 4 frames I, M, S, SM,
++        # fo_p / fo_s) are unchanged. Only the indices that build the inputs change (fi_p / fi_s, fci_p / fci_s).
++        self.fixed = os.environ.get("GRAM_LS_FIXED", "0") == "1"
++        if self.fixed:
++            fin_o = [idO, MO, idO, MO]
++            fin_c = [idC, MC, idC, MC]
++            self.register_buffer("fi_p", torch.tensor([f[0] for f in fin_o]), persistent=False)
++            self.register_buffer("fi_s", torch.tensor([f[1] for f in fin_o], dtype=torch.float32), persistent=False)
++            self.register_buffer("fci_p", torch.tensor([f[0] for f in fin_c]), persistent=False)
++            self.register_buffer("fci_s", torch.tensor([f[1] for f in fin_c], dtype=torch.float32), persistent=False)
++            print("[LSFIX] GRAM_LS_FIXED=1: shared-fixed input rows (FL, FR, RL, RR) = (I, M, I, M); bit (0, 0, 1, 1); "
++                  "normalization statistic over (I, M, S, SM) as before", flush=True)
+         if os.environ.get("GRAM_LS_NOBIT", "0") == "1":   # 12-08 S2b (coordinator "why" test): front/rear bit set to 0 for all legs
+             self.bit.zero_(); print("[LS] GRAM_LS_NOBIT=1: front/rear bit = 0 for all legs", flush=True)
+         # back-mapping: action index T*4+L takes output T of leg L's frame; hip sign -1 for right legs (FR, RR)
+@@ -92,9 +106,13 @@
+         else:
+             raw, mu_f, sd_f = obs_n, torch.zeros(OBS, device=obs_n.device), torch.ones(OBS, device=obs_n.device)
+         N = obs_n.shape[0]
+-        xo = torch.stack([raw[:, self.fo_p[f]] * self.fo_s[f] for f in range(4)], 0)        # (4, N, 53)
++        if self.fixed:   # 12-18 G34 GRAM_LS_FIXED: input rows I, M, I, M (statistic mu_f / sd_f above unchanged)
++            op_, os_, cp_, cs_ = self.fi_p, self.fi_s, self.fci_p, self.fci_s
++        else:
++            op_, os_, cp_, cs_ = self.fo_p, self.fo_s, self.fc_p, self.fc_s
++        xo = torch.stack([raw[:, op_[f]] * os_[f] for f in range(4)], 0)        # (4, N, 53)
+         xo = (xo - mu_f) / sd_f
+-        xc = torch.stack([ctx[:, self.fc_p[f]] * self.fc_s[f] for f in range(4)], 0)        # (4, N, 30)
++        xc = torch.stack([ctx[:, cp_[f]] * cs_[f] for f in range(4)], 0)        # (4, N, 30)
+         b = self.bit[:, None, None].expand(4, N, 1)
+         return torch.cat([xo, xc, b], -1)                                                     # (4, N, 84)
+ 

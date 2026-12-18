@@ -1,0 +1,128 @@
+--- gram_wfam_source_envs_fault_family.py	2026-12-18 01:22:15.836962900 -0500
++++ ff_new.py	2026-12-18 01:49:29.840077000 -0500
+@@ -45,6 +45,46 @@
+ import torch
+ 
+ TYPES = ["dead", "weak", "lock", "two"]
++_MIR = [1, 0, 3, 2]   # left-right leg map (FL<->FR, RL<->RR); actuator a = type * 4 + leg
++
++
++def _code(ids):
++    return sum(1 << int(a) for a in ids)
++
++
++def holdout_lut(path, dev):
++    """12-18 G34: bool table over 16-bit dead-set codes, True = held-out triple; the file's triples plus their left-right mirrors."""
++    lut = torch.zeros(65536, dtype=torch.bool)
++    for ln in open(path):
++        ln = ln.split("#")[0].strip()
++        if not ln:
++            continue
++        a = [int(x) for x in ln.split("+")]
++        assert len(a) == 3 and len(set(a)) == 3 and all(0 <= x < 16 for x in a), ln
++        lut[_code(a)] = True
++        lut[_code([4 * (x // 4) + _MIR[x % 4] for x in a])] = True
++    return lut.to(dev)
++
++
++def superset_lut(lut3):
++    """12-18 G34 (referee B2): bool table over 16-bit codes, True = 4-set that contains at least one held-out triple of lut3."""
++    from itertools import combinations
++    l3 = lut3.cpu()
++    out = torch.zeros(65536, dtype=torch.bool)
++    for s in combinations(range(16), 4):
++        if any(bool(l3[_code(t)]) for t in combinations(s, 3)):
++            out[_code(s)] = True
++    return out.to(lut3.device)
++
++
++def three_leg_codes(dev):
++    """12-18 G34: codes of the 256 triples with one dead motor on each of three different legs."""
++    from itertools import combinations, product
++    out = []
++    for legs in combinations(range(4), 3):
++        for ty in product(range(4), repeat=3):
++            out.append(_code([4 * t + l for t, l in zip(ty, legs)]))
++    return torch.tensor(sorted(out), dtype=torch.long, device=dev)
+ 
+ 
+ class FaultFamily:
+@@ -199,6 +239,33 @@
+         if self.mask_action:
+             print("[FF-MASK] GRAM_FF_MASK_ACTION=1: actions of active dead actuators set to 0 before env.step (also what the "
+                   "last-action observation shows)", flush=True)
++        # 12-18 G34 GRAM_FF_HOLDOUT=<file> (default off; plain kdead only): the file lists dead triples "a+b+c" (one per line);
++        # the list is closed under the left-right mirror. In _sample, a drawn set equal to a held-out triple (only possible when
++        # 3 motors are drawn, not whole leg) is redrawn uniformly among the 3-sets until it is not held out (rejection sampling):
++        # the drawn count k, the whole-leg draw, the onset and every other draw are kept, so the shares of none / 1 / 2 / 3 / 4
++        # dead / whole leg are those of the base; the removed mass of each held-out triple is spread uniformly over the allowed
++        # 3-sets (560 - |held out|). 12-18 referee B2: likewise a drawn 4-set that CONTAINS a held-out triple is redrawn uniformly
++        # among the 4-sets until it contains none (with fold B held out 620 of the 1820 4-sets remain); whole-leg sets contain no
++        # cross-leg triple and are untouched. Exposure: draws and onsets per dead set are counted; one "[HOLD]" line every
++        # 1200 env steps (50 its), incl. draws / onsets of held-out triples and of their 4-set supersets (both must stay 0).
++        self.hold = None
++        if e("GRAM_FF_HOLDOUT", ""):
++            assert self.mode == "kdead" and not (self.h2e or self.bal or self.multi or self.upw > 0 or self.rjm or self.plr is not None), \
++                "GRAM_FF_HOLDOUT only wired for plain kdead"
++            self.hold = holdout_lut(e("GRAM_FF_HOLDOUT"), self.dev)
++            self.hold4 = superset_lut(self.hold)                                      # 4-sets containing a held-out triple
++            self.hold_any = self.hold | self.hold4
++            self.bitw = (2 ** torch.arange(self.na, device=self.dev)).long()
++            self.hold_draw = torch.zeros(65536, dtype=torch.long, device=self.dev)   # draws per dead-set code (reset)
++            self.hold_on = torch.zeros(65536, dtype=torch.long, device=self.dev)     # onsets (fault became active) per code
++            self.hold_cat = torch.zeros(6, dtype=torch.long, device=self.dev)        # draws: none, 1, 2, 3, 4 dead, whole leg
++            self.hold_redraw = 0
++            tl_ = three_leg_codes(self.dev)
++            self.hold_own = tl_[~self.hold[tl_]]                                     # three-leg triples left for training
++            print(f"[HOLD] GRAM_FF_HOLDOUT={e('GRAM_FF_HOLDOUT')}: {int(self.hold.sum())} held-out triples (mirror-closed); "
++                  f"three-leg triples left for training {len(self.hold_own)}; held-out triples redrawn uniformly among the allowed 3-sets; "
++                  f"4-sets containing a held-out triple {int(self.hold4.sum())} of 1820, redrawn uniformly among the other "
++                  f"{1820 - int(self.hold4.sum())}; count shares unchanged", flush=True)
+         if self.mode in ("kdead", "sets"):
+             print(f"[FF] mode kdead: P(k dead, k=0..4) {self.kp.tolist()} whole leg {self.p_wholeleg}", flush=True)
+         print(f"[FF] enabled: healthy={self.p_healthy} types={dict(zip(TYPES, self.type_p.tolist()))} weak=U[{self.weak_lo},{self.weak_hi}]"
+@@ -273,6 +340,17 @@
+             if wl.any():
+                 lg = torch.randint(0, 4, (k,), device=dev)
+                 km[wl] = (self.act_leg[None, :] == lg[:, None])[wl]
++            if getattr(self, "hold", None) is not None:   # 12-18 G34 GRAM_FF_HOLDOUT: held-out triples (and, B2, 4-sets containing one) redrawn, same size (see __init__)
++                cd_ = (km.long() * self.bitw).sum(-1)
++                bad_ = self.hold_any[cd_]
++                while bool(bad_.any()):
++                    nb_ = int(bad_.sum()); self.hold_redraw += nb_
++                    sz_ = km[bad_].sum(-1)                                   # 3 or 4
++                    km[bad_] = torch.rand((nb_, self.na), device=dev).argsort(-1).argsort(-1) < sz_[:, None]
++                    cd_ = (km.long() * self.bitw).sum(-1)
++                    bad_ = self.hold_any[cd_]
++                self.hold_draw += torch.bincount(cd_, minlength=65536)
++                self.hold_cat += torch.bincount(torch.where(wl, torch.full_like(kk, 5), km.sum(-1)), minlength=6)
+             if self.mode == "sets":
+                 if not hasattr(self, "setmask"):
+                     S_ = os.environ.get("GRAM_FF_SETS", "").split(";")
+@@ -490,6 +568,15 @@
+             self.plr_cat[:] = 0
+         p.n_draw[:] = 0; p.n_replay = 0; p.n_new = 0; self.plr_nscored = 0; self.plr_nf = [0, 0]
+ 
++    def hold_line(self):   # 12-18 G34 exposure line (cumulative since start)
++        c_ = self.hold_cat.float(); s_ = c_.sum().clamp(min=1)
++        own_d, own_o = self.hold_draw[self.hold_own], self.hold_on[self.hold_own]
++        return (f"[HOLD] it~{self.nstep // 24}: draws {int(s_)} shares none/1/2/3/4/wholeleg " + "/".join(f"{float(x):.4f}" for x in c_ / s_)
++                + f" | held-out: draws {int(self.hold_draw[self.hold].sum())} onsets {int(self.hold_on[self.hold].sum())}"
++                + f" | supersets: draws {int(self.hold_draw[self.hold4].sum())} onsets {int(self.hold_on[self.hold4].sum())} | redrawn {self.hold_redraw}"
++                + f" | training three-leg triples ({len(self.hold_own)}): drawn {int((own_d > 0).sum())} onset {int((own_o > 0).sum())},"
++                + f" onsets min/median/max {int(own_o.min())}/{int(own_o.median())}/{int(own_o.max())}")
++
+     def _draw_kdead(self, k):
+         dev = self.dev
+         kk = torch.multinomial(self.kp, k, replacement=True)
+@@ -671,6 +758,10 @@
+             lk = go[self.ftype[go] == 2]
+             if len(lk):
+                 self._engage_lock(lk)
++            if getattr(self, "hold", None) is not None:   # 12-18 G34: onsets per dead set
++                self.hold_on += torch.bincount((self.kmask[go].long() * self.bitw).sum(-1), minlength=65536)
++        if getattr(self, "hold", None) is not None and (self.nstep == 240 or (self.nstep > 0 and self.nstep % 1200 == 0)):
++            print(self.hold_line(), flush=True)
+         if self.bal:
+             self.fsteps += (self.active & (self.sid >= 0)).long()
+             if self.nstep in (240,) or (self.nstep > 0 and self.nstep % self.bal_log == 0):

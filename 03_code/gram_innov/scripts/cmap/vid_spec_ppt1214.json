@@ -1,0 +1,194 @@
+{
+ "clips": [
+  {
+   "name": "V2_k2_左后大腿+左前轮",
+   "layout": "pair",
+   "t0": 100,
+   "t1": 850,
+   "onset": 250,
+   "crf": 27,
+   "lines": [
+    "第 5 秒 2 个电机失效：左后大腿、左前轮",
+    "随机方向行驶｜该类成功率，仿真，1 个随机种子"
+   ],
+   "panels": [
+    {
+     "label": "普通网络",
+     "rate": "成功率 0.66",
+     "dir": "/data3/robotic_dog/lyy_ws/gram_innov/results/vid/VID_PHC_main0_frames",
+     "envs": [
+      76,
+      156,
+      236,
+      316
+     ]
+    },
+    {
+     "label": "四腿共用网络",
+     "rate": "成功率 0.90",
+     "dir": "/data3/robotic_dog/lyy_ws/gram_innov/results/vid/VID_LSC_main0_frames",
+     "envs": [
+      76,
+      156,
+      236,
+      316
+     ]
+    }
+   ]
+  },
+  {
+   "name": "V3_k3_左前髋+左后髋+左前大腿",
+   "layout": "pair",
+   "t0": 100,
+   "t1": 850,
+   "onset": 250,
+   "crf": 27,
+   "lines": [
+    "第 5 秒 3 个电机失效：左前髋、左后髋、左前大腿",
+    "随机方向行驶｜该类成功率，仿真，1 个随机种子"
+   ],
+   "panels": [
+    {
+     "label": "普通网络",
+     "rate": "成功率 0.35",
+     "dir": "/data3/robotic_dog/lyy_ws/gram_innov/results/vid/VID_PHC_main1_frames",
+     "envs": [
+      22,
+      102,
+      182,
+      262
+     ]
+    },
+    {
+     "label": "四腿共用网络",
+     "rate": "成功率 0.59",
+     "dir": "/data3/robotic_dog/lyy_ws/gram_innov/results/vid/VID_LSC_main1_frames",
+     "envs": [
+      22,
+      102,
+      182,
+      262
+     ]
+    }
+   ]
+  },
+  {
+   "name": "V1_无故障_四腿共用网络",
+   "layout": "single",
+   "t0": 100,
+   "t1": 850,
+   "crf": 27,
+   "lines": [
+    "四腿共用网络，无故障，按随机方向行驶"
+   ],
+   "panels": [
+    {
+     "label": "",
+     "dir": "/data3/robotic_dog/lyy_ws/gram_innov/results/vid/VID_LSC_main0_frames",
+     "envs": [
+      0,
+      1,
+      2,
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "name": "V1b_k1_左后大腿",
+   "layout": "pair",
+   "t0": 100,
+   "t1": 850,
+   "onset": 250,
+   "crf": 27,
+   "lines": [
+    "第 5 秒 1 个电机失效：左后大腿",
+    "随机方向行驶｜该类成功率，仿真，1 个随机种子"
+   ],
+   "panels": [
+    {
+     "label": "普通网络",
+     "rate": "成功率 0.93",
+     "dir": "/data3/robotic_dog/lyy_ws/gram_innov/results/vid/VID_PHC_k10_frames",
+     "envs": [
+      6,
+      14,
+      22,
+      30
+     ]
+    },
+    {
+     "label": "四腿共用网络",
+     "rate": "成功率 0.95",
+     "dir": "/data3/robotic_dog/lyy_ws/gram_innov/results/vid/VID_LSC_k10_frames",
+     "envs": [
+      6,
+      14,
+      22,
+      30
+     ]
+    }
+   ]
+  },
+  {
+   "name": "V4_k4_左前髋+右前大腿+左前膝+右后膝",
+   "layout": "pair",
+   "t0": 100,
+   "t1": 850,
+   "onset": 250,
+   "crf": 27,
+   "lines": [
+    "第 5 秒 4 个电机失效：左前髋、右前大腿、左前膝、右后膝",
+    "随机方向行驶｜该类成功率，仿真，1 个随机种子"
+   ],
+   "panels": [
+    {
+     "label": "普通网络",
+     "rate": "成功率 0.18",
+     "dir": "/data3/robotic_dog/lyy_ws/gram_innov/results/vid/VID_PHC_main3_frames",
+     "envs": [
+      44,
+      124,
+      204,
+      284
+     ]
+    },
+    {
+     "label": "四腿共用网络",
+     "rate": "成功率 0.32",
+     "dir": "/data3/robotic_dog/lyy_ws/gram_innov/results/vid/VID_LSC_main3_frames",
+     "envs": [
+      44,
+      124,
+      204,
+      284
+     ]
+    }
+   ]
+  },
+  {
+   "name": "S3_GRAM原版_左前膝失效_旧录制",
+   "layout": "raw",
+   "crf": 26,
+   "onset_s": 5,
+   "src": "/data3/robotic_dog/lyy_ws/gram_innov/play/videos/1207raw/K1_gram/nofault_kill_FL_calf_gram.mp4",
+   "lines": [
+    "GRAM 原版（训练时没有见过电机失效）",
+    "行驶中左前膝电机失效｜仿真，单只机器狗示例"
+   ],
+   "crop": [
+    120,
+    165,
+    830,
+    467
+   ],
+   "marker_xy": [
+    "1148-text_w/2",
+    "291"
+   ],
+   "ss": 1.0,
+   "dur": 4.36,
+   "hold": 2
+  }
+ ]
+}

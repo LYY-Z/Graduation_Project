@@ -19,6 +19,25 @@
 
 ## 3. 决策日志（2026-12-04 起）
 
+- 2026-12-18 15:05（审稿人复审无意见，协调者建立 G34_GO）：G34 第一批开训，三个运行是 aliA、aliB、msymA，各 10000 轮，预计约 7–7.5 小时出全部读数。服务器上的只读监控把状态写入 tmp/p34/g34_watch.txt，事件写入 g34_events.txt。第二批不启动。详见主记录 §7.76 补记八。
+
+- 2026-12-18 15:0x（G34 按[审稿意见](04_research/method_design/referee_review_probe_unseen_2026-12-18.md)改版，协调者采纳 B1–B4；详见主记录 §7.76 补记八）：
+  - 第一批改为：共享对齐训练甲、共享对齐训练乙、R18MSYM 原样训练甲。共享固定移到第二批。
+  - 留出范围扩大到四元组超集。单元测试和冒烟全部通过。
+  - 全见参照：两组难度差 D0 的绝对值不超过 .015；界为 LSC .050、MSYM .051–.065。
+  - 读法已重写（go / no-go / undetermined），见[计划 §7](04_research/method_design/probe_unseen_combos_2026-12-18.CN.md)。
+  - 仍等审稿人复审，以及 tmp/G34_GO。
+
+- 2026-12-18 14:4x（协调者转达用户：探"未见故障组合泛化"有没有空间；只准备不启动。详见主记录 §7.76 补记七，计划见 [probe_unseen_combos_2026-12-18.CN.md](04_research/method_design/probe_unseen_combos_2026-12-18.CN.md)）：
+  - Part 0（已有开发集，不训练）：
+    - 开发集只覆盖 60 个三腿各一类，而且只有一侧。
+    - 共用腿减镜像对称普通网络：10000 两种子平均 +.136，23499 为 +.058。这是见过的组合上的差。
+  - Part 1 已就绪：
+    - 留出抽样开关 GRAM_FF_HOLDOUT、共享固定开关 GRAM_LS_FIXED，默认关闭，带备份。
+    - 甲乙分组检查和单元测试全部通过。
+    - 三臂冒烟和评测加载测试都通过。
+  - 等审稿人审计划、协调者建立 tmp/G34_GO 后才训练。
+
 - 2026-12-18｜合并研究报告与实验补记。原三策略比较沿用[既定双种子判据](06_reports/2026-12-15_innovation_motivation_report.CN.md#two-seed)，[未见组合试验](04_research/novelty/motivation_survey_2026-12-14/00_main.CN.md#test-protocol)单列为待确认的研究方案。
 
 - 2026-12-17｜[复核决策](06_reports/2026-12-15_innovation_motivation_report.CN.md#decision)保留组合泛化为主问题，撤回单侧数据拆分镜像贡献的说法。[旧模型复算](06_reports/2026-12-15_innovation_motivation_report.CN.md#wheel-evidence)中，含轮失驱的 41 类加入被动阻力后全部下降，先查阻力来源和推进损失，再评估逐腿对齐。少量专家引导暂缓。

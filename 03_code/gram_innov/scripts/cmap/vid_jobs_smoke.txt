@@ -1,0 +1,5 @@
+# 12-14 video smoke: V2 leg-shared panel, 5 s (t 200..450, fault at 250), 4 robots of class 6+12, REP 2 + debug repeats
+VIDS_LSC_main0|R18LSC10000|G1W_R18LSC10000_main0|W_FRAME_RES=640x480 W_FRAME_EYE=2.2,2.2,1.3 W_FRAME_LOOK=0,0,0.1 W_FRAME_MODE=dep W_FRAME_ENVS=76,156,236,316 W_FRAME_RANGE=200:450:2 W_FRAME_REP=2 W_FRAME_DBG=1|ca_eval_vid
+# equality check (frame switches unset): same small dev job through ca_eval.py and ca_eval_vid.py
+VIDEQ_orig|R18LSC10000|G1W_R18LSC10000_w20||ca_eval
+VIDEQ_vid|R18LSC10000|G1W_R18LSC10000_w20||ca_eval_vid
