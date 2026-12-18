@@ -12357,4 +12357,17 @@ T1U [GRADNORM] adapt pre-clip (mean / max / share > bound): upd 100: 10.8 / 15.8
     - 打印 V_msym(甲) − 参照(甲)，超过 MSYM 界时，该臂记为 undetermined；
     - 打印各臂的原始已见 / 未见成功率；
     - no-go 结论必须附"一个种子、10000 轮、k4 训练限于 620 个集合"。
+  - 16:15 三个运行都健康：aliA 在第 1865 轮，aliB 在第 1845 轮，msymA 在第 3201 轮。
+    - 健康检查：三个运行的第 500 轮都 ok；msymA 的第 2500 轮 ok。
+    - 留出组合抽到 0 次，四元组超集抽到 0 次。
+  - 16:2x 协调者指令：服务器 12-19 停电，具体时间未知。第二批今晚就跑（G34B2_GO 在 16:26 设立）：
+    - tmp/p34/b2chain.sh 负责接续：msymA 训练结束后跑 msymB 的 prep 和 run；两个 ali 训练都结束后，fixA 和 fixB 并行跑 prep 和 run。
+    - 读法：计划 §7.1 的第 10–14 条，16:35 写入，在任何第二批数据之前。16:40 协调者裁定："V − 参照"改为双向检查；fix 的有效性规则被采纳。
+    - p34_read.py 第五版（md5 ab62353e）增加 batch2 模式，selftest PASS。改动时 P34 分组结果为 0 个。
+  - 备份，放在本地 05_experiments/capability_map/p34_results_2026-12-18/：
+    - 首次全量备份：server_snapshot/ 有 309 个文件，96.6 MB；检查点清单列出全部 57 个 R18 读点。
+    - large_not_in_git/：11 个检查点和 R18 评测集（2.1 GB）。这个目录已写入 .git/info/exclude，不进 git。
+    - 之后每 15 分钟做一次增量备份：只传变化的文件，按 md5 校验，写日志 BACKUP_LOG.txt；服务器端执行 sync。
+    - 服务器上的 tmp/p34/notes.sh 每 5 分钟重写一次 tmp/RESTART_NOTES_2026-12-19.txt。
+  - 预计完成时间：msymA 约 19:10，ali 约 21:50，msymB 约 23:10，fix 约 04:15–04:30（含评测）。
   - 监控：服务器上用 nohup 跑只读的 tmp/p34/g34watch.sh（md5 77098b3d），每 10 分钟写一次 tmp/p34/g34_watch.txt。出现事件时追加到 tmp/p34/g34_events.txt，事件包括 Traceback、30 分钟没有新一轮、留出组合泄漏、评测 FAILED、QUEUE_STATUS 新增的 G34 行。执行者另外定时自查。

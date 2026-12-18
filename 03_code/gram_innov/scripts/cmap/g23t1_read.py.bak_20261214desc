@@ -1,0 +1,73 @@
+"""12-14 plan item 23 "检验一" readout (rules fixed before results, master_plan_v3 item 23). Caliber identical to the A3-d / G1b
+reading (p1_a3d_read.py: W cell, dep, strict cont; dev big classes none / k1..k4 at it 1500 = model_15996; teacher combos 10 =
+5 P1TW lines x direct / mirror). All arms from BBASEX model_14497, 1500 it, seed 1, GRAM_CLIP_FIX=1 (bound = max_grad_norm 1.0):
+  T1U = unbounded teacher arm (go2w_p1a3d_s1 switches + CLIP_FIX), T1C = same-sampling control (go2w_p1c_s1 switches + CLIP_FIX),
+  T1R = rho 0.3 teacher arm (go2w_p1v03 switches + CLIP_FIX; optional, runs later if a slot is free).
+ (1) d = T1U - T1C per dev big class (none, k1, k2, k3, k4):
+     any d <= -0.06 -> "裁剪正常时代价仍在（原因结论站得住）";
+     all d > -0.03  -> "代价是裁剪失效下的现象：上限这一贡献要重新定位（立刻报用户）";
+     else           -> "其间，照实写".
+ (2) T1R - T1C on the teacher combos (mean of 10): >= +0.144 -> "ρ = 0.3 臂在老师组合上的收益仍在"; else "未达 +0.144".
+ Listed (not ruled): the same differences without CLIP_FIX (P1A3D - P1C1, P1V03 - P1C1 if evaluated), single seed.
+Usage (from gram_innov): g23t1_read.py [--out results/p0/g23t1_read.json] | g23t1_read.py selftest"""
+import json, os, sys
+import numpy as np
+
+CL = ("none", "k1", "k2", "k3", "k4")
+
+
+def rule1(d):
+    if any(d[c] <= -0.06 for c in CL): return "cost", "裁剪正常时代价仍在（原因结论站得住）"
+    if all(d[c] > -0.03 for c in CL): return "gone", "代价是裁剪失效下的现象：上限这一贡献要重新定位（立刻报用户）"
+    return "between", "其间，照实写"
+
+
+def rule2(x):
+    return ("kept", "ρ = 0.3 臂在老师组合上的收益仍在（>= +0.144）") if x >= 0.144 else ("not", "ρ = 0.3 臂在老师组合上未达 +0.144")
+
+
+def selftest():
+    ok = True
+    def chk(n, c):
+        nonlocal ok; ok &= bool(c); print(("PASS " if c else "FAIL ") + n)
+    D = lambda *v: dict(zip(CL, v))
+    chk("k3 -0.06 -> cost", rule1(D(0, -.01, -.02, -.06, 0))[0] == "cost")
+    chk("none -0.07 -> cost (any class, incl. none)", rule1(D(-.07, .01, .02, .03, .0))[0] == "cost")
+    chk("all > -0.03 -> gone", rule1(D(-.029, .0, .05, -.01, .02))[0] == "gone")
+    chk("-0.03 exactly -> between", rule1(D(-.03, .0, .0, .0, .0))[0] == "between")
+    chk("-0.05 -> between", rule1(D(.0, .0, -.05, .0, .0))[0] == "between")
+    chk("tc +0.144 -> kept", rule2(0.144)[0] == "kept")
+    chk("tc +0.143 -> not", rule2(0.1439)[0] == "not")
+    print("ALL PASS" if ok else "SOME FAIL")
+
+
+if __name__ == "__main__":
+    if sys.argv[1:2] == ["selftest"]: selftest(); sys.exit(0)
+    outf = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else "results/p0/g23t1_read.json"
+    sys.argv = [sys.argv[0]]
+    exec(open("scripts/cmap/p1_a3d_read.py").read().split("R = {")[0])
+    mean = lambda d: float(np.mean(list(d.values())))
+    get = lambda K: (tc(K, 1500), dev(K, 1500))
+    out = dict(rules=__doc__, arms={}); A = {}
+    for K in ("T1U", "T1C", "T1R", "P1A3D", "P1C1", "P1V03"):
+        try:
+            t, d = get(K)
+        except Exception as ex:   # missing logs etc.
+            t, d = None, None; print(f"{K}: not readable ({ex!r})")
+        A[K] = (t, d); out["arms"][K] = dict(tc=t, tc_mean=mean(t) if t else None, dev=d)
+        print(f"{K}: " + (f"tc {mean(t):.3f} " if t else "tc - ") + (" ".join(f"{c} {d[c]:.3f}" for c in CL) if d else "dev -"))
+    def diff(a, b):
+        (ta, da), (tb, db) = A[a], A[b]
+        if not (ta and da and tb and db): return None
+        r = {c: da[c] - db[c] for c in CL}; r["tc"] = mean(ta) - mean(tb); return r
+    for a, b, tag in (("T1U", "T1C", "with CLIP_FIX"), ("T1R", "T1C", "with CLIP_FIX"), ("P1A3D", "P1C1", "without CLIP_FIX (listed)"),
+                      ("P1V03", "P1C1", "without CLIP_FIX (listed)")):
+        r = diff(a, b); out[f"{a}-{b}"] = r
+        print(f"{a} - {b} ({tag}): " + (" ".join(f"{c} {v:+.3f}" for c, v in r.items()) if r else "not complete"))
+    r = out["T1U-T1C"]
+    if r: out["rule1"] = dict(zip(("code", "reading"), rule1(r))); print("(1)", out["rule1"]["reading"])
+    else: print("(1) not readable yet (T1U / T1C evals incomplete)")
+    r = out["T1R-T1C"]
+    if r: out["rule2"] = dict(zip(("code", "reading"), rule2(r["tc"]))); print("(2)", out["rule2"]["reading"], f"(tc {r['tc']:+.3f})")
+    else: print("(2) T1R not run / not complete")
+    json.dump(out, open(outf, "w"), indent=1, ensure_ascii=False); print("->", outf)

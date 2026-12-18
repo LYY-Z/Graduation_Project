@@ -74,6 +74,22 @@ def crossover(runA, runB):
     return {c: (runA[c] - runB[c]) if c in A else (runB[c] - runA[c]) for c in runA}
 
 
+def unseen(runA, runB):
+    """{triple: success of the model that did NOT see it}: fold-A triple -> runB, fold-B triple -> runA"""
+    A = set(fold_list("A"))
+    return {c: runB[c] if c in A else runA[c] for c in runA}
+
+
+def vref_bad(vr, b):
+    """referee re-check, two-sided (coordinator 12-18 16:5x): |V - ref| > bound on either set -> arm undetermined"""
+    return any(abs(vr[s]) > b[s] for s in vr)
+
+
+def mech(d, b):
+    """plan 7.1 item 11: difference aligned - fixed vs bound -> label"""
+    return "no readable difference" if abs(d) <= b else ("aligned better" if d > 0 else "fixed better")
+
+
 def outcome(valid, dX, cref, dD0, bL, bM):
     """valid: {'aliA','aliB','msymA': bool}; dX, cref, dD0: {'all','prim': value}; bL, bM: {'all','prim': bound}. -> (class, notes)"""
     allv = all(valid.values())
@@ -131,6 +147,62 @@ def valid_run(K, refK):
         " ".join(f"{k} {x:+.3f}" for k, x in dd.items()) + f" (k3 {d['k3'] - r['k3']:+.3f}, k4 {d['k4'] - r['k4']:+.3f}, not in the condition)"
 
 
+def batch2(ref):
+    """plan 7.1 (12-18 16:35, before any batch-2 data): mirror cross-over (msymA x msymB) and shared-fixed cross-over + mechanism comparison.
+    Prints whatever part has its data; returns 2 if no part can be read."""
+    rL, rM = ref["LSC"], ref["MSYM"]; P = prim_set("A") | prim_set("B"); FA, FB = set(fold_list("A")), set(fold_list("B"))
+    def load(K):
+        c = {**(classes(K + "9999", "A") or {}), **(classes(K + "9999", "B") or {})}
+        return c if len(c) == 256 else None
+    C = {r: load(K) for r, K in (("aliA", "P34ALIA"), ("aliB", "P34ALIB"), ("msymA", "P34MSYMA"), ("msymB", "P34MSYMB"), ("fixA", "P34FIXA"), ("fixB", "P34FIXB"))}
+    done = 0
+    print("Qualifier for every batch-2 statement: one seed, 10000 iterations, k4 training restricted to 620 sets; "
+          "singles and pairs seen in training.")
+    if C["msymA"] and C["msymB"]:
+        done += 1
+        vB, mB = valid_run("P34MSYMB", "R18MSYM10000"); vA, mA = valid_run("P34MSYMA", "R18MSYM10000")
+        print(f"validity msymB P34MSYMB: {'VALID' if vB else 'INVALID'} ({mB})")
+        refm = {g: {s: float(np.mean([rM["v"][sd][g][s] for sd in (1, 2)])) for s in ("all", "prim")} for g in "AB"}
+        Vb = {"all": setmean({k: v for k, v in C["msymB"].items() if k in FB}), "prim": setmean(C["msymB"], prim_set("B"))}
+        Ub = {"all": setmean({k: v for k, v in C["msymB"].items() if k in FA}), "prim": setmean(C["msymB"], prim_set("A"))}
+        vr = {s: Vb[s] - refm["B"][s] for s in Vb}; vbad = vref_bad(vr, rM["bound"])
+        print(f"raw msymB P34MSYMB9999 (trained on B): seen B all {Vb['all']:.3f} prim {Vb['prim']:.3f} | unseen A all {Ub['all']:.3f} prim {Ub['prim']:.3f}")
+        print(f"  V_msymB(B) - R18MSYM10000 two-seed mean(B): all {vr['all']:+.3f} prim {vr['prim']:+.3f} -> "
+              + ("|V - ref| ABOVE the MSYM bound: msymB treated as not valid" if vbad else "within the MSYM bound"))
+        cr2 = {s: refm["A"][s] - Ub[s] for s in Ub}; dd2 = {s: (Vb[s] - Ub[s]) + rM["D0"][s] for s in Ub}
+        print(f"  c_ref' = R18MSYM10000 two-seed mean(A) - U_msymB(A): all {cr2['all']:+.3f} prim {cr2['prim']:+.3f} | "
+              f"d_D0' = [V_msymB(B) - U_msymB(A)] + D0_MSYM: all {dd2['all']:+.3f} prim {dd2['prim']:+.3f}")
+        x = crossover(C["msymA"], C["msymB"]); d = {"all": setmean(x), "prim": setmean(x, P)}
+        ok = vA and vB and not vbad
+        lab = ("INVALID run(s): not read" if not ok else "gap (msym)" if d["prim"] > rM["bound"]["prim"] else
+               "no readable gap" if abs(d["prim"]) <= rM["bound"]["prim"] else "negative beyond the bound (seen < unseen)")
+        print(f"mirror cross-over d_X_msym: all 256 {d['all']:+.3f} (bound {rM['bound']['all']:.3f}) | prim 128 {d['prim']:+.3f} (bound {rM['bound']['prim']:.3f}) "
+              f"| fold-A triples {setmean(x, FA):+.3f}, fold-B triples {setmean(x, FB):+.3f} -> {lab}")
+    else:
+        print("mirror cross-over: msymB fold data missing")
+    if C["fixA"] and C["fixB"] and C["aliA"] and C["aliB"]:
+        done += 1
+        q = open("results/p0/QUEUE_STATUS.txt").read().splitlines()
+        for r, K in (("fixA", "P34FIXA"), ("fixB", "P34FIXB")):
+            _, msg = valid_run(K, "R18LSC10000")
+            okh = any(f"HEALTH G34 {K} 2500" in l and " ok" in l for l in q) and any(f"EXPOSURE G34 {K} " in l and " ok" in l for l in q) \
+                and not any((f"FAILED G34 {K}" in l or f"STOPPED G34 {K}" in l) for l in q)
+            print(f"validity {r} {K}: {'VALID' if okh else 'INVALID'} (health/exposure only; dev vs R18LSC10000 reported, not a condition: {msg})")
+            tf = r[-1]; uf = "B" if tf == "A" else "A"
+            print(f"raw {r} {K}9999 (trained on {tf}): seen {tf} all {setmean({k: v for k, v in C[r].items() if k in set(fold_list(tf))}):.3f} "
+                  f"prim {setmean(C[r], prim_set(tf)):.3f} | unseen {uf} all {setmean({k: v for k, v in C[r].items() if k in set(fold_list(uf))}):.3f} prim {setmean(C[r], prim_set(uf)):.3f}")
+        xa, xf = crossover(C["aliA"], C["aliB"]), crossover(C["fixA"], C["fixB"])
+        ua, uf_ = unseen(C["aliA"], C["aliB"]), unseen(C["fixA"], C["fixB"])
+        for s, sel in (("all", None), ("prim", P)):
+            b = rL["bound"][s]; dxa, dxf = setmean(xa, sel), setmean(xf, sel); Ua, Uf = setmean(ua, sel), setmean(uf_, sel)
+            print(f"[{s}] d_X ali {dxa:+.3f} | d_X_fix {dxf:+.3f} (bound_LSC {b:.3f}: {'gap' if dxf > b else 'no readable gap' if abs(dxf) <= b else 'negative beyond the bound'})")
+            print(f"[{s}]   mechanism (a) unseen success U_ali {Ua:.3f} - U_fix {Uf:.3f} = {Ua - Uf:+.3f} -> {mech(Ua - Uf, b)}"
+                  f" | (b) d_X - d_X_fix = {dxa - dxf:+.3f} -> {mech(dxa - dxf, b)}  (difference of two one-seed runs; noise about 1.4x a single run, bound not enlarged)")
+    else:
+        print("shared-fixed: fold data missing (fixA / fixB / ali)")
+    return 0 if done else 2
+
+
 if __name__ == "__main__":
     a = sys.argv[1]
     if a == "selftest":
@@ -148,6 +220,9 @@ if __name__ == "__main__":
               outcome(dict(V, aliB=False), z, z, z, b, b)[0] == "UNDETERMINED",
               outcome(dict(V, aliB=False), {"all": .2, "prim": .2}, z, z, b, b)[0] == "UNDETERMINED",
               outcome(V, {"all": .07, "prim": .0}, z, z, b, b)[0] == "UNDETERMINED"]
+        t += [unseen({"a1": .8, "a2": .6, "b1": .5, "b2": .3}, {"a1": .7, "a2": .4, "b1": .6, "b2": .5}) == {"a1": .7, "a2": .4, "b1": .5, "b2": .3},
+              mech(.05, .05) == "no readable difference", vref_bad({"all": -.07, "prim": 0}, {"all": .065, "prim": .051}),
+              not vref_bad({"all": -.06, "prim": .05}, {"all": .065, "prim": .051}), vref_bad({"all": 0, "prim": .06}, {"all": .065, "prim": .051}), mech(.051, .05) == "aligned better", mech(-.06, .05) == "fixed better"]
         print("selftest", "PASS" if all(t) else f"FAIL {[i for i, y in enumerate(t) if not y]}"); sys.exit(0 if all(t) else 1)
     ref = reftab()
     if ref is None:
@@ -162,6 +237,8 @@ if __name__ == "__main__":
                   f" | spread {r['spread'][s]:.4f} | bound {r['bound'][s]:.3f}")
     if a == "ref":
         sys.exit(0)
+    if a == "batch2":
+        sys.exit(batch2(ref))
     assert a == "batch1"
     runs = {"aliA": ("P34ALIA", "R18LSC10000"), "aliB": ("P34ALIB", "R18LSC10000"), "msymA": ("P34MSYMA", "R18MSYM10000")}
     C, valid = {}, {}
@@ -199,9 +276,9 @@ if __name__ == "__main__":
     # referee re-check: V_msym(A) - reference(A); above the MSYM bound on either set -> msym arm undetermined (treated as not valid)
     refA = {s: float(np.mean([rM["v"][sd]["A"][s] for sd in (1, 2)])) for s in ("all", "prim")}
     vr = {s: V_[s] - refA[s] for s in V_}
-    vbad = any(vr[s] > rM["bound"][s] for s in V_)
+    vbad = vref_bad(vr, rM["bound"])
     print(f"  V_msym(A) - R18MSYM10000 two-seed mean(A): all {vr['all']:+.3f} prim {vr['prim']:+.3f} -> "
-          + ("ABOVE the MSYM bound: msym arm UNDETERMINED" if vbad else "within the MSYM bound"))
+          + ("|V - ref| ABOVE the MSYM bound: msym arm UNDETERMINED" if vbad else "within the MSYM bound"))
     if vbad:
         valid = dict(valid, msymA=False)
     cl, note = outcome(valid, dX, cref, dD0, rL["bound"], rM["bound"])

@@ -1,0 +1,33 @@
+"""12-13 15:4x coordinator eval order (user acceptance tonight; scheduling only):
+ 0 13-R rest (keys P13R0 / P13R1, SUPW2_ lines)   1 13-B c1 (key P13B1)   2 N26 (G15W_ teacher lines, keys N26M / N26C / N26MX / N26CX)
+ 3 15-A batch-1 controls (G15AW_<p>_P1C1-4, p in batch1)   4 batch-1 specialists (G15AW_<p>_A15*, p in batch1)
+ 5 PAV rest (BLN_PAV100_*, restored from the parked BLN file)   6 15-A rest (other G15AW_ lines)   7 everything else (old order).
+Pending lines (no results/ca/<id>.json) are stably sorted by this class; done lines keep their place in front. Atomic replace.
+Run under the jobs-file lock ($JF.vrlock). Usage (from gram_innov): jf_prio.py [--restore-pav]"""
+import json, os, re, sys
+JF = "scripts/cmap/ca_jobs_d1c.txt"; PK = "scripts/cmap/ca_jobs_bln_parked.txt"
+L = [l for l in open(JF).read().splitlines() if l.strip()]
+if "--restore-pav" in sys.argv:
+    have = {l.split("|")[0] for l in L}
+    P = open(PK).read().splitlines(); pav = [l for l in P if l.startswith("BLN_PAV100_") and l.split("|")[0] not in have]
+    L += pav; open(PK + ".tmp", "w").write("\n".join(l for l in P if not l.startswith("BLN_PAV100_")) + "\n"); os.replace(PK + ".tmp", PK)
+    print("restored", len(pav), "BLN_PAV100 lines from the parked file")
+B1 = [c.replace("+", "p") for c in json.load(open("results/p0/g15_list.json"))["batch1"]]
+def cls(l):
+    f = l.split("|"); i, k = f[0], (f[2] if len(f) > 2 else "")
+    if k.startswith("P19A"): return -1   # 12-13 23:xx coordinator: 19-A checkpoints first
+    if k in ("P13R0", "P13R1") or i.startswith("SUPW2_"): return 0
+    if k == "P13B1" or re.match(r"^S1CW\d+_s2_S1Cs2$", i): return 1   # 20:5x: the 5 missing c1 from-base points (never queued) with 13-B c1
+    if i.startswith("G15W_") or k.startswith(("N26", "N90")): return 2   # 21:3x: N90 arm lines (dev + teacher combos) with N26 priority
+    m = re.match(r"^G15AW_([0-9p]+)_(.*)$", i)
+    if m and m.group(1) in B1: return 3 if re.match(r"P1C[1-4]$", m.group(2)) else 4
+    if i.startswith("BLN_PAV100_"): return 5
+    if m: return 6
+    if i.startswith("BLN_"): return 8   # 21:3x coordinator: restored BLN lines last
+    return 7
+done = [l for l in L if os.path.exists(f"results/ca/{l.split('|')[0]}.json")]
+pend = [l for l in L if not os.path.exists(f"results/ca/{l.split('|')[0]}.json")]
+new = done + sorted(pend, key=cls)
+if new != L:
+    open(JF + ".prio_tmp", "w").write("\n".join(new) + "\n"); os.replace(JF + ".prio_tmp", JF)
+    c = [cls(l) for l in pend]; print("reordered pending:", {k: c.count(k) for k in range(9)})

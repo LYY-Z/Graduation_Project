@@ -1,0 +1,25 @@
+"""12-13 item 18 side-by-side table (coordinator 23:1x; §7.70): from scratch under the new conditions, same iterations, same exam.
+Dev big classes (none, k1..k4; W cell, dep, strict cont; g15_read.dev caliber). Aligned points: 5000-it methods model_4999 vs R18PH / R18LS
+model_5000; R18RJM 5000 vs 5000 and 9999 vs 9999; R18LS vs R18PH at 5000 and 9999.
+Rows: R18LS - R18PH (benefit of four-leg sharing); each method - R18PH; R18LS - each method. Facts only; the per-method readings are in
+g18b_read.py (rules there). Usage (from gram_innov): g18_table.py [--out f]"""
+import json, sys
+BIG = ("none", "k1", "k2", "k3", "k4")
+src = open("scripts/cmap/g15_read.py", encoding="utf-8").read().split("def teachers")[0]; g = {"__name__": "g15r"}; exec(src, g)
+big = lambda K, ck: (lambda D: None if D is None else {k: g["big"](D, i) for i, k in enumerate(BIG)})(g["dev"](K, ck))
+P = {}
+for K, ck in [("R18PH5000", 5000), ("R18PH9999", 9999), ("R18LS5000", 5000), ("R18LS9999", 9999), ("R18RJM5000", 5000), ("R18RJM9999", 9999)] + \
+             [(f"R18{m}4999", 4999) for m in ("MAS", "MML", "YU", "AUG", "MLO")]:
+    P[K] = big(K, f"model_{ck}.pt")
+rows = []
+def diff(a, b, lab):
+    if P.get(a) and P.get(b): d = {k: P[a][k] - P[b][k] for k in BIG}; rows.append((lab, d)); return d
+    rows.append((lab, None))
+for n in (5000, 9999): diff(f"R18LS{n}", f"R18PH{n}", f"R18LS - R18PH @{n} (four-leg sharing)")
+for m in ("MAS", "MML", "YU", "AUG", "MLO"):
+    diff(f"R18{m}4999", "R18PH5000", f"R18{m} 4999 - R18PH 5000"); diff("R18LS5000", f"R18{m}4999", f"R18LS 5000 - R18{m} 4999")
+for n in (5000, 9999):
+    diff(f"R18RJM{n}", f"R18PH{n}", f"R18RJM - R18PH @{n}"); diff(f"R18LS{n}", f"R18RJM{n}", f"R18LS - R18RJM @{n}")
+print("abs: " + " | ".join(f"{k} " + ("-" if v is None else " ".join(f"{v[c]:.3f}" for c in BIG)) for k, v in P.items()))
+for lab, d in rows: print(f"{lab:36s} " + ("(pending)" if d is None else " ".join(f"{k} {d[k]:+.3f}" for k in BIG)))
+if "--out" in sys.argv: json.dump(dict(abs=P, rows=rows), open(sys.argv[sys.argv.index("--out") + 1], "w"), indent=1)

@@ -1,0 +1,171 @@
+"""12-14 定心实验 (master_plan_v3 item 21 (b), §7.71 + reviewer items 5-8) readout. Rules written before any result. Single seed.
+Caliber: W cell, dep, strict cont (rob() of p1_a3d_read.py). Base B = R18LSC model_14499 (key R18LSC14499).
+Teachers (option 甲: the old 5 combinations, retrained from B, 1500 it, model_15998), keys DXT_<k>:
+  qualification lines Q3W_<k>_<key> (p1b_jobs.py qual; W_MASK_SEED=13, --seed 3 = seeds not used by any selection), teacher and B on the
+  same line definition (paired): gap = teacher - B on the own combination (direct group); mirror check = |teacher mirror - teacher direct|.
+  Qualified: gap >= +0.15 and mirror check <= 0.03. Unqualified teachers are not used and are listed. Method arms only if >= 3 qualify.
+  Criterion (reviewer item 6): thr = max(0.05, mean gap of the qualified teachers / 3) (same formula as the old +0.144).
+Arms (from B, 1500 it, same seed / sampling): DXM (5 or fewer qualified teachers, rho 0.3), DXC (control, no teacher), DXM1 (rho 0.1,
+  reported side by side only). Points: 500 / 1000 / 1500 it = model_15000 / 15500 / 15998 (keys <arm>15000 / <arm>15500 / <arm>15998).
+Readings at 1500 (pre-written):
+  (1) DXM - DXC on tc (10 = 5 combinations x direct / mirror): >= thr -> "收益在", else "收益不在".
+  (2) cost, DXM - DXC per dev big class (none, k1..k4; reviewer item 7, three tiers): >= -0.03 "无代价"; -0.06 < d < -0.03 "不排除小代价";
+      <= -0.06 "有代价" (values rounded to 3 decimals first). Overall = the worst class. k3 is reported on its own line as well.
+  (3) description: each arm - B; DXM1 - DXC with the same tiers (listed, no rule); 500 / 1000 points; per-teacher imitation distance at the
+      end of DXM / DXM1 = mean over the last 50 [VRHO] lines of 'per-teacher dist (direct/mirror)'.
+Usage (from gram_innov): g25_read.py [--out f] | g25_read.py selftest"""
+import json, os, re, sys
+import numpy as np
+CASES = [("bFL", "8+12", "9+13"), ("aFL", "4+8", "5+9"), ("g", "3+4+6+11", "2+5+7+10"), ("m", "1+6+13", "0+7+12"), ("f", "4+8+11", "5+9+10")]
+CL = ("none", "k1", "k2", "k3", "k4")
+BASE = "R18LSC14499"
+ARMS = [("DXM", "go2w_dxm_s1", "method, rho 0.3"), ("DXC", "go2w_dxc_s1", "control"), ("DXM1", "go2w_dxm1_s1", "method, rho 0.1 (side by side)")]
+PTS = {500: 15000, 1000: 15500, 1500: 15998}
+
+
+def tier(d):
+    d = round(d, 3)
+    return "无代价" if d >= -0.03 else ("不排除小代价" if d > -0.06 else "有代价")
+
+
+def worst(ts):
+    order = ["无代价", "不排除小代价", "有代价"]
+    return max(ts, key=order.index)
+
+
+def criterion(gaps):
+    return max(0.05, float(np.mean(gaps)) / 3.0)
+
+
+def qualify(gap, mirr):
+    return round(gap, 3) >= 0.15 and round(abs(mirr), 3) <= 0.03
+
+
+def selftest():
+    ok = True
+    def chk(n, c):
+        nonlocal ok; ok &= bool(c); print(("PASS " if c else "FAIL ") + n)
+    chk("tier -0.030 -> 无代价", tier(-0.030) == "无代价")
+    chk("tier -0.0304 -> 无代价 (rounds to -0.030)", tier(-0.0304) == "无代价")
+    chk("tier -0.031 -> 不排除小代价", tier(-0.031) == "不排除小代价")
+    chk("tier -0.059 -> 不排除小代价", tier(-0.059) == "不排除小代价")
+    chk("tier -0.060 -> 有代价", tier(-0.060) == "有代价")
+    chk("tier +0.2 -> 无代价", tier(0.2) == "无代价")
+    chk("worst of tiers", worst(["无代价", "有代价", "不排除小代价"]) == "有代价" and worst(["无代价", "不排除小代价"]) == "不排除小代价")
+    chk("criterion old teachers 0.432 -> 0.144", abs(criterion([0.432]) - 0.144) < 1e-9)
+    chk("criterion floor 0.05", criterion([0.12, 0.15]) == 0.05)
+    chk("qualify 0.150 / 0.030 yes; 0.149 no; mirror 0.031 no", qualify(0.150, -0.03) and not qualify(0.149, 0) and not qualify(0.3, 0.031))
+    print("SELFTEST", "PASS" if ok else "FAIL"); return ok
+
+
+if sys.argv[1:2] == ["selftest"]:
+    sys.exit(0 if selftest() else 1)
+
+sys.argv_ = sys.argv; sys.argv = [sys.argv[0]]
+exec(open("scripts/cmap/p1_a3d_read.py").read().split("R = {")[0])   # rob, dev, BL, T, kind
+sys.argv = sys.argv_
+
+
+def ck(f, n):
+    return f"model_{n}.pt" in json.load(open(f + ".json")).get("checkpoint", "")
+
+
+def qline(k, key):
+    f = f"results/ca/Q3W_{k}_{key}"
+    if not os.path.exists(f + ".json"): return None
+    lg = open(f"logs_console/ca/{os.path.basename(f)}.log", errors="replace").read()
+    assert re.search(r"mirror pair check dep: pairs 1000 K 1 \| max abs diff after write \{'jpos': 0.0, 'z': 0.0", lg), f
+    cont, g = rob(f); return float(cont[g == 0].mean()), float(cont[g == 1].mean())
+
+
+def tcv(K, n):
+    v = []
+    for k, _, _ in CASES:
+        f = f"results/ca/P1TW_{k}_{K}"
+        if not os.path.exists(f + ".json"): return None
+        assert ck(f, n), f
+        cont, g = rob(f); v += [float(cont[g == 0].mean()), float(cont[g == 1].mean())]
+    return float(np.mean(v))
+
+
+def devv(K, n):
+    for b in BL:
+        f = f"results/ca/G1W_{K}_{b}"
+        if os.path.exists(f + ".json"): assert ck(f, n), f
+    return dev(K, 1500)
+
+
+def vrho_dist(tag, last=50):
+    L = f"runs/_console/{tag}.log"
+    if not os.path.exists(L): return None
+    rows = [l for l in open(L, errors="replace") if l.startswith("[VRHO] it ") and "per-teacher dist" in l][-last:]
+    acc = {}
+    for l in rows:
+        for c, a, b in re.findall(r"(\d+(?:\+\d+)*) ([0-9.]+)/([0-9.]+)", l.split("per-teacher dist (direct/mirror)")[1]):
+            acc.setdefault(c, []).append((float(a), float(b)))
+    return {c: tuple(np.mean(v, 0).round(3).tolist()) for c, v in acc.items()}, len(rows)
+
+
+out = {}
+print("== teachers (qualification lines Q3W, seeds 13 / 3; paired with the base on the same line definition)")
+gq, Q = [], {}
+for k, c, mc in CASES:
+    t, b = qline(k, f"DXT_{k}"), qline(k, BASE)
+    if t is None or b is None:
+        print(f"  {k} {c}: pending (teacher {'ok' if t else 'missing'}, base {'ok' if b else 'missing'})"); Q[k] = None; continue
+    gap, mirr = t[0] - b[0], t[1] - t[0]; q = qualify(gap, mirr); Q[k] = dict(teacher=t, base=b, gap=gap, mirror=mirr, ok=q)
+    if q: gq.append(gap)
+    print(f"  {k} {c}: teacher {t[0]:.3f} (mirror {t[1]:.3f}), base {b[0]:.3f} (mirror {b[1]:.3f}) | gap {gap:+.3f} (need >= +0.15) | "
+          f"mirror - own {mirr:+.3f} (need |.| <= 0.03; base's own {b[1] - b[0]:+.3f}) -> {'合格' if q else '不合格，不用'}")
+out["teachers"] = Q
+if all(v is not None for v in Q.values()):
+    nq = sum(v["ok"] for v in Q.values())
+    thr = criterion(gq) if gq else None
+    out["n_qualified"], out["criterion"] = nq, thr
+    print(f"  qualified {nq} of 5 -> {'method arms allowed' if nq >= 3 else 'fewer than 3: NO method arms (report)'}; "
+          f"criterion thr = max(0.05, mean gap {np.mean(gq) if gq else float('nan'):.3f} / 3) = {thr if thr is None else round(thr, 3)}")
+else:
+    thr = None
+if "--thr" in sys.argv: thr = float(sys.argv[sys.argv.index("--thr") + 1]); print(f"  (criterion from command line: {thr})")
+print("== arms (absolute: dev none k1 k2 k3 k4 | tc)")
+P = {BASE: dict(dev=dev(BASE, 1500) if os.path.exists(f"results/ca/G1W_{BASE}_main0.json") else None, tc=tcv(BASE, 14499))}
+for a, tag, lab in ARMS:
+    for t, n in PTS.items():
+        K = f"{a}{n}"; P[K] = dict(dev=devv(K, n), tc=tcv(K, n))
+fm = lambda r: (" ".join(f"{r['dev'][c]:.3f}" for c in CL) if r["dev"] else "dev pending") + " | " + (f"tc {r['tc']:.3f}" if r["tc"] is not None else "tc pending")
+print(f"  {BASE:12s} {fm(P[BASE])}")
+for a, tag, lab in ARMS:
+    for t, n in PTS.items(): print(f"  {a + str(n):12s} ({lab}, it {t}) {fm(P[a + str(n)])}")
+
+
+def d(a, b):
+    A, B = P[a], P[b]
+    dv = {c: A["dev"][c] - B["dev"][c] for c in CL} if A["dev"] and B["dev"] else None
+    return dv, (A["tc"] - B["tc"] if A["tc"] is not None and B["tc"] is not None else None)
+
+
+def tiered(name, a, b, rule):
+    dv, dt = d(a, b)
+    s = f"  {name}: tc " + (f"{dt:+.3f}" if dt is not None else "pending")
+    if rule and dt is not None and thr is not None:
+        s += f" -> (1) {'收益在' if round(dt, 3) >= round(thr, 3) else '收益不在'} (thr {thr:.3f})"
+    print(s)
+    if dv:
+        ts = {c: tier(dv[c]) for c in CL}
+        print("     dev " + " ".join(f"{c} {dv[c]:+.3f}[{ts[c]}]" for c in CL) + f" | overall {worst(list(ts.values()))}" + (" (rule 2)" if rule else " (listed)"))
+        print(f"     k3 separately: {dv['k3']:+.3f} [{ts['k3']}]")
+    return dict(dev=dv, tc=dt)
+
+
+print("== (1)(2) DXM - DXC at 1500 (pre-written rule)")
+out["M-C"] = tiered("DXM15998 - DXC15998", "DXM15998", "DXC15998", True)
+print("== listed: DXM1 (rho 0.1) - DXC, 500 / 1000 points, each arm - base")
+out["M1-C"] = tiered("DXM115998 - DXC15998", "DXM115998", "DXC15998", False)
+for t, n in list(PTS.items())[:2]:
+    tiered(f"DXM{n} - DXC{n} (it {t})", f"DXM{n}", f"DXC{n}", False)
+for a, _, _ in ARMS:
+    tiered(f"{a}15998 - {BASE}", f"{a}15998", BASE, False)
+print("== imitation distance per teacher at the end (mean of the last 50 [VRHO] lines, direct / mirror)")
+for a, tag, _ in ARMS[::2]:
+    r = vrho_dist(tag); print(f"  {a}: " + (f"{r[1]} lines: {r[0]}" if r else "no log yet")); out[f"dist_{a}"] = r
+if "--out" in sys.argv: json.dump(dict(out, P=P), open(sys.argv[sys.argv.index("--out") + 1], "w"), indent=1, default=str)
