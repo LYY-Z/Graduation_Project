@@ -21,7 +21,7 @@
 
 ## 3. 决策日志（2026-12-04 起）
 
-- 2026-12-19（毕业论文框架稿与精简版汇报）：按学校规范写出论文框架稿 v2（六章，约 2.65 万字，参考文献 50 条，Word 与 PDF），经一轮独立审稿后改完 7 条必须改、20 条应该改；数字全部来自现有实验记录，结论按现有证据限定。Markdown 源稿、图、合稿脚本和审稿记录在 [07_thesis/thesis_draft](07_thesis/thesis_draft/)；带封面的 Word 与 PDF 含学校信息，留在公共仓库之外。遗留：测试集评测、中文库检索、与开题报告的 7 处出入（待作者和导师决定）。另做了精简版汇报 PPT（正文 14 页加备用 3 页）和演讲稿，同样不入库。
+- 2026-12-19（毕业论文框架稿与精简版汇报）：按学校规范写出论文框架稿 v2（六章，约 2.65 万字，参考文献 50 条，Word 与 PDF），经一轮独立审稿后改完 7 条必须改、20 条应该改；数字全部来自现有实验记录，结论按现有证据限定。Markdown 源稿、图、合稿脚本和审稿记录在 [07_thesis/thesis_draft](07_thesis/thesis_draft/)；带封面的 Word 与 PDF 也在该目录（封面个人信息栏待填）；精简版汇报 PPT 与演讲稿在 [06_reports/advisor_deck_2026-12-19](06_reports/advisor_deck_2026-12-19/)。遗留：测试集评测、中文库检索、与开题报告的 7 处出入（待作者和导师决定）。另做了精简版汇报 PPT（正文 14 页加备用 3 页）和演讲稿。
 - 2026-12-19（G34 判定 NO-GO）：
   - 6 个训练全部有效，读数在 [p34_read_batch1.txt](05_experiments/capability_map/p34_results_2026-12-18/p34_read_batch1.txt)、[p34_read_batch2.txt](05_experiments/capability_map/p34_results_2026-12-18/p34_read_batch2.txt)；三电机组合见没见过读不出差别（限定：一个种子、10000 轮、四电机训练限制在 620 种）。证据链见[主记录 §7.76 补记九](05_experiments/capability_map/cause_analysis_2026-12-07.CN.md)和[方案 §9](04_research/method_design/probe_unseen_combos_2026-12-18.CN.md)。
   - 附带读数：四腿共用观测对齐比不对齐在没见过的组合上高约 0.12（两个单次训练之差）。
