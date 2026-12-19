@@ -2,22 +2,29 @@
 
 所有文档在哪里 → [DOCS_INDEX.CN.md](DOCS_INDEX.CN.md)
 
-更新于 2026-12-18。长期目标与质量标准见[研究目标与标准](04_research/00_goals_and_standards.CN.md)。
+更新于 2026-12-19。长期目标与质量标准见[研究目标与标准](04_research/00_goals_and_standards.CN.md)。
 
 ## 1. 研究判断与当前证据
 
 - **建议选题**　Go2-W 多电机突发失驱下的逐腿观测对齐与故障组合泛化。研究已知失驱位置时，三腿各有一处失驱的新搭配能否继续行驶。多智能体、共享和样本效率已有先例。见[组会结论](06_reports/2026-12-15_innovation_motivation_report.CN.md#decision)和[文献复核](04_research/novelty/motivation_survey_2026-12-14/00_main.CN.md#review-20261215)。
 - **证据**　[旧 PHS100 的三腿失驱复算](04_research/novelty/motivation_survey_2026-12-14/00_main.CN.md#archived-outcomes)显示，被动阻力改变行驶能力。另在 R18 开发集上，两个逐腿种子相对同一个镜像整机种子的三故障成绩高 8.0–9.7 点，仍没有未见组合的结论。
+- **试探结果（12-19）**　G34 "没见过的故障组合"试探 6 个训练全部有效，脚本判定 **NO-GO**：三电机组合见没见过，成功率读不出差别（见过减没见过 +0.009 / +0.009 / +0.010，界 0.050 / 0.065 / 0.050）。限定：一个种子、10000 轮、四电机训练限制在 620 种；单、双电机故障训练时都见过。外部审稿人建议的"没见过组合的泛化"主问题这次没有得到支持，须带给老师判断；"四腿共用对齐在多电机故障上整体更好"不受影响。见[短报告第 8 节](06_reports/2026-12-19_survey_report_short.CN.md)、[实验主记录 §7.76 补记九](05_experiments/capability_map/cause_analysis_2026-12-07.CN.md)。服务器上我方进程已全部退出。
 - **进度**　师生尚未确认研究方案。已合并 [`acaf63c` 的审阅意见与判据](https://github.com/LYY-Z/Graduation_Project/commit/acaf63cd0888a510ad6faed466e4e81b613434cb)。本次更新限于文档与离线复核，未查询服务器、运行仿真或训练。
 - **早期依据**　[12 月 4 日转向](04_research/rethink_2026-12-04.CN.md) · [轮足冗余容错记录](05_experiments/wheel_leg_redundancy.CN.md) · [能力地图](05_experiments/capability_map.CN.md) · [综述演化树](04_research/survey_tree/03_final_tree.CN.md) · [文献线索](04_research/survey_tree/TODO_for_student.CN.md)。
 - 11 月的旧决定、旧判断、旧下一步和 12-04 之前的决策日志已原文移到 [99_archive/STATUS_log_2026-11.CN.md](99_archive/STATUS_log_2026-11.CN.md)。
 
 ## 2. 下一步
 
+0. **（12-19 新增）带[短报告](06_reports/2026-12-19_survey_report_short.CN.md)和 PPT 找老师选主方向；试探已判 no-go，方向 B 的前提目前没有得到支持。**
 1. 先核对[原双种子规则](06_reports/2026-12-15_innovation_motivation_report.CN.md#two-seed)、同预算曲线、实训权重、严格评分和[60 类逐类结果](06_reports/2026-12-15_innovation_motivation_report.CN.md#group-check)。JAT 和 Damage-Aware 的 PDF 已收录在[多故障文献目录](01_papers/gap_multifault/user_found_2026-12/)，下一步核读原文并补查授权数据库。若获确认，先做[轮与腿的分端评测](04_research/novelty/motivation_survey_2026-12-14/00_main.CN.md#drag-check)。
 2. 获确认后再按[实验协议](04_research/novelty/motivation_survey_2026-12-14/00_main.CN.md#test-protocol)开展三策略、两组互换训练。先审议 6 次，按[停止条件](06_reports/2026-12-15_innovation_motivation_report.CN.md#plan)决定是否独立复验和进入实机阶段。
 
 ## 3. 决策日志（2026-12-04 起）
+
+- 2026-12-19（G34 判定 NO-GO）：
+  - 6 个训练全部有效，读数在 [p34_read_batch1.txt](05_experiments/capability_map/p34_results_2026-12-18/p34_read_batch1.txt)、[p34_read_batch2.txt](05_experiments/capability_map/p34_results_2026-12-18/p34_read_batch2.txt)；三电机组合见没见过读不出差别（限定：一个种子、10000 轮、四电机训练限制在 620 种）。证据链见[主记录 §7.76 补记九](05_experiments/capability_map/cause_analysis_2026-12-07.CN.md)和[方案 §9](04_research/method_design/probe_unseen_combos_2026-12-18.CN.md)。
+  - 附带读数：四腿共用观测对齐比不对齐在没见过的组合上高约 0.12（两个单次训练之差）。
+  - 下一步：带短报告和 PPT 找老师选方向。服务器上我方进程已全部退出；备份情况为执行者报告，主模型未复查。
 
 - 2026-12-18 16:4x（服务器 12-19 停电，时间未知；协调者决定今晚就跑第二批）：
   - 接续顺序：msymA 结束后跑 msymB；aliA、aliB 都结束后跑 fixA、fixB。训练位上限仍是 3。

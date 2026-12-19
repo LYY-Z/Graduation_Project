@@ -1,0 +1,17 @@
+LSC  all  (n=128 per fold) | R18LSC10000: A 0.592 B 0.597 A-B -0.005 | R18LSCS210000: A 0.578 B 0.570 A-B +0.008 | D0 +0.002 | seed diff A +0.014 B +0.027 | spread 0.0213 | bound 0.050
+LSC  prim (n=64 per fold) | R18LSC10000: A 0.600 B 0.583 A-B +0.017 | R18LSCS210000: A 0.582 B 0.568 A-B +0.014 | D0 +0.015 | seed diff A +0.018 B +0.016 | spread 0.0172 | bound 0.050
+MSYM all  (n=128 per fold) | R18MSYM10000: A 0.487 B 0.479 A-B +0.008 | R18MSYMS210000: A 0.450 B 0.452 A-B -0.001 | D0 +0.003 | seed diff A +0.037 B +0.027 | spread 0.0324 | bound 0.065
+MSYM prim (n=64 per fold) | R18MSYM10000: A 0.487 B 0.485 A-B +0.002 | R18MSYMS210000: A 0.460 B 0.460 A-B +0.001 | D0 +0.001 | seed diff A +0.026 B +0.025 | spread 0.0256 | bound 0.051
+validity aliA P34ALIA: VALID (health/exposure ok; dev - R18LSC10000: none -0.003 k1 -0.009 k2 -0.026 (k3 -0.024, k4 -0.014, not in the condition))
+validity aliB P34ALIB: VALID (health/exposure ok; dev - R18LSC10000: none -0.002 k1 -0.002 k2 -0.010 (k3 -0.003, k4 -0.002, not in the condition))
+validity msymA P34MSYMA: VALID (health/exposure ok; dev - R18MSYM10000: none +0.000 k1 +0.023 k2 +0.046 (k3 +0.009, k4 -0.003, not in the condition))
+raw aliA P34ALIA9999 (trained on A): seen A all 0.605 prim 0.614 | unseen B all 0.584 prim 0.578
+raw aliB P34ALIB9999 (trained on B): seen B all 0.587 prim 0.596 | unseen A all 0.591 prim 0.602
+raw msymA P34MSYMA9999 (trained on A): seen A all 0.498 prim 0.510 | unseen B all 0.496 prim 0.512
+ali cross-over d_X: all 256 +0.009 (triples >0 125, <0 118) | prim 128 +0.015 | fold-A triples +0.014, fold-B triples +0.004
+  primary orbits 32 (4 triples each): d_X per orbit +0.07 -0.04 -0.07 +0.10 +0.01 +0.04 +0.04 -0.03 +0.01 +0.06 +0.07 -0.11 -0.04 +0.00 -0.01 -0.01 +0.04 +0.05 -0.01 +0.07 +0.02 +0.06 +0.04 -0.05 +0.02 +0.05 -0.02 -0.09 +0.07 -0.05 +0.09 +0.10
+msym (R18MSYM as is, encoded context) trained on A: V(A) all 0.498 prim 0.510 | U(B) all 0.496 prim 0.512
+  c_ref = R18MSYM10000 two-seed mean(B) - U: all -0.031 prim -0.040 | d_D0 = (V - U) - D0: all -0.002 prim -0.004
+bounds: LSC all 0.050 prim 0.050 | MSYM all 0.065 prim 0.051
+  V_msym(A) - R18MSYM10000 two-seed mean(A): all +0.029 prim +0.036 -> within the MSYM bound
+OUTCOME: NO-GO (no measurable seen/unseen gap on both sets for both architectures: the question has no room at this setting). Regime: singles and pairs are seen in training; unseen = familiar elements in a new three-leg arrangement. Qualifier: one seed, 10000 iterations, k4 training restricted to 620 sets.

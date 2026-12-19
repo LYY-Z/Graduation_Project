@@ -1,0 +1,18 @@
+LSC  all  (n=128 per fold) | R18LSC10000: A 0.592 B 0.597 A-B -0.005 | R18LSCS210000: A 0.578 B 0.570 A-B +0.008 | D0 +0.002 | seed diff A +0.014 B +0.027 | spread 0.0213 | bound 0.050
+LSC  prim (n=64 per fold) | R18LSC10000: A 0.600 B 0.583 A-B +0.017 | R18LSCS210000: A 0.582 B 0.568 A-B +0.014 | D0 +0.015 | seed diff A +0.018 B +0.016 | spread 0.0172 | bound 0.050
+MSYM all  (n=128 per fold) | R18MSYM10000: A 0.487 B 0.479 A-B +0.008 | R18MSYMS210000: A 0.450 B 0.452 A-B -0.001 | D0 +0.003 | seed diff A +0.037 B +0.027 | spread 0.0324 | bound 0.065
+MSYM prim (n=64 per fold) | R18MSYM10000: A 0.487 B 0.485 A-B +0.002 | R18MSYMS210000: A 0.460 B 0.460 A-B +0.001 | D0 +0.001 | seed diff A +0.026 B +0.025 | spread 0.0256 | bound 0.051
+Qualifier for every batch-2 statement: one seed, 10000 iterations, k4 training restricted to 620 sets; singles and pairs seen in training.
+validity msymB P34MSYMB: VALID (health/exposure ok; dev - R18MSYM10000: none -0.007 k1 -0.003 k2 -0.013 (k3 -0.035, k4 -0.024, not in the condition))
+raw msymB P34MSYMB9999 (trained on B): seen B all 0.458 prim 0.467 | unseen A all 0.441 prim 0.449
+  V_msymB(B) - R18MSYM10000 two-seed mean(B): all -0.008 prim -0.005 -> within the MSYM bound
+  c_ref' = R18MSYM10000 two-seed mean(A) - U_msymB(A): all +0.028 prim +0.024 | d_D0' = [V_msymB(B) - U_msymB(A)] + D0_MSYM: all +0.020 prim +0.020
+mirror cross-over d_X_msym: all 256 +0.009 (bound 0.065) | prim 128 +0.008 (bound 0.051) | fold-A triples +0.057, fold-B triples -0.039 -> no readable gap
+validity fixA P34FIXA: VALID (health/exposure only; dev vs R18LSC10000 reported, not a condition: health/exposure ok; dev - R18LSC10000: none +0.006 k1 -0.046 k2 -0.105 (k3 -0.122, k4 -0.084, not in the condition))
+raw fixA P34FIXA9999 (trained on A): seen A all 0.457 prim 0.458 | unseen B all 0.449 prim 0.462
+validity fixB P34FIXB: VALID (health/exposure only; dev vs R18LSC10000 reported, not a condition: health/exposure ok; dev - R18LSC10000: none -0.004 k1 -0.025 k2 -0.064 (k3 -0.086, k4 -0.082, not in the condition))
+raw fixB P34FIXB9999 (trained on B): seen B all 0.486 prim 0.504 | unseen A all 0.474 prim 0.485
+[all] d_X ali +0.009 | d_X_fix +0.010 (bound_LSC 0.050: no readable gap)
+[all]   mechanism (a) unseen success U_ali 0.587 - U_fix 0.461 = +0.126 -> aligned better | (b) d_X - d_X_fix = -0.001 -> no readable difference  (difference of two one-seed runs; noise about 1.4x a single run, bound not enlarged)
+[prim] d_X ali +0.015 | d_X_fix +0.007 (bound_LSC 0.050: no readable gap)
+[prim]   mechanism (a) unseen success U_ali 0.590 - U_fix 0.474 = +0.116 -> aligned better | (b) d_X - d_X_fix = +0.008 -> no readable difference  (difference of two one-seed runs; noise about 1.4x a single run, bound not enlarged)
