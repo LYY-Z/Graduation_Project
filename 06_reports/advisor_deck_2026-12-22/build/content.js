@@ -269,3 +269,4 @@ const papers = [
 ];
 
 module.exports = { papers };
+if (process.argv[2] === 'zh') require('./zh_override').apply(papers);
