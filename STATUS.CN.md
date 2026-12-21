@@ -2,24 +2,35 @@
 
 所有文档在哪里 → [DOCS_INDEX.CN.md](DOCS_INDEX.CN.md)
 
-更新于 2026-12-19。长期目标与质量标准见[研究目标与标准](04_research/00_goals_and_standards.CN.md)。
+更新于 2026-12-21。长期目标与质量标准见[研究目标与标准](04_research/00_goals_and_standards.CN.md)。
 
 ## 1. 研究判断与当前证据
 
 - **建议选题**　Go2-W 多电机突发失驱下的逐腿观测对齐与故障组合泛化。研究已知失驱位置时，三腿各有一处失驱的新搭配能否继续行驶。多智能体、共享和样本效率已有先例。见[组会结论](06_reports/2026-12-15_innovation_motivation_report.CN.md#decision)和[文献复核](04_research/novelty/motivation_survey_2026-12-14/00_main.CN.md#review-20261215)。
 - **证据**　[旧 PHS100 的三腿失驱复算](04_research/novelty/motivation_survey_2026-12-14/00_main.CN.md#archived-outcomes)显示，被动阻力改变行驶能力。另在 R18 开发集上，两个逐腿种子相对同一个镜像整机种子的三故障成绩高 8.0–9.7 点，仍没有未见组合的结论。
 - **试探结果（12-19）**　G34 "没见过的故障组合"试探 6 个训练全部有效，脚本判定 **NO-GO**：三电机组合见没见过，成功率读不出差别（见过减没见过 +0.009 / +0.009 / +0.010，界 0.050 / 0.065 / 0.050）。限定：一个种子、10000 轮、四电机训练限制在 620 种；单、双电机故障训练时都见过。外部审稿人建议的"没见过组合的泛化"主问题这次没有得到支持，须带给老师判断；"四腿共用对齐在多电机故障上整体更好"不受影响。见[短报告第 8 节](06_reports/2026-12-19_survey_report_short.CN.md)、[实验主记录 §7.76 补记九](05_experiments/capability_map/cause_analysis_2026-12-07.CN.md)。服务器上我方进程已全部退出。
+- **收尾阶段（12-21）**　毕业论文收尾实验方案 v3.1 已经两轮独立审稿定稿并冻结判读规则，15 个训练全部进入服务器端自动队列，新读数封存。论文主线收窄为"评测方法 + 对照比较 + 如实写局限"（方案 4.8 的默认口径，作者确认尚未完成）。方案见[收尾实验方案 v3.1](04_research/method_design/thesis_closing_experiments_2026-12-21.CN.md)，冻结登记见[冻结登记](04_research/method_design/closing_plan_reviews/FREEZE_RECORD_2026-12-21.md)。已有数据的离线重算发现：第 10000 轮、两个种子、开发集上，四腿共用对对称普通网络的优势出现在"继续按指令行驶"，不在"不摔倒"（事后分析）；"低指令更易摔"是分析口径假象，见[重算结果](05_experiments/capability_map/closing_reanalysis_2026-12-21/RESULTS.CN.md)。论文稿的已知错误清单见 [ERRATA_PENDING.md](07_thesis/thesis_draft/ERRATA_PENDING.md)，记录里已有、论文稿尚未写入的结果整理在 [supp_existing_results.md](07_thesis/thesis_draft/supp_existing_results.md)。
 - **进度**　师生尚未确认研究方案。已合并 [`acaf63c` 的审阅意见与判据](https://github.com/LYY-Z/Graduation_Project/commit/acaf63cd0888a510ad6faed466e4e81b613434cb)。本次更新限于文档与离线复核，未查询服务器、运行仿真或训练。
 - **早期依据**　[12 月 4 日转向](04_research/rethink_2026-12-04.CN.md) · [轮足冗余容错记录](05_experiments/wheel_leg_redundancy.CN.md) · [能力地图](05_experiments/capability_map.CN.md) · [综述演化树](04_research/survey_tree/03_final_tree.CN.md) · [文献线索](04_research/survey_tree/TODO_for_student.CN.md)。
 - 11 月的旧决定、旧判断、旧下一步和 12-04 之前的决策日志已原文移到 [99_archive/STATUS_log_2026-11.CN.md](99_archive/STATUS_log_2026-11.CN.md)。
 
 ## 2. 下一步
 
-0. **（12-19 新增）带[短报告](06_reports/2026-12-19_survey_report_short.CN.md)和 PPT 找老师选主方向；试探已判 no-go，方向 B 的前提目前没有得到支持。**
+0. **（12-21 新增）等收尾训练与评测跑完，解封后按事先写定的规则填数。** 解封条件：规则冻结登记齐全（见冻结登记）且作者确认方案 4.8 的摘要口径。解封前不看种子 3、种子 4、A1 的新读数。其间只做不涉及新读数的工作：按 [ERRATA_PENDING.md](07_thesis/thesis_draft/ERRATA_PENDING.md) 改稿；把 [supp_existing_results.md](07_thesis/thesis_draft/supp_existing_results.md) 并入第 5、6 章（"待解封后填"处留空）；补三条文献条目（该文件 6.2 节）。解封后依次：填种子 3、4 的读数，重做存活 / 行驶拆分和 $k=4$ 失败方式的四种子版，再写摘要口径。
+0. **（12-19，仍待作者与老师）带[短报告](06_reports/2026-12-19_survey_report_short.CN.md)和 PPT 找老师选主方向；试探已判 no-go，方向 B 的前提目前没有得到支持。**
 1. 先核对[原双种子规则](06_reports/2026-12-15_innovation_motivation_report.CN.md#two-seed)、同预算曲线、实训权重、严格评分和[60 类逐类结果](06_reports/2026-12-15_innovation_motivation_report.CN.md#group-check)。JAT 和 Damage-Aware 的 PDF 已收录在[多故障文献目录](01_papers/gap_multifault/user_found_2026-12/)，下一步核读原文并补查授权数据库。若获确认，先做[轮与腿的分端评测](04_research/novelty/motivation_survey_2026-12-14/00_main.CN.md#drag-check)。
 2. 获确认后再按[实验协议](04_research/novelty/motivation_survey_2026-12-14/00_main.CN.md#test-protocol)开展三策略、两组互换训练。先审议 6 次，按[停止条件](06_reports/2026-12-15_innovation_motivation_report.CN.md#plan)决定是否独立复验和进入实机阶段。
 
 ## 3. 决策日志（2026-12-04 起）
+
+- 2026-12-21（毕业论文收尾实验：方案定稿、冻结、训练入队、封存；本条依据各记录文件，服务器端数字为执行者报告）：
+  - **方案 v3.1 定稿并冻结判读规则。** [方案](04_research/method_design/thesis_closing_experiments_2026-12-21.CN.md)经两轮独立审稿（[第一轮](04_research/method_design/closing_plan_reviews/referee_review_closing_plan_r1.md)、[答复](04_research/method_design/closing_plan_reviews/response_to_r1.md)、[第二轮](04_research/method_design/closing_plan_reviews/referee_review_closing_plan_r2.md)）和两份不看方案的独立缺口分析（[论文委员会视角](04_research/method_design/closing_plan_reviews/gap_analysis_committee.md)、[方法学视角](04_research/method_design/closing_plan_reviews/gap_analysis_methodology.md)）后定稿，判读规则、噪声界、类别定义冻结，冻结时刻与方案的校验和见[冻结登记](04_research/method_design/closing_plan_reviews/FREEZE_RECORD_2026-12-21.md)。论文各章节证据与实验的对照表是方案第 9 节。方案 4.8（摘要口径）等作者确认，尚未确认。
+  - **15 个训练全部进入服务器端自动队列**：种子 3 与种子 4 各三种网络（普通、对称普通、四腿共用）、公平对照网络 A1 三个种子、不对齐四腿共用三个种子、去掉前后标志两个种子、提高 $k=4$ 抽样比例的诊断运行一个种子（方案 T1–T5b）。队列由服务器端控制器执行，本机窗口断开后仍连续运行；本机只定时去看。
+  - **新读数封存。** 14:45 起，种子 3、种子 4、A1 等新评测结果只写入封存目录；解封条件是规则冻结登记齐全、作者确认方案 4.8，在此之前任何人不看这些读数。同时登记了"已看过的数据清单"（12-21 之前的种子 1、2 及更早数据）。重算和论文补充材料只用这些旧数据，所以它们是冻结之后的事后分析。
+  - **公平对照代码经独立审查后部署。** A1（对称普通网络改为直接读 30 维部署输入、按关节类型 4 个探索噪声参数）的代码改动由[独立审查](04_research/method_design/closing_plan_reviews/code_review_a1.md)核对：开关默认关闭，开关关闭时与旧代码逐位一致，用副本树、原子替换、校验和前置核对、端到端金丝雀评测和回退命令部署。审查还发现方案的差别清单漏了三项（对称性的实现方式、每步前向次数、参数量仍差 0.5%），论文表述按审查建议写。代码偏移核对：500 轮内 177 个张量逐位相同（执行者报告，见冻结登记）。
+  - **低指令"反而摔得更多"查明为分析口径假象。** 分档变量"窗口均值指令"在机器人摔倒后只累加存活的步数，早摔的回合被塞进低指令档；改用真实指令分档后低档存活率不低于高档（$k=3$、$k=4$ 高 0.03–0.08）。判分代码没有错误，30 个数与论文表 5-1 逐位一致。判据在 0.2 m/s 处有定义副作用（该档只要求不摔），须在第 3 章交代。同一批重算还显示：四腿共用对对称普通网络的优势出现在继续按指令行驶（行驶成功率之差 +0.083、+0.113），不在不摔倒（存活率之差 −0.008、−0.002，读不出差别）；速度线 0.3、0.7 下读法相同。均为第 10000 轮、两个种子、事后分析，不进摘要。见[重算结果](05_experiments/capability_map/closing_reanalysis_2026-12-21/RESULTS.CN.md)。
+  - **第二批由"重跑种子 1、2"改为"新种子 4"。** 原因（方案第 3 节与第一轮审稿答复 M1）：运行在同一台机器上逐位可复现，同种子、同代码重跑只会再得到同一个结果，不增加种子间波动的信息，也不能把两个种子的读法扩成可判读的范围；要增加证据必须用新种子编号。因此方案采纳"种子 3 训练到 23500 轮，并加种子 4"（T1、T2）；表现性无效的运行同样不重跑同一种子，而是换新种子编号补跑一次。
+  - **同日的论文稿工作**：整理已知错误清单 [ERRATA_PENDING.md](07_thesis/thesis_draft/ERRATA_PENDING.md)（对称普通网络噪声参数应为 8 而非 16、第 6 章"没有复现已发表方法"与记录不符、测试集与留出结构组不得称泛化、判据低指令副作用等，不改稿）；整理已有记录中尚未写入论文的结果 [supp_existing_results.md](07_thesis/thesis_draft/supp_existing_results.md)（文献方法对照、困难情形尝试与专项上界、标志延迟与检测器、存活与行驶拆分等；不新增数字）。通用手册追加附录 G，详细记录追加 Part I。未连服务器、未做 git 操作。
 
 - 2026-12-19（毕业论文框架稿与精简版汇报）：按学校规范写出论文框架稿 v2（六章，约 2.65 万字，参考文献 50 条，Word 与 PDF），经一轮独立审稿后改完 7 条必须改、20 条应该改；数字全部来自现有实验记录，结论按现有证据限定。Markdown 源稿、图、合稿脚本和审稿记录在 [07_thesis/thesis_draft](07_thesis/thesis_draft/)；带封面的 Word 与 PDF 也在该目录（封面个人信息栏待填）；精简版汇报 PPT 与演讲稿在 [06_reports/advisor_deck_2026-12-19](06_reports/advisor_deck_2026-12-19/)。遗留：测试集评测、中文库检索、与开题报告的 7 处出入（待作者和导师决定）。另做了精简版汇报 PPT（正文 14 页加备用 3 页）和演讲稿。
 - 2026-12-19（G34 判定 NO-GO）：
