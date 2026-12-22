@@ -52,3 +52,9 @@ MUJOCO_LOG.TXT
 
 # 换仿真器评测中作废的本机结果
 05_experiments/sim2sim_mujoco_2026-12-22/results/formal_local_discarded/
+
+# 读数目录中含服务器路径的运行记录：本地保存
+05_experiments/final_results/*/KEY_REGISTRY.tsv
+05_experiments/final_results/*/READ_LOG.txt
+05_experiments/final_results/*/indep_h1.py
+05_experiments/final_results/*/run*.log

@@ -8,9 +8,11 @@
 | `NO_FAULT_VALIDATION.md` | 无故障验证数字与敏感性 |
 | `SIM2SIM_PLAN.md` | 评测方案 v2（含事先写定的判读规则） |
 | `REVIEW_sim2sim.md` | 独立审查意见 |
-| `models.json` | 12 个模型的检查点与 md5 |
+| `models.json` | 11 个模型的检查点与 md5 |
+| `isaac_h1.json` | Isaac 主对比（H1）逐种子数值与类别，供 `analyze.py --isaac` |
 | `run_formal.py` / `start_formal.ps1` | 正式评测的总控（可续跑）与脱离会话启动 |
 | `check_prerun.py` / `check_blind.py` | 运行前检查（不读性能） |
+| `server/server_{start,watch,stop,status}.sh` | 服务器（Linux）上的运行包装；正式结果以服务器一轮为准 |
 | `build_model.py` → `model/go2w_train.xml` | 由训练用 URDF 生成 MuJoCo 模型 |
 | `policy.py` / `check_policy.py` | 三种网络的 numpy 前向及与训练代码的对照 |
 | `sim.py` / `run_eval.py` | 评测回合与多进程批量运行 |

@@ -2,7 +2,6 @@
  {"net": "phc", "seed": 1, "checkpoint": "2026-12-14_04-54-31_go2w_r18phc_s1/model_9999.pt", "ckpt_md5": "8de582478e26c894c699bca65254b015", "npz_md5": "429fd4e1dd1abdc51c91f0f963385edd"},
  {"net": "phc", "seed": 2, "checkpoint": "2026-12-15_12-55-43_go2w_r18phc_s2/model_9999.pt", "ckpt_md5": "9f14a6ab19bfc91fdf49db191f9ae912", "npz_md5": "e0b780a15a0a4bd2cfdeed82e43e662b"},
  {"net": "phc", "seed": 4, "checkpoint": "2026-12-22_04-43-17_go2w_r18phc_s4/model_10000.pt", "ckpt_md5": "876966f8a49969f407c8e374c98680a1", "npz_md5": "61386251d3a38d09b3182dd2373ec2d8"},
- {"net": "phc", "seed": 5, "checkpoint": "2026-12-22_12-13-22_go2w_r18phc_s5/model_10000.pt", "ckpt_md5": null, "npz_md5": null},
  {"net": "msym", "seed": 1, "checkpoint": "2026-12-15_01-27-44_go2w_r18msym_s1/model_10000.pt", "ckpt_md5": "5ab1ed843622cc2fc80ebeaa7e70cad0", "npz_md5": "65b97365b427c87d460d97ac46221ab8"},
  {"net": "msym", "seed": 2, "checkpoint": "2026-12-15_12-55-45_go2w_r18msym_s2/model_10000.pt", "ckpt_md5": "96689cf39f733434a1765b5b4b6d15e6", "npz_md5": "8c75f8049ef77fb8232e547d4b39820f"},
  {"net": "msym", "seed": 3, "checkpoint": "2026-12-21_14-31-50_go2w_r18msym_s3/model_10000.pt", "ckpt_md5": "a612549381e4e26b738432245cfba574", "npz_md5": "0c7f98e418439afa5a1c51566037fed7"},
