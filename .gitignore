@@ -33,3 +33,22 @@ Thumbs.db
 
 # Office temporary lock files
 ~$*
+
+# 备份与临时文件
+*.bak
+*.bak[_0-9]*
+MUJOCO_LOG.TXT
+
+# 权重
+*.pt
+
+# 实验大文件与服务器快照：本地保存，不入库
+05_experiments/capability_map/*/large_not_in_git/
+05_experiments/capability_map/*/server_snapshot/
+05_experiments/capability_map/*/extract_old/
+# 封存读数：解封并核对后再逐个放行
+05_experiments/capability_map/g35_seed3_2026-12-21/readout/*out*/
+07_thesis/thesis_draft/v4_filled*/
+
+# 换仿真器评测中作废的本机结果
+05_experiments/sim2sim_mujoco_2026-12-22/results/formal_local_discarded/
