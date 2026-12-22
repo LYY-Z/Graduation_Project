@@ -1,6 +1,6 @@
 # 99 历史归档
 
-更新：2026-12-06。这里放**已经不用**的文档，日常不需要打开。当前文档见 [DOCS_INDEX.CN.md](../DOCS_INDEX.CN.md)。
+更新：2026-12-22。这里放**已经不用**的文档，日常不需要打开。当前文档见 [DOCS_INDEX.CN.md](../DOCS_INDEX.CN.md)。
 
 归档规则：被取代的文档按**原路径**搬到本目录下（例：`06_reports/pace/` → `99_archive/06_reports/pace/`），内容一字未改，git 历史保留（`git log --follow` 可查）。文档里指向别处的链接已改成新位置。
 
@@ -8,6 +8,7 @@
 
 | 被取代日期 | 位置 | 原来是什么 | 为什么不再需要 |
 |---|---|---|---|
+| 2026-12-22 | [status_history/](status_history/) | 重写前的 STATUS 全文（含 12-04 起的决策日志与逐时记录）和给作者的旧待办清单 | STATUS 与 MY_TODO 已改写为简版。两份是原样副本，其中的相对链接按仓库根目录解析，在本目录下点击会失效 |
 | 2026-12-06 | [STATUS_log_2026-11.CN.md](STATUS_log_2026-11.CN.md) | STATUS 中 11 月的旧决定、旧判断、旧下一步和 12-04 之前的决策日志 | STATUS 只保留当前状态与 12-04 起的日志，旧内容原文搬到这里 |
 | 2026-12-04 | [05_experiments/innovation_validation.CN.md](05_experiments/innovation_validation.CN.md) | 创新验证长记录：分组不确定性门控、"自信地认错"（误归因）各轮实验 7.x | 关卡 G1 不通过，该路线 12-04 退出主线，改为轮足冗余容错 |
 | 2026-12-04 | [04_research/top_journal_plan.CN.md](04_research/top_journal_plan.CN.md) | 12-02 冲顶刊规划（以门控方法为主） | 被 [rethink_2026-12-04](../04_research/rethink_2026-12-04.CN.md) 取代 |

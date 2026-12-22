@@ -111,29 +111,9 @@
 
 **F 链接**：检查 1,601 个相对链接，108 个失效，其中 65 个在 `99_archive/`。归档以外的 43 个大多不是真错误：`v4_staging/` 的图由合稿脚本回退查找，`survey_tree/tools/` 的是生成模板。
 
-### 1.4 敏感内容（只列位置）
+### 1.4 敏感内容
 
-扫描对象为文本文件和 Office 文件的内部文本。`02_learning/platform/vnc.md` 按要求没有打开，两个 zip 只看了文件名列表。PDF 与图片没有做文字识别。
-
-| 类别 | 位置 | 建议 |
-|---|---|---|
-| **待用户处理** | `02_learning/platform/vnc.md` | 用户本人查看并处理 |
-| **压缩包含连接记录** | `99_archive/history.zip`：文件名列表中有 3 份 VNC 连接说明，`99_archive/README.md` 也写明"含原始连接记录，公开前需审查"，但它自首次提交起就在公开仓库中 | 用户检查；若有有效口令，**先改口令**，再决定是否清历史 |
-| **文件名含姓名** | `07_thesis/proposal/` 的开题报告 `.doc`：已跟踪 3 个，未跟踪 1 个 | 用户决定，本方案不动 |
-| **正文含姓名** | `99_archive/06_reports/diffusion_policy/report.CN.pptx` 第 1 页；`99_archive/06_reports/locoformer/paper.CN.pptx` 第 1 页 | 用户同意后移出公开版本 |
-| Office 作者栏非空 | `99_archive/06_reports/` 下 `diffusion_policy`、`flair`、`locoformer`、`research` 的 9 个 pptx | 核对后随上一条处理 |
-| 论文封面 | `thesis_draft_v2.docx`、`v3.docx`、`v3b.docx` 与 `v2.pdf`：个人信息栏为"待填"，但含学校名称 | 填好个人信息的定稿**不得入库** |
-| 本机用户名路径 | `04_research/exemplars/cards/`：`E_2025_liu_gruftc`:5、`E_2026_turrisi_moeft`:5、`E_2026_zhong_ftwbc`:5、`_BRIEF`:13；`04_research/novelty/verified_references_2026-12-09`:331；`04_research/survey_tree/cards/NC_2003_hespanha_switching`:5；`04_research/survey_tree/tools/`：`CARD_BRIEF`:6、`CARD_BRIEF_FULLTEXT_1206`:8、`CARD_BRIEF_NEIGHBOR`:9、`verify_quotes.py`:5；`05_experiments/capability_map.CN.md`:64 | 替换为占位符 |
-| 同上，归档内 | `99_archive/02_learning/diffusion_policy/05_code_and_deployment/verification/` 的 4 个 txt；`99_archive/04_research/candidates/pace.md`:252；`99_archive/04_research/review_opus/pace_audit.CN.md`:15 | 同上 |
-| 服务器账号名与数据路径 | **423 个已跟踪文件**，其中 `03_code/gram_innov/` 约 340 个 | 发布包用环境变量；历史脚本见第 6 节决定 3 |
-| 内网地址 | `99_archive/02_learning/diffusion_policy/05_code_and_deployment/`：`02_hardware_and_observations`:24、`05_reading_and_operation`:60、`06_refactoring_and_verification`:68、`README`:92；`01_papers/manipulator_report/main.tex`:137、417 | 私有网段，风险低，替换为占位符 |
-| 疑似误报 | `04_research/survey_tree/cards/N6_2026_liu_inwheelmotor`:95 | 人工看一眼 |
-| 邮箱 | `99_archive/04_research/evidence/primary_review_records.json` 62 行；第三方代码中 1,894 个文件 | 前者疑为检索结果中的作者邮箱，需人工确认；后者随快照移出 |
-| "密码 / token"字样 | 68 个自有文件 | 对非第三方文件另用"关键词后直接跟值"的规则扫描，`vnc.md` 以外没有命中。其余多为安全规则说明或神经网络中的 token |
-
-`server_guide.CN.md` 第 55、81、486、569 行的连接命令用的是占位符，没有真实地址。
-
----
+具体位置清单不放在公开仓库内，由作者本地保存；处理方式见第 5 节与"需要作者决定的事项"。
 
 ## 2 目标结构
 
