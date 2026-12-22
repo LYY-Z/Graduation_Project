@@ -2,6 +2,22 @@
 
 模型：Claude Opus 4.6 (1M context)，claude-opus-4-6[1m]。
 
+## 第三轮：图表接入
+
+日期：2026-12-22。依据：figs/README.md（图清单与插入语句）、REVIEW_v3_format.md（版面项）。
+
+变动：
+- ch1：插入 fig1-1_roadmap（技术路线图），删除【待补】标记
+- ch2：插入 fig2-2_ppo_loop（PPO 训练流程），删除【待补】标记
+- ch3：插入 fig3-4_fault_scene（失效场景）和 fig3-5_train_eval_flow（训练评测流程）；为 fig3-1、fig3-2、fig3-3 补"注："行
+- ch4：插入 fig4-3_system（系统框图）；为 fig4-2 补"注："行
+- ch5：确认 fig5-1 至 fig5-6 全部到位并补"注："行；依赖新数据的 fig5-1/5-2/5-3 标【待填：数据更新后重出图】
+- 创建 FIGURE_TABLE_LIST.md
+
+图表总数：16 幅图 + 22 张表 = 38 个图表
+
+---
+
 ## 第一轮
 
 日期：2026-12-22。依据：REVIEW_v3_content.md（24 项任务清单）、REVIEW_v3_format.md 第八节（139 处文字问题）、主线程裁定（10 条）、ERRATA_PENDING.md（E1–E8）。

@@ -1,12 +1,13 @@
 # -*- coding: utf-8 -*-
 """
-毕业论文合稿脚本：把 thesis_draft/ 下各章 Markdown 合成符合 FORMAT_SPEC.md 的 docx。
+毕业论文合稿脚本：把某个源稿目录下的各章 Markdown 合成符合 FORMAT_SPEC.md 的 docx。
 
-用法（在任意目录）:
-    python build_thesis.py [--out 文件名.docx] [--no-word]
+用法:
+    python build_thesis.py --template <范例.docx> [--src 源稿目录] [--out 文件名.docx] [--no-word]
+    （也可以用环境变量 THESIS_TEMPLATE 给出范例路径。范例含学校名称，放在仓库外。）
 
-依赖: Python 3.7+, python-docx, lxml, pandoc（只用来把 LaTeX 公式转成 Word 公式）,
-      本机 Word（更新目录与页码、导出 PDF；--no-word 时跳过）。
+依赖: Python 3.7+, python-docx, lxml, Pillow, pandoc（LaTeX 公式转 Word 公式）,
+      本机 Word（更新目录与页码、检查表格跨页、导出 PDF；--no-word 时跳过）。
 样式底板: 学校范例 docx（封面、诚信声明、AI 工具使用声明原样保留）。
 """
 from __future__ import unicode_literals
@@ -34,12 +35,26 @@ OUT_DIR = os.path.join(HERE, 'out')
 # ----------------------------------------------------------------------------
 # 配置
 # ----------------------------------------------------------------------------
-TEMPLATE = os.path.join(os.path.dirname(ROOT), '毕业论文', '6.本科毕业论文格式范例.docx')
-FIG_DIRS = [os.path.join(ROOT, 'figs'),
-            r'D:\LYY\Graduation_Project\06_reports\figs_2026-12-19']
+SRC = ROOT                                        # 源稿目录，--src 覆盖
+FIG_DIRS = []                                     # 找图顺序: <src>/figs, thesis_draft/figs, --fig-dir
 TITLE_CN = '机器人自适应运动控制方法研究与实现'
 TITLE_EN = 'Research and Implementation of Adaptive Motion Control Methods for Robots'
 PLACEHOLDER = '（待填）'
+AUTHOR = 'author'                                 # docx/PDF 元数据里的作者名
+TABLE_SPLITS = {}                                 # 表序号 -> 续表起始行（由 Word 排版结果回填）
+
+
+def src_path(name):
+    """源稿目录里没有的公共文件（refs、致谢、附录）退回到 thesis_draft/。章节文件不回退。"""
+    p = os.path.join(SRC, name)
+    if os.path.exists(p) or name.startswith('ch'):
+        return p
+    q = os.path.join(ROOT, name)
+    if os.path.exists(q):
+        log('INFO %s 不在源稿目录，使用 thesis_draft/ 下的版本' % name)
+        return q
+    return p
+
 
 # 章文件与缺稿时的占位大纲（章标题, [节标题...]）
 CHAPTERS = [
@@ -118,11 +133,11 @@ def set_run_font(run, cn='宋体', en='Times New Roman', size=PT_XIAOSI, bold=No
 
 
 def fmt_par(p, align='justify', line=1.5, half_line_space=True, indent_chars=2, before_pt=None,
-            after_pt=None, keep_next=False, page_break_before=False, left_chars=0, outline=None):
+            after_pt=None, keep_next=False, page_break_before=False, left_chars=0, outline=None, keep_lines=False):
     ppr = p._p.get_or_add_pPr()
     for tag in ('w:spacing', 'w:ind', 'w:jc', 'w:keepNext', 'w:pageBreakBefore', 'w:numPr',
                 'w:snapToGrid', 'w:outlineLvl', 'w:tabs', 'w:widowControl', 'w:adjustRightInd',
-                'w:textAlignment'):
+                'w:textAlignment', 'w:keepLines'):
         for el in ppr.findall(qn(tag)):
             ppr.remove(el)
     # 取消样式里可能带的自动编号
@@ -156,8 +171,12 @@ def fmt_par(p, align='justify', line=1.5, half_line_space=True, indent_chars=2, 
     els = []
     if keep_next:
         els.append(OxmlElement('w:keepNext'))
+    if keep_lines:
+        els.append(OxmlElement('w:keepLines'))
     if page_break_before:
         els.append(OxmlElement('w:pageBreakBefore'))
+    wc = OxmlElement('w:widowControl'); wc.set(qn('w:val'), '1')
+    els.append(wc)
     els += [num, sp, ind, jc]
     if outline is not None:
         o = OxmlElement('w:outlineLvl'); o.set(qn('w:val'), str(outline)); els.append(o)
@@ -202,13 +221,36 @@ RE_IMG = re.compile(r'^!\[(.*?)\]\((.*?)\)\s*(\{#(fig:[^}\s]+)[^}]*\})?\s*$')
 RE_TBLCAP = re.compile(r'^Table:\s*(.*?)\s*(\{#(tbl:[^}\s]+)\})?\s*$')
 RE_EQ_ONE = re.compile(r'^\$\$(.+?)\$\$\s*(\{#(eq:[^}\s]+)\})?\s*$')
 RE_LIST = re.compile(r'^\s*(?:([-*+])|(\d+)[.)])\s+(.*)$')
-RE_TODO = re.compile(r'【待(?:补|核对)[^】]*】')
+RE_TODO = re.compile(r'【(?:待补|待核对|待填|未核对)[^】]*】')
 
 
 def strip_manual_number(level, text):
-    text = re.sub(r'^第\s*[0-9一二三四五六七八九十]+\s*章\s*', '', text)
+    """去掉手写编号。只有一级标题去“第 N 章”；二级以下的“第 5 章用到的规则”是正文内容。"""
+    if level == 1:
+        text = re.sub(r'^第\s*[0-9一二三四五六七八九十]+\s*章\s*', '', text)
     pat = {1: r'^\d+\.\s+', 2: r'^\d+\.\d+\s+', 3: r'^\d+\.\d+\.\d+\s+', 4: r'^[（(]\d+[)）]\s*'}[level]
     return re.sub(pat, '', text).strip()
+
+
+HAN = re.compile(r'[\u4e00-\u9fff]')
+CJK_CLASS = r'[\u2018\u2019\u201c\u201d\u2014\u2026\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]'
+
+
+def tidy_spaces(text):
+    """删去汉字/中文标点与西文、数字、公式、引用之间手敲的空格（Word 会自动加中西文间距）。
+    纯西文段落不动；$...$ 内部不动；数字与单位之间的空格保留。"""
+    if not HAN.search(text):
+        return text
+    keep = []
+
+    def stash(m):
+        keep.append(m.group(0))
+        return '\x00%d\x00' % (len(keep) - 1)
+
+    t = re.sub(r'\$[^$\n]+?\$', stash, text)
+    t = re.sub(r'(?<=%s)[ \t]+' % CJK_CLASS, '', t)
+    t = re.sub(r'[ \t]+(?=%s)' % CJK_CLASS, '', t)
+    return re.sub(r'\x00(\d+)\x00', lambda m: keep[int(m.group(1))], t)
 
 
 def parse_blocks(md):
@@ -231,6 +273,14 @@ def parse_blocks(md):
             flush(); i += 1; continue
         if re.match(r'^(-{3,}|\*{3,}|_{3,})$', st):
             flush(); i += 1; continue
+        if st.startswith('```'):
+            flush()
+            i += 1
+            buf = []
+            while i < len(lines) and not lines[i].strip().startswith('```'):
+                buf.append(lines[i].rstrip()); i += 1
+            i += 1
+            blocks.append(('code', buf)); continue
         m = RE_HEADING.match(st)
         if m:
             flush(); blocks.append(('h', len(m.group(1)), m.group(2))); i += 1; continue
@@ -313,7 +363,7 @@ RE_INLINE = re.compile(
     r'|(`[^`]+`)'                                      # 代码
     r'|(<sup>.*?</sup>)'
     r'|(<sub>.*?</sub>)'
-    r'|(【待(?:补|核对)[^】]*】)'
+    r'|(【(?:待补|待核对|待填|未核对)[^】]*】)'
     r'|((?<![\*\w])\*[^\*\s][^\*]*?\*(?![\*\w]))'      # 斜体
 )
 
@@ -359,7 +409,10 @@ class Ctx(object):
         self.cite_order = []    # key 顺序
         self.refs = {}          # key -> 条目文本
         self.math = []          # 全部公式（去重前的顺序）
-        self.omml = {}          # latex -> oMath 元素
+        self.omml = {}          # latex -> oMath 元素（行内）
+        self.disp = []          # 独立公式
+        self.omml_disp = {}     # latex -> oMath 元素（独立公式样式）
+        self.ntable = 0         # 正文数据表计数
         self.bid = 100
 
     def cite_num(self, key):
@@ -370,7 +423,7 @@ class Ctx(object):
 
 def load_refs(ctx):
     for fn in ('refs.md', 'refs_extra.md'):
-        path = os.path.join(ROOT, fn)
+        path = src_path(fn)
         if not os.path.exists(path):
             continue
         for ln in read(path).split('\n'):
@@ -391,8 +444,6 @@ def scan_inline(ctx, text):
                 ctx.cite_num(k)
         elif kind in ('bold', 'italic'):
             scan_inline(ctx, val)
-    for t in RE_TODO.findall(text):
-        TODOS.append(t)
 
 
 def first_pass(ctx, chapters):
@@ -422,29 +473,31 @@ def first_pass(ctx, chapters):
                     scan_inline(ctx, r)
             elif b[0] == 'eq':
                 ne += 1
-                ctx.math.append(b[1])
+                ctx.disp.append(b[1])
                 if b[2]:
                     ctx.labels[b[2]] = '式 (%s-%d)' % (num, ne)
 
 
-def convert_math(ctx):
+def _pandoc_math(exprs, delim):
+    """返回 {latex: oMath 元素}。delim 为 '$'（行内）或 '$$'（独立公式：上下限在上下、分式不缩小）。"""
     uniq = []
-    for m in ctx.math:
+    for m in exprs:
         if m not in uniq:
             uniq.append(m)
+    result = {}
     if not uniq:
-        return
+        return result
     tmp = tempfile.mkdtemp(prefix='thesis_math_')
     src = os.path.join(tmp, 'm.md')
     out = os.path.join(tmp, 'm.docx')
     with io.open(src, 'w', encoding='utf-8') as f:
         for m in uniq:
-            f.write('$%s$\n\n' % re.sub(r'\s+', ' ', m))
+            f.write('%s%s%s\n\n' % (delim, re.sub(r'\s+', ' ', m), delim))
     try:
         subprocess.check_call(['pandoc', '-f', 'markdown', '-t', 'docx', '-o', out, src])
     except Exception as ex:
         log('WARN pandoc 公式转换失败，公式将以文本输出: %r' % ex)
-        return
+        return result
     xml = zipfile.ZipFile(out).read('word/document.xml')
     tree = etree.fromstring(xml)
     ns = {'w': 'http://schemas.openxmlformats.org/wordprocessingml/2006/main',
@@ -455,9 +508,51 @@ def convert_math(ctx):
     for m, p in zip(uniq, paras):
         om = p.xpath('.//m:oMath', namespaces=ns)
         if om:
-            ctx.omml[m] = om[0]
+            result[m] = om[0]
         else:
             log('WARN 公式未能转换: %s' % m)
+    return result
+
+
+def convert_math(ctx):
+    ctx.omml = _pandoc_math(ctx.math, '$')
+    ctx.omml_disp = _pandoc_math(ctx.disp, '$$')
+
+
+M_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/math'
+
+
+def _m(tag):
+    return '{%s}%s' % (M_NS, tag)
+
+
+def _math_rpr(size):
+    half = str(int(round(size * 2)))
+    return parse_xml('<w:rPr %s><w:rFonts w:ascii="Cambria Math" w:hAnsi="Cambria Math" w:eastAsia="宋体"/>'
+                     '<w:sz w:val="%s"/><w:szCs w:val="%s"/></w:rPr>' % (nsdecls('w'), half, half))
+
+
+def sized_math(om, size):
+    """复制 oMath，给每个 m:r 和结构控制符写入字号（否则沿用样式 Normal 的 10.5 磅）。"""
+    om = copy.deepcopy(om)
+    for r in om.iter(_m('r')):
+        for old in r.findall(qn('w:rPr')):
+            r.remove(old)
+        mrpr = r.find(_m('rPr'))
+        r.insert(0 if mrpr is None else 1, _math_rpr(size))
+    for name in ('f', 'd', 'nary', 'sSub', 'sSup', 'sSubSup', 'func', 'rad', 'limLow', 'limUpp', 'acc', 'bar',
+                 'groupChr', 'eqArr', 'm'):
+        for el in om.iter(_m(name)):
+            pr = el.find(_m(name + 'Pr'))
+            if pr is None:
+                pr = el.makeelement(_m(name + 'Pr'), {})
+                el.insert(0, pr)
+            for old in pr.findall(_m('ctrlPr')):
+                pr.remove(old)
+            ctrl = pr.makeelement(_m('ctrlPr'), {})
+            ctrl.append(_math_rpr(size))
+            pr.append(ctrl)
+    return om
 
 
 def compress_nums(nums):
@@ -491,16 +586,37 @@ def fix_quotes(text):
     return ''.join(out)
 
 
-def emit_inline(ctx, p, text, cn='宋体', size=PT_XIAOSI, bold=None, italic=None):
+def add_text(p, val, cn, size, bold, italic):
+    """中文段落里的引号、破折号、省略号单独成 run，用中文字体渲染。"""
+    if cn == 'Times New Roman':
+        set_run_font(p.add_run(val), cn=cn, size=size, bold=bold, italic=italic)
+        return
+    for k, part in enumerate(re.split(r'([\u2018\u2019\u201c\u201d\u2014\u2026]+)', val)):
+        if not part:
+            continue
+        if k % 2:
+            run = set_run_font(p.add_run(part), cn=cn, en=cn, size=size, bold=bold, italic=italic)
+            run._r.rPr.find(qn('w:rFonts')).set(qn('w:hint'), 'eastAsia')
+        else:
+            set_run_font(p.add_run(part), cn=cn, size=size, bold=bold, italic=italic)
+
+
+GREEK = {'alpha': 'α', 'beta': 'β', 'gamma': 'γ', 'delta': 'δ', 'epsilon': 'ε', 'eta': 'η',
+         'theta': 'θ', 'kappa': 'κ', 'lambda': 'λ', 'mu': 'μ', 'pi': 'π', 'sigma': 'σ', 'phi': 'φ'}
+
+
+def emit_inline(ctx, p, text, cn='宋体', size=PT_XIAOSI, bold=None, italic=None, tidy=True):
     text = fix_quotes(text)
+    if tidy:
+        text = tidy_spaces(text)
     for kind, val in tokenize_inline(text):
         if kind == 'text':
             if val:
-                set_run_font(p.add_run(val), cn=cn, size=size, bold=bold, italic=italic)
+                add_text(p, val, cn, size, bold, italic)
         elif kind == 'math':
             om = ctx.omml.get(val)
             if om is not None:
-                p._p.append(copy.deepcopy(om))
+                p._p.append(sized_math(om, size))
             else:
                 set_run_font(p.add_run(val), cn=cn, size=size, italic=True)
         elif kind == 'cite':
@@ -518,9 +634,9 @@ def emit_inline(ctx, p, text, cn='宋体', size=PT_XIAOSI, bold=None, italic=Non
             else:
                 set_run_font(p.add_run(lab), cn=cn, size=size, bold=bold)
         elif kind == 'bold':
-            emit_inline(ctx, p, val, cn=cn, size=size, bold=True, italic=italic)
+            emit_inline(ctx, p, val, cn=cn, size=size, bold=True, italic=italic, tidy=False)
         elif kind == 'italic':
-            emit_inline(ctx, p, val, cn=cn, size=size, bold=bold, italic=True)
+            emit_inline(ctx, p, val, cn=cn, size=size, bold=bold, italic=True, tidy=False)
         elif kind == 'code':
             set_run_font(p.add_run(val), cn=cn, size=size, bold=bold)
         elif kind == 'sup':
@@ -528,6 +644,10 @@ def emit_inline(ctx, p, text, cn='宋体', size=PT_XIAOSI, bold=None, italic=Non
         elif kind == 'sub':
             r = set_run_font(p.add_run(val), cn=cn, size=size); r.font.subscript = True
         elif kind == 'todo':
+            val = re.sub(r'@((?:fig|tbl|eq):[A-Za-z0-9_\-]+)', lambda m: ctx.labels.get(m.group(1), m.group(1)), val)
+            # 标记内的简单公式（如 $\sigma$）按普通文字输出
+            val = re.sub(r'\$([^$]+)\$', lambda m: re.sub(r'\\([A-Za-z]+)',
+                         lambda g: GREEK.get(g.group(1), g.group(1)), m.group(1)), val)
             set_run_font(p.add_run(val), cn=cn, size=size, bold=bold, highlight='yellow')
 
 
@@ -539,48 +659,74 @@ def add_heading(doc, ctx, level, text, numbered_prefix='', page_break=False):
     p = doc.add_paragraph(style=style) if style else doc.add_paragraph()
     size = {1: PT_XIAOER, 2: PT_SAN, 3: PT_XIAOSAN, 4: PT_XIAOSI}[level]
     fmt_par(p, align='center' if level == 1 else 'left', indent_chars=2 if level == 4 else 0,
-            keep_next=True, page_break_before=page_break)
-    full = (numbered_prefix + ' ' + text) if numbered_prefix else text
-    emit_inline(ctx, p, full, cn='黑体', size=size, bold=True)
+            keep_next=True, keep_lines=True, page_break_before=page_break)
+    if numbered_prefix:          # 编号也用黑体
+        set_run_font(p.add_run(numbered_prefix + ' '), cn='黑体', en='黑体', size=size, bold=True)
+    emit_inline(ctx, p, text, cn='黑体', size=size, bold=True)
     return p
 
 
-def add_body_par(doc, ctx, text, indent=2):
+def add_body_par(doc, ctx, text, indent=2, keep_next=False):
     p = doc.add_paragraph()
-    fmt_par(p, align='justify', indent_chars=indent)
+    fmt_par(p, align='justify', indent_chars=indent, keep_next=keep_next)
     emit_inline(ctx, p, text)
     return p
 
 
+RE_NOTE = re.compile(r'^\s*(\*\*)?注\s*[0-9]*\s*[:：]')
+
+
+def is_note(b):
+    return b is not None and b[0] == 'p' and bool(RE_NOTE.match(b[1]))
+
+
+def add_note(doc, ctx, text, keep_next=False):
+    """图、表下方的“注：……”：五号宋体，不缩进。"""
+    p = doc.add_paragraph()
+    fmt_par(p, align='justify', indent_chars=0, half_line_space=False, before_pt=0, after_pt=6, keep_next=keep_next)
+    emit_inline(ctx, p, text, size=PT_WU)
+
+
+def add_code(doc, lines):
+    for k, ln in enumerate(lines):
+        p = doc.add_paragraph()
+        fmt_par(p, align='left', indent_chars=0, line=1.0, half_line_space=False, before_pt=0, after_pt=0,
+                keep_next=k < len(lines) - 1)
+        set_run_font(p.add_run(ln), en='Consolas', size=PT_WU)
+
+
 def find_fig(path):
-    cands = [path] if os.path.isabs(path) else []
     base = os.path.basename(path)
-    cands += [os.path.join(ROOT, path)] + [os.path.join(d, base) for d in FIG_DIRS]
+    cands = [path] if os.path.isabs(path) else [os.path.join(SRC, path)]
+    cands += [os.path.join(d, base) for d in FIG_DIRS]
     for c in cands:
         if os.path.exists(c):
             return c
     return None
 
 
-def add_figure(doc, ctx, caption, path, label, num_text):
+def add_figure(doc, ctx, caption, path, label, num_text, note_follows=False):
     fp = find_fig(path)
     p = doc.add_paragraph()
     fmt_par(p, align='center', indent_chars=0, line=1.0, half_line_space=False, before_pt=6, after_pt=0,
             keep_next=True)
     if fp:
         from PIL import Image
-        w, h = Image.open(fp).size
+        im = Image.open(fp)
+        w, h = im.size
+        dpi = im.info.get('dpi', (0, 0))[0]
         max_w, max_h = 14.0, 19.0
-        width = max_w
+        # 按图的设计尺寸 1:1 插入（图内字号即纸面字号），超出版心才缩小
+        width = min(max_w, w / float(dpi) * 2.54) if dpi and dpi > 150 else max_w
         if h / float(w) * width > max_h:
             width = max_h * w / float(h)
         p.add_run().add_picture(fp, width=Cm(width))
     else:
         log('WARN 找不到图片: %s' % path)
-        set_run_font(p.add_run('【待补：图片 %s】' % path), highlight='yellow')
-        TODOS.append('【待补：图片 %s】' % path)
+        set_run_font(p.add_run('【待补：图片 %s】' % os.path.basename(path)), highlight='yellow')
     c = doc.add_paragraph()
-    fmt_par(c, align='center', indent_chars=0, line=1.5, half_line_space=False, before_pt=3, after_pt=6)
+    fmt_par(c, align='center', indent_chars=0, line=1.5, half_line_space=False, before_pt=3, after_pt=6,
+            keep_next=note_follows, keep_lines=True)
     emit_inline(ctx, c, '%s %s' % (num_text, caption), size=PT_WU)
 
 
@@ -588,7 +734,16 @@ def set_cell_border(cell, **kw):
     tcpr = cell._tc.get_or_add_tcPr()
     b = tcpr.find(qn('w:tcBorders'))
     if b is None:
-        b = OxmlElement('w:tcBorders'); tcpr.append(b)
+        b = OxmlElement('w:tcBorders')
+        anchor = None
+        for tag in ('w:shd', 'w:noWrap', 'w:tcMar', 'w:textDirection', 'w:tcFitText', 'w:vAlign', 'w:hideMark'):
+            anchor = tcpr.find(qn(tag))
+            if anchor is not None:
+                break
+        if anchor is not None:
+            anchor.addprevious(b)
+        else:
+            tcpr.append(b)
     for edge, sz in kw.items():
         el = b.find(qn('w:' + edge))
         if el is None:
@@ -600,80 +755,193 @@ def set_cell_border(cell, **kw):
             el.set(qn('w:val'), 'nil')
 
 
-def add_table(doc, ctx, caption, rows, num_text):
+def _disp(text, ctx):
+    """估算排版宽度用的可见文字。"""
+    text = tidy_spaces(text)
+    text = re.sub(r'@((?:fig|tbl|eq):[A-Za-z0-9_\-]+)', lambda m: ctx.labels.get(m.group(1), m.group(1)), text)
+    text = re.sub(r'\[@[^\]]+\]', '[00]', text)
+
+    def math(m):
+        t = m.group(1)
+        t = re.sub(r'\\(mathrm|mathbf|mathbb|mathcal|hat|bar|dot|tilde|operatorname|text)', '', t)
+        t = re.sub(r'\\(times|cdot|pm|le|ge|to|in)\b', '+', t)
+        t = re.sub(r'\\[,;!]', '', t)
+        t = re.sub(r'\\[A-Za-z]+', 'x', t)
+        return re.sub(r'[{}^_\\]', '', t)
+
+    text = re.sub(r'\$([^$]+)\$', math, text)
+    return text.replace('**', '').replace('<sup>', '').replace('</sup>', '').replace('<sub>', '').replace('</sub>', '')
+
+
+def _width(s):
+    """五号字下的宽度（twips）：汉字与全角 210，西文约 115。"""
+    return sum(210 if ord(c) > 0x2E7F or c in '“”‘’—…' else 115 for c in s)
+
+
+def column_widths(data, ncol, ctx, total=None):
+    total = total or TEXT_WIDTH_TWIPS
+    pad = 240
+    nat, mins = [], []
+    for ci in range(ncol):
+        cells = [_disp(r[ci], ctx) if ci < len(r) else '' for r in data]
+        nat.append(max(_width(c) for c in cells) + pad)
+        tokens = [t for c in cells for t in re.findall(r'[A-Za-z0-9_\-.+−×()]+', c)]
+        mins.append(max([420] + [_width(t) for t in tokens]) + pad)
+    if sum(nat) <= total:
+        return [int(n * total / float(sum(nat))) for n in nat]
+    fixed = {}
+    while True:
+        rest = [i for i in range(ncol) if i not in fixed]
+        share = (total - sum(fixed.values())) / float(len(rest))
+        small = [i for i in rest if nat[i] <= share]
+        if not small:
+            break
+        for i in small:
+            fixed[i] = nat[i]
+    rest = [i for i in range(ncol) if i not in fixed]
+    left = total - sum(fixed.values())
+    base = sum(mins[i] for i in rest)
+    extra = sum(max(nat[i] - mins[i], 1) for i in rest)
+    widths = [0] * ncol
+    for i in range(ncol):
+        if i in fixed:
+            widths[i] = fixed[i]
+        else:
+            widths[i] = mins[i] + (left - base) * max(nat[i] - mins[i], 1) / float(extra)
+    if sum(widths) > total or min(widths) <= 0 or left < base:
+        widths = [w * total / float(sum(widths)) for w in widths]
+    return [int(w) for w in widths]
+
+
+def _tblpr_set(t, widths, title=None, margins=None):
+    """固定列宽；写入 tblCaption 供 Word 端识别数据表。"""
+    tblpr = t._tbl.tblPr
+    for tag in ('w:tblStyle', 'w:tblW', 'w:jc', 'w:tblBorders', 'w:tblLayout', 'w:tblCellMar', 'w:tblLook',
+                'w:tblCaption'):
+        for el in tblpr.findall(qn(tag)):
+            tblpr.remove(el)
+    els = ['<w:tblW %s w:type="dxa" w:w="%d"/>' % (nsdecls('w'), sum(widths)),
+           '<w:jc %s w:val="center"/>' % nsdecls('w'),
+           '<w:tblBorders %s>%s</w:tblBorders>' % (nsdecls('w'), ''.join(
+               '<w:%s w:val="nil"/>' % e for e in ('top', 'left', 'bottom', 'right', 'insideH', 'insideV'))),
+           '<w:tblLayout %s w:type="fixed"/>' % nsdecls('w')]
+    if margins is not None:
+        els.append('<w:tblCellMar %s><w:left w:w="%d" w:type="dxa"/><w:right w:w="%d" w:type="dxa"/></w:tblCellMar>'
+                   % (nsdecls('w'), margins, margins))
+    if title:
+        els.append('<w:tblCaption %s w:val="%s"/>' % (nsdecls('w'), title))
+    for x in els:
+        tblpr.append(parse_xml(x))
+    grid = t._tbl.tblGrid.findall(qn('w:gridCol'))
+    for g, w in zip(grid, widths):
+        g.set(qn('w:w'), str(w))
+    for tr in t._tbl.findall(qn('w:tr')):
+        for tc, w in zip(tr.findall(qn('w:tc')), widths):
+            tcw = tc.get_or_add_tcPr().get_or_add_tcW()
+            tcw.set(qn('w:type'), 'dxa'); tcw.set(qn('w:w'), str(w))
+
+
+def _row_flags(row, header):
+    trpr = row._tr.get_or_add_trPr()
+    trpr.append(OxmlElement('w:cantSplit'))
+    if header:
+        trpr.append(OxmlElement('w:tblHeader'))
+
+
+def _build_table(doc, ctx, data, ncol, widths, title, keep_after):
+    t = doc.add_table(rows=len(data), cols=ncol)
+    for ri, row in enumerate(data):
+        _row_flags(t.rows[ri], ri == 0)
+        for ci in range(ncol):
+            cell = t.cell(ri, ci)
+            txt = row[ci] if ci < len(row) else ''
+            p = cell.paragraphs[0]
+            fmt_par(p, align='center', indent_chars=0, line=1.0, half_line_space=False, before_pt=2, after_pt=2,
+                    keep_next=ri < len(data) - 1 or keep_after)
+            emit_inline(ctx, p, txt, size=PT_WU)
+            cell.vertical_alignment = docx.enum.table.WD_CELL_VERTICAL_ALIGNMENT.CENTER
+    _tblpr_set(t, widths, title=title)
+    for ci in range(ncol):                        # 三线表：顶、底 1.5 磅，表头下 0.75 磅
+        set_cell_border(t.cell(0, ci), top=12, bottom=6)
+        set_cell_border(t.cell(len(data) - 1, ci), bottom=12)
+    return t
+
+
+def add_table(doc, ctx, caption, rows, num_text, note_follows=False):
     data = [split_row(r) for r in rows]
     data = [r for r in data if not all(re.match(r'^:?-{2,}:?$', c or '--') for c in r)]
     if not data:
         return
     ncol = max(len(r) for r in data)
+    ctx.ntable += 1
+    idx = ctx.ntable
     if caption is not None:
         c = doc.add_paragraph()
         fmt_par(c, align='center', indent_chars=0, line=1.5, half_line_space=False, before_pt=6, after_pt=3,
-                keep_next=True)
+                keep_next=True, keep_lines=True)
         emit_inline(ctx, c, '%s %s' % (num_text, caption), size=PT_WU)
-    t = doc.add_table(rows=len(data), cols=ncol)
-    t.alignment = docx.enum.table.WD_TABLE_ALIGNMENT.CENTER
-    tblpr = t._tbl.tblPr
-    for el in tblpr.findall(qn('w:tblStyle')):
-        tblpr.remove(el)
-    tw = tblpr.find(qn('w:tblW'))
-    if tw is None:
-        tw = OxmlElement('w:tblW'); tblpr.append(tw)
-    tw.set(qn('w:type'), 'pct'); tw.set(qn('w:w'), '5000')
-    borders = parse_xml(
-        '<w:tblBorders %s><w:top w:val="single" w:sz="12" w:space="0" w:color="000000"/>'
-        '<w:left w:val="nil"/><w:bottom w:val="single" w:sz="12" w:space="0" w:color="000000"/>'
-        '<w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders>' % nsdecls('w'))
-    for el in tblpr.findall(qn('w:tblBorders')):
-        tblpr.remove(el)
-    tblpr.append(borders)
-    for ri, row in enumerate(data):
-        for ci in range(ncol):
-            cell = t.cell(ri, ci)
-            txt = row[ci] if ci < len(row) else ''
-            p = cell.paragraphs[0]
-            fmt_par(p, align='center', indent_chars=0, line=1.0, half_line_space=False, before_pt=2, after_pt=2)
-            emit_inline(ctx, p, txt, size=PT_WU)
-            cell.vertical_alignment = docx.enum.table.WD_CELL_VERTICAL_ALIGNMENT.CENTER
-            if ri == 0:
-                set_cell_border(cell, top=12, bottom=6)
-            if ri == len(data) - 1:
-                set_cell_border(cell, bottom=12)
-    # 表后留一点空
+    widths = column_widths(data, ncol, ctx)
+    cuts = sorted(TABLE_SPLITS.get(idx, []))      # 跨页处（原表行号，0 起）
+    starts = [1] + cuts
+    ends = cuts + [len(data)]
+    for k, (a, b) in enumerate(zip(starts, ends)):
+        if k:
+            c = doc.add_paragraph()
+            fmt_par(c, align='center', indent_chars=0, line=1.5, half_line_space=False, before_pt=0, after_pt=3,
+                    keep_next=True, page_break_before=True)
+            emit_inline(ctx, c, '续%s' % num_text, size=PT_WU)
+        _build_table(doc, ctx, [data[0]] + data[a:b], ncol, widths,
+                     'data:%d:%d' % (idx, a), note_follows and b == len(data))
+    if not note_follows:
+        add_gap(doc)
+
+
+def add_gap(doc):
+    """表后留一点空。"""
     sp = doc.add_paragraph()
     fmt_par(sp, indent_chars=0, line=1.0, half_line_space=False, before_pt=0, after_pt=0)
     set_run_font(sp.add_run(''), size=5)
 
 
 def add_equation(doc, ctx, latex, num_text):
-    p = doc.add_paragraph()
-    fmt_par(p, align='left', indent_chars=0)
-    ppr = p._p.get_or_add_pPr()
-    tabs = parse_xml('<w:tabs %s><w:tab w:val="center" w:pos="%d"/><w:tab w:val="right" w:pos="%d"/></w:tabs>'
-                     % (nsdecls('w'), TEXT_WIDTH_TWIPS // 2, TEXT_WIDTH_TWIPS))
-    sp = ppr.find(qn('w:spacing'))
-    sp.addprevious(tabs)
-    set_run_font(p.add_run('\t'))
-    om = ctx.omml.get(latex)
+    """无框三栏表：公式按独立公式样式居中，编号右对齐；公式过长时在中栏内换行，编号不折行。"""
+    side = 760
+    widths = [side, TEXT_WIDTH_TWIPS - 2 * side, side]
+    t = doc.add_table(rows=1, cols=3)
+    _row_flags(t.rows[0], False)
+    for ci in range(3):
+        cell = t.cell(0, ci)
+        cell.vertical_alignment = docx.enum.table.WD_CELL_VERTICAL_ALIGNMENT.CENTER
+        fmt_par(cell.paragraphs[0], align='right' if ci == 2 else 'center', indent_chars=0, line=1.0)
+    om = ctx.omml_disp.get(latex)
+    p = t.cell(0, 1).paragraphs[0]
     if om is not None:
-        p._p.append(copy.deepcopy(om))
+        para = parse_xml('<m:oMathPara xmlns:m="%s"><m:oMathParaPr><m:jc m:val="center"/></m:oMathParaPr>'
+                         '</m:oMathPara>' % M_NS)
+        para.append(sized_math(om, PT_XIAOSI))
+        p._p.append(para)
     else:
         set_run_font(p.add_run(latex), italic=True)
-    set_run_font(p.add_run('\t' + num_text))
+    set_run_font(t.cell(0, 2).paragraphs[0].add_run(num_text))
+    _tblpr_set(t, widths, title='eq', margins=0)
 
 
-def emit_chapter(doc, ctx, num, title, blocks):
-    add_heading(doc, ctx, 1, title, '%s.' % num, page_break=True)
+def emit_blocks(doc, ctx, num, blocks, dot_eq=None):
+    """输出一章（或附录）的内容。"""
     h2 = h3 = h4 = 0
     nf = nt = ne = 0
-    for b in blocks:
+    prev = None
+    for i, b in enumerate(blocks):
         kind = b[0]
+        nxt = blocks[i + 1] if i + 1 < len(blocks) else None
         if kind == 'h':
             level = b[1]
             text = strip_manual_number(level, b[2])
             if level == 1:
                 continue
-            if level == 2:
+            if num == 'A':
+                add_heading(doc, ctx, min(level, 3), b[2])
+            elif level == 2:
                 h2 += 1; h3 = 0; h4 = 0
                 add_heading(doc, ctx, 2, text, '%s.%d' % (num, h2))
             elif level == 3:
@@ -683,22 +951,38 @@ def emit_chapter(doc, ctx, num, title, blocks):
                 h4 += 1
                 add_heading(doc, ctx, 4, text, '（%d）' % h4)
         elif kind == 'p':
-            add_body_par(doc, ctx, b[1])
+            if is_note(b) and prev in ('img', 'tbl', 'note'):
+                add_note(doc, ctx, b[1], keep_next=is_note(nxt))
+                if prev != 'img' and not is_note(nxt):
+                    add_gap(doc)
+                prev = 'note'
+                continue
+            # 公式后的“其中 / 式中”顶格接排
+            flush_left = prev == 'eq' and re.match(r'^\s*(其中|式中)', b[1])
+            add_body_par(doc, ctx, b[1], indent=0 if flush_left else 2)
         elif kind == 'list':
             for k, it in enumerate(b[2]):
                 add_body_par(doc, ctx, ('（%d）' % (k + 1) if b[1] else '') + it)
+        elif kind == 'code':
+            add_code(doc, b[1])
         elif kind == 'img':
             nf += 1
-            add_figure(doc, ctx, b[1], b[2], b[3], '图 %s-%d' % (num, nf))
+            add_figure(doc, ctx, b[1], b[2], b[3], '图 %s-%d' % (num, nf), note_follows=is_note(nxt))
         elif kind == 'tbl':
             if b[1] is not None:
                 nt += 1
             else:
-                log('WARN 第 %s 章有无表题的表格' % num)
-            add_table(doc, ctx, b[1], b[3], '表 %s-%d' % (num, nt))
+                log('WARN %s 章有无表题的表格' % num)
+            add_table(doc, ctx, b[1], b[3], '表 %s-%d' % (num, nt), note_follows=is_note(nxt))
         elif kind == 'eq':
             ne += 1
             add_equation(doc, ctx, b[1], '(%s-%d)' % (num, ne))
+        prev = kind
+
+
+def emit_chapter(doc, ctx, num, title, blocks):
+    add_heading(doc, ctx, 1, title, '%s.' % num, page_break=True)
+    emit_blocks(doc, ctx, num, blocks)
 
 
 # ----------------------------------------------------------------------------
@@ -753,6 +1037,21 @@ def fill_cell(tc, text, proto_r):
     t = OxmlElement('w:t'); t.text = text; t.set(qn('xml:space'), 'preserve')
     r.append(t)
     p.append(r)
+    # 各栏统一居中、无首行缩进
+    ppr = p.find(qn('w:pPr'))
+    if ppr is None:
+        ppr = OxmlElement('w:pPr'); p.insert(0, ppr)
+    for tag in ('w:ind', 'w:jc'):
+        for el in ppr.findall(qn(tag)):
+            ppr.remove(el)
+    new = [parse_xml('<w:ind %s w:leftChars="0" w:left="0" w:firstLineChars="0" w:firstLine="0"/>' % nsdecls('w')),
+           parse_xml('<w:jc %s w:val="center"/>' % nsdecls('w'))]
+    mark = ppr.find(qn('w:rPr'))
+    for el in new:
+        if mark is not None:
+            mark.addprevious(el)
+        else:
+            ppr.append(el)
 
 
 def prepare_front(doc):
@@ -828,6 +1127,19 @@ def prepare_front(doc):
                     done = True
             if not done:
                 log('WARN 诚信声明中未能填入题目')
+            closed = False                        # 去掉“》”与后文之间的空格
+            for r in runs:
+                t = run_text(r)
+                if '》' in t:
+                    closed = True
+                    t = re.sub(r'》\s+', '》', t)
+                    set_r_text(r, t)
+                    if not t.endswith('》'):
+                        break
+                elif closed and t:
+                    set_r_text(r, t.lstrip())
+                    if t.strip():
+                        break
     # 封面信息表
     cover = tables[0]
     rows = cover.findall(qn('w:tr'))
@@ -840,9 +1152,6 @@ def prepare_front(doc):
     for tr in rows:
         tcs = tr.findall(qn('w:tc'))
         lab = ptext(tcs[0]).replace(' ', '').replace('\u3000', '')
-        if '日期' in lab:
-            fill_cell(tcs[1], PLACEHOLDER, proto)
-            continue
         fill_cell(tcs[1], PLACEHOLDER, proto)
     # AI 声明基本信息表
     info = tables[1]
@@ -873,7 +1182,7 @@ def style_toc(doc):
             ppr.remove(el)
         ppr.append(parse_xml('<w:tabs %s><w:tab w:val="right" w:leader="dot" w:pos="%d"/></w:tabs>'
                              % (nsdecls('w'), TEXT_WIDTH_TWIPS)))
-        ppr.append(parse_xml('<w:spacing %s w:before="40" w:after="40" w:line="360" w:lineRule="auto"/>' % nsdecls('w')))
+        ppr.append(parse_xml('<w:spacing %s w:before="0" w:after="0" w:line="360" w:lineRule="auto"/>' % nsdecls('w')))
         ppr.append(parse_xml('<w:ind %s w:leftChars="%d" w:left="%d" w:firstLineChars="0" w:firstLine="0"/>'
                              % (nsdecls('w'), left * 100, left * 280)))
         ppr.append(parse_xml('<w:jc %s w:val="distribute"/>' % nsdecls('w')))
@@ -897,6 +1206,7 @@ def add_toc(doc, ctx):
         add_field(q, ' PAGEREF %s \\h ' % bm, size=PT_SI, placeholder='I')
     q = doc.add_paragraph(style='toc 1')
     add_field(q, ' TOC \\o "1-3" \\h \\z \\u ', size=PT_SI, placeholder='（目录将在 Word 更新域后生成）')
+    return q
 
 
 def add_abstracts(doc, ctx, md):
@@ -959,11 +1269,11 @@ def add_references(doc, ctx):
     add_heading(doc, ctx, 1, '参考文献', page_break=True)
     for i, key in enumerate(ctx.cite_order):
         entry = ctx.refs.get(key, '【待补：文献 %s 的著录信息】' % key)
-        if key not in ctx.refs:
-            TODOS.append('【待补：文献 %s 的著录信息】' % key)
+        # 长网址允许在“/”后换行
+        entry = re.sub(r'https?://[^\s\u4e00-\u9fff【】]+', lambda m: m.group(0).replace('/', '/\u200b'), entry)
         p = doc.add_paragraph()
         fmt_par(p, align='justify', indent_chars=0, half_line_space=False, before_pt=3, after_pt=3)
-        emit_inline(ctx, p, '[%d]%s' % (i + 1, entry), cn='楷体', size=PT_WU)
+        emit_inline(ctx, p, '[%d]%s' % (i + 1, entry), cn='楷体', size=PT_WU, tidy=False)
     unused = [k for k in ctx.refs if k not in ctx.cite_order]
     if unused:
         log('INFO 文献表中未被正文引用（不输出）的条目 %d 条: %s' % (len(unused), ', '.join(unused)))
@@ -993,45 +1303,75 @@ def count_words(text):
     return cjk, latin
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument('--out', default='thesis_draft_v0.docx')
-    ap.add_argument('--no-word', action='store_true', help='不调用 Word 更新目录和导出 PDF')
-    args = ap.parse_args()
-    if not os.path.isdir(OUT_DIR):
-        os.makedirs(OUT_DIR)
+def collect_todos(ctx, files):
+    """从源稿（带行号）和被引用的文献条目汇总待补、待核对标记。"""
+    out = []
+    for path in files:
+        if not os.path.exists(path):
+            continue
+        md = re.sub(r'<!--.*?-->', lambda m: '\n' * m.group(0).count('\n'), read(path), flags=re.S)
+        for n, ln in enumerate(md.split('\n'), 1):
+            for t in RE_TODO.findall(ln):
+                out.append('%s:%d  %s' % (os.path.basename(path), n, t))
+    for fn in ('refs.md', 'refs_extra.md'):
+        path = src_path(fn)
+        if not os.path.exists(path):
+            continue
+        for n, ln in enumerate(read(path).split('\n'), 1):
+            m = re.match(r'^-\s*\[@([^\]]+)\]', ln)
+            if m and m.group(1).strip() in ctx.cite_order:
+                for t in RE_TODO.findall(ln):
+                    out.append('%s:%d  %s' % (fn, n, t))
+    for k in ctx.cite_order:
+        if k not in ctx.refs:
+            out.append('refs.md  【待补：文献 %s 的著录信息】' % k)
+    return out
 
+
+def scrub_metadata(path):
+    """作者、最后修改者写成 AUTHOR，清掉单位等字段（Word 保存时会写入本机用户名）。"""
+    zin = zipfile.ZipFile(path)
+    items = [(i, zin.read(i.filename)) for i in zin.infolist()]
+    zin.close()
+    with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED) as z:
+        for info, data in items:
+            if info.filename == 'docProps/core.xml':
+                t = data.decode('utf-8')
+                for tag, val in (('dc:creator', AUTHOR), ('cp:lastModifiedBy', AUTHOR), ('dc:title', TITLE_CN),
+                                 ('dc:subject', ''), ('cp:keywords', ''), ('dc:description', ''), ('cp:category', '')):
+                    t = re.sub(r'<%s(\s[^>]*)?(/>|>.*?</%s>)' % (tag, tag),
+                               lambda m: '<%s>%s</%s>' % (tag, val, tag), t, flags=re.S)
+                data = t.encode('utf-8')
+            elif info.filename == 'docProps/app.xml':
+                t = data.decode('utf-8')
+                t = re.sub(r'<(Company|Manager)>.*?</\1>', r'<\1></\1>', t, flags=re.S)
+                data = t.encode('utf-8')
+            z.writestr(info, data)
+
+
+def run_word(out, pdf):
+    """更新域、导出 PDF；返回跨页数据表 {表序号: 续表起始行}。"""
+    ps1 = os.path.join(HERE, 'docx2pdf.ps1')
+    splits = {}
+    r = subprocess.check_output(['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ps1,
+                                 '-In', out, '-Out', pdf, '-UpdateFields'], stderr=subprocess.STDOUT)
+    text = r.decode('mbcs', 'replace')
+    for m in re.finditer(r'split=data:(\d+):(\d+) row=(\d+)', text):
+        idx, start, row = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        cut = start + row - 2          # 该段表第 row 行（含表头，1 起）对应的原表行号
+        cut -= 3                       # 给表题 / “续表”行留出位置
+        if cut > start:
+            splits.setdefault(idx, cut)
+    m = re.search(r'pages=(\d+)', text)
+    log('Word: 共 %s 页' % (m.group(1) if m else '?'))
+    return splits
+
+
+def build(args, chapters_in):
+    """组装一次 docx。返回 (ctx, chapters, stats, 摘要, 致谢)。"""
+    chapters, stats, abs_md, ack_md, app_md = chapters_in
     ctx = Ctx()
     load_refs(ctx)
-
-    # 读各章
-    chapters = []
-    stats = []
-    for idx, (fn, default_title, outline) in enumerate(CHAPTERS):
-        num = str(idx + 1)
-        path = os.path.join(ROOT, fn)
-        if os.path.exists(path):
-            md = read(path)
-            blocks = parse_blocks(md)
-            title = default_title
-            for b in blocks:
-                if b[0] == 'h' and b[1] == 1:
-                    title = strip_manual_number(1, b[2]); break
-            stats.append((fn, count_words(md)))
-        else:
-            log('INFO 缺少 %s，用占位大纲代替' % fn)
-            title = default_title
-            blocks = []
-            for s in outline:
-                blocks.append(('h', 2, s))
-                blocks.append(('p', '【待补：本节由另一位主笔撰写，合稿时替换】'))
-            stats.append((fn + '（占位）', (0, 0)))
-        chapters.append((num, title, blocks))
-
-    abs_md = read(os.path.join(ROOT, 'ch0_abstract.md')) if os.path.exists(os.path.join(ROOT, 'ch0_abstract.md')) else ''
-    ack_md = read(os.path.join(ROOT, 'ack.md')) if os.path.exists(os.path.join(ROOT, 'ack.md')) else ''
-    app_md = read(os.path.join(ROOT, 'appendix.md')) if os.path.exists(os.path.join(ROOT, 'appendix.md')) else ''
-
     scan_inline(ctx, abs_md)
     del ctx.cite_order[:]            # 摘要不引文献；引用顺序从正文起算
     first_pass(ctx, chapters)
@@ -1041,18 +1381,15 @@ def main():
     scan_inline(ctx, ack_md)
     convert_math(ctx)
 
-    # 组装
-    doc = docx.Document(TEMPLATE)
+    doc = docx.Document(args.template)
     sect1, sect2 = prepare_front(doc)
     style_toc(doc)
-    add_toc(doc, ctx)
-    end_section(doc, sect1)
+    # 分节符直接挂在目录域末段上：另起空段会在目录恰好排满时多出一张空白页
+    add_toc(doc, ctx)._p.get_or_add_pPr().append(sect1)
     add_abstracts(doc, ctx, abs_md)
     end_section(doc, sect2)
-    first = True
     for num, title, blocks in chapters:
         emit_chapter(doc, ctx, num, title, blocks)
-        first = False
     add_references(doc, ctx)
     add_heading(doc, ctx, 1, '致谢', page_break=True)
     for b in parse_blocks(ack_md):
@@ -1064,36 +1401,101 @@ def main():
             if b[0] == 'h' and b[1] == 1:
                 title = b[2]; break
         add_heading(doc, ctx, 1, title, page_break=True)
-        nf = nt = ne = 0
-        for b in app_blocks:
-            if b[0] == 'h' and b[1] > 1:
-                add_heading(doc, ctx, min(b[1], 3), b[2])
-            elif b[0] == 'p':
-                add_body_par(doc, ctx, b[1])
-            elif b[0] == 'img':
-                nf += 1; add_figure(doc, ctx, b[1], b[2], b[3], '图 A-%d' % nf)
-            elif b[0] == 'tbl':
-                nt += 1; add_table(doc, ctx, b[1], b[3], '表 A-%d' % nt)
-            elif b[0] == 'eq':
-                ne += 1; add_equation(doc, ctx, b[1], '(A-%d)' % ne)
+        emit_blocks(doc, ctx, 'A', app_blocks)
     fix_body_footer(doc)
-    # 首章不需要 pageBreakBefore（分节符已换页）——保留也无害：Word 不会产生空页
+    doc.core_properties.author = AUTHOR
+    doc.core_properties.last_modified_by = AUTHOR
+    doc.core_properties.title = TITLE_CN
+    doc.save(args.out_path)
+    return ctx
 
-    out = os.path.join(OUT_DIR, args.out)
-    doc.save(out)
-    log('已生成 %s' % out)
 
-    # 用 Word 更新目录、页码并导出 PDF
+def main():
+    global SRC
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--src', default=ROOT, help='源稿目录（默认 thesis_draft/）')
+    ap.add_argument('--template', default=os.environ.get('THESIS_TEMPLATE'),
+                    help='学校格式范例 docx；也可用环境变量 THESIS_TEMPLATE')
+    ap.add_argument('--out', default='thesis_draft.docx', help='文件名（写到 build/out/）或完整路径')
+    ap.add_argument('--fig-dir', action='append', default=[], help='额外的找图目录，可重复')
+    ap.add_argument('--no-word', action='store_true', help='不调用 Word 更新目录和导出 PDF')
+    ap.add_argument('--pdf', help='PDF 输出路径（默认与 docx 同名同目录）')
+    args = ap.parse_args()
+    if not args.template:
+        sys.exit('错误：没有给出范例模板。用 --template <范例.docx> 或设置环境变量 THESIS_TEMPLATE。')
+    args.template = os.path.abspath(args.template)
+    if not os.path.isfile(args.template):
+        sys.exit('错误：找不到范例模板: %s' % args.template)
+    SRC = os.path.abspath(args.src)
+    if not os.path.isdir(SRC):
+        sys.exit('错误：源稿目录不存在: %s' % SRC)
+    FIG_DIRS[:] = [os.path.join(SRC, 'figs'), os.path.join(ROOT, 'figs')] + [os.path.abspath(d) for d in args.fig_dir]
+    args.out_path = os.path.abspath(args.out if os.path.dirname(args.out) else os.path.join(OUT_DIR, args.out))
+    if not os.path.isdir(OUT_DIR):
+        os.makedirs(OUT_DIR)
+
+    # 读各章
+    chapters = []
+    stats = []
+    for idx, (fn, default_title, outline) in enumerate(CHAPTERS):
+        num = str(idx + 1)
+        path = os.path.join(SRC, fn)
+        if os.path.exists(path):
+            md = read(path)
+            blocks = parse_blocks(md)
+            title = default_title
+            for b in blocks:
+                if b[0] == 'h' and b[1] == 1:
+                    title = strip_manual_number(1, b[2]); break
+            stats.append((fn, count_words(md)))
+        else:
+            log('WARN 缺少 %s，用占位大纲代替' % fn)
+            title = default_title
+            blocks = []
+            for h in outline:
+                blocks.append(('h', 2, h))
+                blocks.append(('p', '【待补：本节尚无源稿】'))
+            stats.append((fn + '（占位）', (0, 0)))
+        chapters.append((num, title, blocks))
+
+    def opt(name):
+        path = src_path(name) if not name.startswith('ch') else os.path.join(SRC, name)
+        return read(path) if os.path.exists(path) else ''
+
+    abs_md, ack_md, app_md = opt('ch0_abstract.md'), opt('ack.md'), opt('appendix.md')
+    inputs = (chapters, stats, abs_md, ack_md, app_md)
+
+    TABLE_SPLITS.clear()
+    ctx = build(args, inputs)
     if not args.no_word:
-        pdf = os.path.splitext(out)[0] + '.pdf'
-        ps1 = os.path.join(HERE, 'docx2pdf.ps1')
+        pdf = os.path.abspath(args.pdf) if args.pdf else os.path.splitext(args.out_path)[0] + '.pdf'
         try:
-            r = subprocess.check_output(['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ps1,
-                                         '-In', out, '-Out', pdf, '-UpdateFields'], stderr=subprocess.STDOUT)
-            log('Word: ' + r.decode('mbcs', 'replace').strip())
-            log('已导出 %s' % pdf)
+            for attempt in range(6):
+                splits = run_word(args.out_path, pdf)
+                new = [(k, v) for k, v in splits.items() if v not in TABLE_SPLITS.get(k, [])]
+                if not new:
+                    break
+                for k, v in new:
+                    TABLE_SPLITS.setdefault(k, []).append(v)
+                    log('INFO 第 %d 个数据表一页放不下，在原表第 %d 行处断开并加“续表”' % (k, v))
+                ctx = build(args, inputs)
+            log('已导出 %s' % os.path.basename(pdf))
         except Exception as ex:
             log('WARN 调用 Word 失败（目录需在 Word 中手工按 Ctrl+A、F9 更新）: %r' % ex)
+            if hasattr(ex, 'output'):
+                log(ex.output.decode('mbcs', 'replace'))
+    scrub_metadata(args.out_path)
+    log('已生成 %s' % os.path.basename(args.out_path))
+
+    TODOS[:] = collect_todos(ctx, [os.path.join(SRC, 'ch0_abstract.md')]
+                             + [os.path.join(SRC, c[0]) for c in CHAPTERS]
+                             + [src_path('appendix.md'), src_path('ack.md')])
+    TODOS.append('封面与声明页  %s栏由作者本人填写、手签' % PLACEHOLDER)
+    stem = os.path.splitext(os.path.basename(args.out_path))[0]
+    todo_path = os.path.join(HERE, 'todo_list.txt') if SRC == ROOT else os.path.join(OUT_DIR, 'todo_list_%s.txt' % stem)
+    with io.open(todo_path, 'w', encoding='utf-8') as f:
+        f.write('\n'.join(TODOS) + '\n')
+    log('待补清单 %d 条: %s' % (len(TODOS), todo_path))
 
     # 构建报告
     rep = ['# 构建报告', '']
@@ -1111,11 +1513,10 @@ def main():
     rep.append('- 预印本（[EB/OL]） %d 条' % sum(1 for k in ctx.cite_order if '[EB/OL]' in ctx.refs.get(k, '')))
     rep += ['', '## 待补与待核对（%d 处）' % len(TODOS)] + ['- ' + t for t in TODOS]
     rep += ['', '## 构建日志'] + ['- ' + l for l in LOG]
-    with io.open(os.path.join(OUT_DIR, 'build_report.md'), 'w', encoding='utf-8') as f:
+    report = os.path.join(OUT_DIR, 'build_report_%s.md' % stem)
+    with io.open(report, 'w', encoding='utf-8') as f:
         f.write('\n'.join(rep) + '\n')
-    with io.open(os.path.join(OUT_DIR, 'todo_list.txt'), 'w', encoding='utf-8') as f:
-        f.write('\n'.join(TODOS) + '\n')
-    log('构建报告: %s' % os.path.join(OUT_DIR, 'build_report.md'))
+    log('构建报告: %s' % report)
 
 
 if __name__ == '__main__':
