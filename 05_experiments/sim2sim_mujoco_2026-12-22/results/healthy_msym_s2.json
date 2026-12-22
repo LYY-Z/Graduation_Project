@@ -1,0 +1,38 @@
+{
+ "net": "msym",
+ "train_seed": 2,
+ "scenario_seed": 1,
+ "n_per_class": 1000,
+ "opts": {
+  "friction": "static",
+  "impratio": 1.0,
+  "noise": true,
+  "dr": true,
+  "vlimit": true
+ },
+ "mujoco": "4.2.0",
+ "seconds": 108.9,
+ "all": {
+  "n": 1000,
+  "success": 0.986,
+  "alive_end": 1.0,
+  "upright_nocontact": 1.0,
+  "along_ratio": 0.9504646214526679,
+  "verr_xy": 0.17526148883634085,
+  "cmd_mean": 0.7699422067435743,
+  "yawrate_abs": 0.007221443966115646
+ },
+ "classes": [
+  {
+   "dead": [],
+   "n": 1000,
+   "success": 0.986,
+   "alive_end": 1.0,
+   "upright_nocontact": 1.0,
+   "along_ratio": 0.9504646214526679,
+   "verr_xy": 0.17526148883634085,
+   "cmd_mean": 0.7699422067435743,
+   "yawrate_abs": 0.007221443966115646
+  }
+ ]
+}

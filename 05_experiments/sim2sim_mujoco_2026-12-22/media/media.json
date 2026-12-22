@@ -1,0 +1,38 @@
+{
+ "phc": {
+  "success": true,
+  "alive_end": true,
+  "upright_nocontact": true,
+  "fall_step": -1,
+  "along": 0.7108015953802849,
+  "cmd": 0.8821472772018615,
+  "wz": 0.011090400545949423,
+  "verr": 0.2570004508761664,
+  "fric_mult": 3.7230158730158727,
+  "mass_add": -0.9437254448921353
+ },
+ "msym": {
+  "success": true,
+  "alive_end": true,
+  "upright_nocontact": true,
+  "fall_step": -1,
+  "along": 0.7299570912726003,
+  "cmd": 0.8821472772018615,
+  "wz": 0.0053791859724258905,
+  "verr": 0.18856392864148883,
+  "fric_mult": 3.7230158730158727,
+  "mass_add": -0.9437254448921353
+ },
+ "lsc": {
+  "success": true,
+  "alive_end": true,
+  "upright_nocontact": true,
+  "fall_step": -1,
+  "along": 0.7631409291911638,
+  "cmd": 0.8821472772018615,
+  "wz": 0.004276719499845823,
+  "verr": 0.15836465277054643,
+  "fric_mult": 3.7230158730158727,
+  "mass_add": -0.9437254448921353
+ }
+}
