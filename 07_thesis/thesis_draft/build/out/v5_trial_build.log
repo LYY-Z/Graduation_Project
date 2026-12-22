@@ -1,0 +1,11 @@
+INFO ack.md 不在源稿目录，使用 thesis_draft/ 下的版本
+WARN 未定义的图表公式标签: tbl:c4-params
+WARN 未定义的图表公式标签: tbl:c5-judge
+WARN 未定义的图表公式标签: tbl:c5-flag
+INFO 文献表中未被正文引用（不输出）的条目 11 条: li2026scaling, mittal2023orbit, osband2023epinet, liu2022limping, turrisi2026moeft, su2024symmetry, hakoda2026symmetry, liu2025mash, guo2023demos, jiang2021plr, unitree2026go2w
+Word: 共 55 页
+已导出 thesis_draft_v5_trial.pdf
+已生成 thesis_draft_v5_trial.docx
+INFO ack.md 不在源稿目录，使用 thesis_draft/ 下的版本
+待补清单 80 条: D:\LYY\Graduation_Project\07_thesis\thesis_draft\build\out\todo_list_thesis_draft_v5_trial.txt
+构建报告: D:\LYY\Graduation_Project\07_thesis\thesis_draft\build\out\build_report_thesis_draft_v5_trial.md

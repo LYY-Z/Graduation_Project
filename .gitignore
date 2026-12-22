@@ -58,3 +58,9 @@ MUJOCO_LOG.TXT
 05_experiments/final_results/*/READ_LOG.txt
 05_experiments/final_results/*/indep_h1.py
 05_experiments/final_results/*/run*.log
+
+# 合稿产物含学校版式，不入库
+07_thesis/thesis_draft/build/out/*.docx
+07_thesis/thesis_draft/build/out/*.pdf
+07_thesis/thesis_draft/build/out/*pages*/
+07_thesis/thesis_draft/v5_filled*/

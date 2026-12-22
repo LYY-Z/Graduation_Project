@@ -3,7 +3,8 @@
 param(
     [Parameter(Mandatory = $true)][string]$In,
     [Parameter(Mandatory = $true)][string]$Out,
-    [switch]$UpdateFields
+    [switch]$UpdateFields,
+    [switch]$Float        # 版面回填与参考文献末页收紧（随后须由调用方还原前置节页眉页脚，再不带 -Float 重跑一次）
 )
 $word = New-Object -ComObject Word.Application
 $word.Visible = $false
@@ -13,6 +14,99 @@ try {
     if ($UpdateFields) {
         foreach ($toc in $doc.TablesOfContents) { $toc.Update() }
         $doc.Fields.Update() | Out-Null
+
+        if ($Float) {
+        # 版面回填：图或表放不下而整块移到下页、前页留下大空白时，把块后的正文段落提到块前
+        $doc.Repaginate()
+        $bottom = $doc.Sections.Last.PageSetup.PageHeight - $doc.Sections.Last.PageSetup.BottomMargin
+        $lastSec = $doc.Sections.Count
+        $blocks = @()                                  # 每项：块起始段、块末尾位置（用 Range 记录，插入后自动平移）
+        foreach ($s in $doc.InlineShapes) {
+            if ($s.Range.Information(2) -ne $lastSec) { continue }
+            $p = $s.Range.Paragraphs.Item(1)
+            $cap = $p.Next(1)
+            $blocks += ,@($p.Range, $doc.Range($p.Range.Start, $cap.Range.End), 'fig')
+        }
+        foreach ($t in $doc.Tables) {
+            if ($t.Title -like 'data:*:1') {
+                $cap = $t.Range.Paragraphs.Item(1).Previous(1)
+                $blocks += ,@($cap.Range, $doc.Range($cap.Range.Start, $t.Range.End), 'tbl')
+            }
+        }
+        $blocks = $blocks | Sort-Object { $_[1].Start }
+        foreach ($b in $blocks) {
+            for ($n = 0; $n -lt 8; $n++) {
+                $doc.Repaginate()
+                if ($b[1].Text -match '\[\d') { break }       # 块内有文献引用，移动会打乱引用顺序
+                $head = $doc.Range($b[1].Start, $b[1].Start)
+                $prev = $head.Paragraphs.Item(1).Previous(1)
+                if ($null -eq $prev) { break }
+                $tail = $doc.Range($prev.Range.End - 1, $prev.Range.End - 1)
+                if ($tail.Information(3) -ge $head.Information(3)) { break }
+                $gap = $bottom - $tail.Information(6) - 24
+                if ($gap -lt 150) { break }
+                # 块之后的第一个正文段（跳过表注、空段）
+                $q = $doc.Range($b[1].End, $b[1].End).Paragraphs.Item(1)
+                while ($q -and ($q.Range.Text.Trim().Length -eq 0 -or $q.Range.Text -match '^\s*注[:：]')) { $q = $q.Next(1) }
+                if ($null -eq $q) { break }
+                if ($q.OutlineLevel -ne 10 -or $q.Range.Information(12) -or $q.Range.InlineShapes.Count -gt 0) { break }
+                $txt = $q.Range.Text.Trim()
+                if ($txt -match '^(图|表)\s*\d' -or $q.Format.FirstLineIndent -le 0) { break }
+                if ($q.Format.KeepWithNext -ne 0 -and $txt.Length -le 31) { break }    # 图表不越过小标题
+                if ($q.Range.Characters.Item(1).Bold -ne 0) { break }                   # 也不越过段首加粗的分项
+                $end = $q.Range.End
+                $move = $doc.Range($q.Range.Start, $end)
+                $at = $doc.Range($b[1].Start, $b[1].Start)
+                $at.FormattedText = $move.FormattedText
+                $move.Delete() | Out-Null
+                # 插入点在块起点时 Range 会把新段并进块内，按插入长度收回起点
+                if ($b[1].Start -lt $at.End) { $b[1].Start = $at.End }
+                Write-Output "float=$($b[2]) gap=$([int]$gap)pt para=$($txt.Substring(0, [Math]::Min(24, $txt.Length)))"
+            }
+            # 没有可提前的正文时，图可缩小到不低于 88% 以放进前页
+            if ($b[2] -ne 'fig' -or $b[1].Text -match '\[\d') { continue }
+            $doc.Repaginate()
+            $head = $doc.Range($b[1].Start, $b[1].Start)
+            $prev = $head.Paragraphs.Item(1).Previous(1)
+            if ($null -eq $prev) { continue }
+            $tail = $doc.Range($prev.Range.End - 1, $prev.Range.End - 1)
+            if ($tail.Information(3) -ge $head.Information(3)) { continue }
+            $pic = $b[1].InlineShapes.Item(1)
+            $note = $doc.Range($b[1].End, $b[1].End).Paragraphs.Item(1)
+            $extra = 45
+            if ($note -and $note.Range.Text -match '^\s*注[:：]') { $extra = 75 }
+            $h = [double]$pic.Height; $w = [double]$pic.Width
+            $newH = $bottom - $tail.Information(6) - 24 - $extra
+            if ($newH -ge 0.88 * $h -and $newH -lt $h) {
+                $pic.Height = [single]$newH; $pic.Width = [single]($w * $newH / $h)
+                $doc.Repaginate()
+                if ($doc.Range($b[1].Start, $b[1].Start).Information(3) -gt $tail.Information(3)) {
+                    $pic = $b[1].InlineShapes.Item(1)      # 重排后重新取对象
+                    $pic.Height = [single]$h; $pic.Width = [single]$w
+                } else {
+                    Write-Output "float=shrink gap=$([int]($newH + $extra))pt para=scale $([Math]::Round($newH / $h, 2))"
+                }
+            }
+        }
+
+        # 参考文献末页只剩一两条时，取消条目的段前段后（1.5 倍行距不变）
+        $doc.Repaginate()
+        $refs = @()
+        foreach ($p in $doc.Sections.Last.Range.Paragraphs) { if ($p.Range.Text -match '^\[\d+\]') { $refs += $p } }
+        if ($refs.Count -gt 0) {
+            $lastPage = $refs[-1].Range.Information(3)
+            $onLast = @($refs | Where-Object { $_.Range.Information(3) -eq $lastPage }).Count
+            if ($onLast -le 2) {
+                foreach ($p in $refs) { $p.Format.SpaceBefore = 0; $p.Format.SpaceAfter = 0 }
+                Write-Output "refs-tight=last page had $onLast"
+            }
+        }
+        }
+        foreach ($sr in $doc.StoryRanges) {          # 页眉页脚等区域的域
+            $r = $sr
+            while ($r) { $r.Fields.Update() | Out-Null; $r = $r.NextStoryRange }
+        }
+        $doc.Repaginate()
         foreach ($toc in $doc.TablesOfContents) { $toc.Update() }
         $doc.Save()
     }
@@ -32,7 +126,16 @@ try {
     $doc.ExportAsFixedFormat($Out, 17)   # 17 = wdExportFormatPDF
     $pages = $doc.ComputeStatistics(2)   # 2 = wdStatisticPages
     Write-Output "pages=$pages"
+    if ($doc.TablesOfContents.Count -gt 0) {
+        Write-Output "toc=$($doc.TablesOfContents.Item(1).Range.Paragraphs.Count)"
+    }
     $doc.Close($false)
+}
+catch {
+    # 出错时必须丢弃改动并以非零码退出，否则 Word 残留并锁住 docx
+    Write-Output $_
+    if ($doc) { try { $doc.Close($false) } catch {} }
+    exit 1
 }
 finally {
     $word.Quit()

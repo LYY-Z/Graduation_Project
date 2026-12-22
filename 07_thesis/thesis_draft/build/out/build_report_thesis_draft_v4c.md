@@ -1,0 +1,193 @@
+# 构建报告
+
+## 字数（中文字 / 西文词；不含图表公式标记）
+- ch1.md: 中文 3368 字，西文 180 词
+- ch2.md: 中文 2801 字，西文 337 词
+- ch3.md: 中文 3851 字，西文 406 词
+- ch4.md: 中文 4012 字，西文 428 词
+- ch5.md: 中文 5792 字，西文 879 词
+- ch6.md: 中文 1261 字，西文 60 词
+- ch0_abstract.md: 中文 415 字，西文 293 词
+- ack.md: 中文 88 字，西文 5 词
+- 正文 6 章合计: 中文 21085 字，西文 2290 词
+
+## 参考文献
+- 正文引用 50 条
+- 其中中文 3 条，外文 47 条
+- 预印本（[EB/OL]） 15 条
+
+## 待补与待核对（165 处）
+- ch1.md:68  【待补：IEEE Xplore、知网、万方检索完成后补充检索范围】
+- ch5.md:30  【待填:R.fair.max】
+- ch5.md:30  【待填:R.fair.it】
+- ch5.md:31  【待填:R.fix.max】
+- ch5.md:31  【待填:R.fix.it】
+- ch5.md:32  【待填:R.nobit.max】
+- ch5.md:32  【待填:R.nobit.it】
+- ch5.md:84  【待填:H.test】
+- ch5.md:90  【待填:TS.ls.k2】
+- ch5.md:90  【待填:TS.ls.k3】
+- ch5.md:90  【待填:TS.ls.k4】
+- ch5.md:91  【待填:TS.sym.k2】
+- ch5.md:91  【待填:TS.sym.k3】
+- ch5.md:91  【待填:TS.sym.k4】
+- ch5.md:92  【待填:TS.wb.k2】
+- ch5.md:92  【待填:TS.wb.k3】
+- ch5.md:92  【待填:TS.wb.k4】
+- ch5.md:127  【待填:F.fair.n】
+- ch5.md:127  【待填:F.fair.k2】
+- ch5.md:127  【待填:F.fair.k3】
+- ch5.md:127  【待填:F.d.k2】
+- ch5.md:127  【待填:F.d.k3】
+- ch5.md:127  【待填:F.h.k2】
+- ch5.md:127  【待填:F.h.k3】
+- ch5.md:127  【待填:F.cat.k2】
+- ch5.md:130  【待填:H.fair】
+- ch5.md:141  【待填:A.fix.n】
+- ch5.md:141  【待填:A.fix.k2】
+- ch5.md:141  【待填:A.fix.k3】
+- ch5.md:141  【待填:A.fix.d.k2】
+- ch5.md:141  【待填:A.fix.d.k3】
+- ch5.md:141  【待填:A.fix.h.k2】
+- ch5.md:141  【待填:A.fix.h.k3】
+- ch5.md:141  【待填:A.fix.cat】
+- ch5.md:142  【待填:A.nobit.n】
+- ch5.md:142  【待填:A.nobit.k2】
+- ch5.md:142  【待填:A.nobit.k3】
+- ch5.md:142  【待填:A.nobit.d.k2】
+- ch5.md:142  【待填:A.nobit.d.k3】
+- ch5.md:142  【待填:A.nobit.h.k2】
+- ch5.md:142  【待填:A.nobit.h.k3】
+- ch5.md:146  【待填:H.ablation】
+- ch5.md:253  【待填:H.onset】
+- ch5.md:262  【待填:SE.on500.ls.none】
+- ch5.md:262  【待填:SE.on500.ls.k1】
+- ch5.md:262  【待填:SE.on500.ls.k2】
+- ch5.md:262  【待填:SE.on500.ls.k3】
+- ch5.md:262  【待填:SE.on500.ls.k4】
+- ch5.md:263  【待填:SE.on500.sym.none】
+- ch5.md:263  【待填:SE.on500.sym.k1】
+- ch5.md:263  【待填:SE.on500.sym.k2】
+- ch5.md:263  【待填:SE.on500.sym.k3】
+- ch5.md:263  【待填:SE.on500.sym.k4】
+- ch5.md:264  【待填:SE.on500.wb.none】
+- ch5.md:264  【待填:SE.on500.wb.k1】
+- ch5.md:264  【待填:SE.on500.wb.k2】
+- ch5.md:264  【待填:SE.on500.wb.k3】
+- ch5.md:264  【待填:SE.on500.wb.k4】
+- ch5.md:265  【待填:SE.t075.ls.none】
+- ch5.md:265  【待填:SE.t075.ls.k1】
+- ch5.md:265  【待填:SE.t075.ls.k2】
+- ch5.md:265  【待填:SE.t075.ls.k3】
+- ch5.md:265  【待填:SE.t075.ls.k4】
+- ch5.md:266  【待填:SE.t075.sym.none】
+- ch5.md:266  【待填:SE.t075.sym.k1】
+- ch5.md:266  【待填:SE.t075.sym.k2】
+- ch5.md:266  【待填:SE.t075.sym.k3】
+- ch5.md:266  【待填:SE.t075.sym.k4】
+- ch5.md:267  【待填:SE.t075.wb.none】
+- ch5.md:267  【待填:SE.t075.wb.k1】
+- ch5.md:267  【待填:SE.t075.wb.k2】
+- ch5.md:267  【待填:SE.t075.wb.k3】
+- ch5.md:267  【待填:SE.t075.wb.k4】
+- ch5.md:268  【待填:SE.t150.ls.none】
+- ch5.md:268  【待填:SE.t150.ls.k1】
+- ch5.md:268  【待填:SE.t150.ls.k2】
+- ch5.md:268  【待填:SE.t150.ls.k3】
+- ch5.md:268  【待填:SE.t150.ls.k4】
+- ch5.md:269  【待填:SE.t150.sym.none】
+- ch5.md:269  【待填:SE.t150.sym.k1】
+- ch5.md:269  【待填:SE.t150.sym.k2】
+- ch5.md:269  【待填:SE.t150.sym.k3】
+- ch5.md:269  【待填:SE.t150.sym.k4】
+- ch5.md:270  【待填:SE.t150.wb.none】
+- ch5.md:270  【待填:SE.t150.wb.k1】
+- ch5.md:270  【待填:SE.t150.wb.k2】
+- ch5.md:270  【待填:SE.t150.wb.k3】
+- ch5.md:270  【待填:SE.t150.wb.k4】
+- ch5.md:278  【待填:H.passive】
+- ch5.md:284  【待填:SE.p00.ls.none】
+- ch5.md:284  【待填:SE.p00.ls.k1】
+- ch5.md:284  【待填:SE.p00.ls.k2】
+- ch5.md:284  【待填:SE.p00.ls.k3】
+- ch5.md:284  【待填:SE.p00.ls.k4】
+- ch5.md:285  【待填:SE.p00.sym.none】
+- ch5.md:285  【待填:SE.p00.sym.k1】
+- ch5.md:285  【待填:SE.p00.sym.k2】
+- ch5.md:285  【待填:SE.p00.sym.k3】
+- ch5.md:285  【待填:SE.p00.sym.k4】
+- ch5.md:286  【待填:SE.p00.wb.none】
+- ch5.md:286  【待填:SE.p00.wb.k1】
+- ch5.md:286  【待填:SE.p00.wb.k2】
+- ch5.md:286  【待填:SE.p00.wb.k3】
+- ch5.md:286  【待填:SE.p00.wb.k4】
+- ch5.md:287  【待填:SE.p04.ls.none】
+- ch5.md:287  【待填:SE.p04.ls.k1】
+- ch5.md:287  【待填:SE.p04.ls.k2】
+- ch5.md:287  【待填:SE.p04.ls.k3】
+- ch5.md:287  【待填:SE.p04.ls.k4】
+- ch5.md:288  【待填:SE.p04.sym.none】
+- ch5.md:288  【待填:SE.p04.sym.k1】
+- ch5.md:288  【待填:SE.p04.sym.k2】
+- ch5.md:288  【待填:SE.p04.sym.k3】
+- ch5.md:288  【待填:SE.p04.sym.k4】
+- ch5.md:289  【待填:SE.p04.wb.none】
+- ch5.md:289  【待填:SE.p04.wb.k1】
+- ch5.md:289  【待填:SE.p04.wb.k2】
+- ch5.md:289  【待填:SE.p04.wb.k3】
+- ch5.md:289  【待填:SE.p04.wb.k4】
+- ch5.md:301  【待填:H.sim】
+- ch5.md:307  【待填:X.isaac.ls.0】
+- ch5.md:307  【待填:X.isaac.ls.1】
+- ch5.md:307  【待填:X.isaac.ls.2】
+- ch5.md:307  【待填:X.isaac.ls.3】
+- ch5.md:307  【待填:X.isaac.ls.4】
+- ch5.md:308  【待填:X.mujoco.ls.0】
+- ch5.md:308  【待填:X.mujoco.ls.1】
+- ch5.md:308  【待填:X.mujoco.ls.2】
+- ch5.md:308  【待填:X.mujoco.ls.3】
+- ch5.md:308  【待填:X.mujoco.ls.4】
+- ch5.md:309  【待填:X.isaac.sym.0】
+- ch5.md:309  【待填:X.isaac.sym.1】
+- ch5.md:309  【待填:X.isaac.sym.2】
+- ch5.md:309  【待填:X.isaac.sym.3】
+- ch5.md:309  【待填:X.isaac.sym.4】
+- ch5.md:310  【待填:X.mujoco.sym.0】
+- ch5.md:310  【待填:X.mujoco.sym.1】
+- ch5.md:310  【待填:X.mujoco.sym.2】
+- ch5.md:310  【待填:X.mujoco.sym.3】
+- ch5.md:310  【待填:X.mujoco.sym.4】
+- ch5.md:311  【待填:X.isaac.wb.0】
+- ch5.md:311  【待填:X.isaac.wb.1】
+- ch5.md:311  【待填:X.isaac.wb.2】
+- ch5.md:311  【待填:X.isaac.wb.3】
+- ch5.md:311  【待填:X.isaac.wb.4】
+- ch5.md:312  【待填:X.mujoco.wb.0】
+- ch5.md:312  【待填:X.mujoco.wb.1】
+- ch5.md:312  【待填:X.mujoco.wb.2】
+- ch5.md:312  【待填:X.mujoco.wb.3】
+- ch5.md:312  【待填:X.mujoco.wb.4】
+- ch5.md:331  【待填:LIT.panc23.k2】
+- ch5.md:331  【待填:LIT.panc23.k3】
+- ch5.md:369  【待填:H.59.ablation】
+- ch6.md:25  【待填:H.c6.lim4】
+- appendix_a.md:51  【待填:P.wb.5.none】
+- appendix_a.md:51  【待填:P.wb.5.k1】
+- appendix_a.md:51  【待填:P.wb.5.k2】
+- appendix_a.md:51  【待填:P.wb.5.k3】
+- appendix_a.md:51  【待填:P.wb.5.k4】
+- ack.md:3  【待补：致谢正文由作者本人撰写。建议包含：（1）感谢指导教师（待填）在选题、方案和论文撰写中的指导；（2）感谢实验室（待填）提供的机器人平台与计算资源，以及给予帮助的老师和同学（待填）；（3）感谢家人和朋友的支持。篇幅约 200 至 300 字。】
+- refs.md:132  【待补：作者全名、年份与访问日期核实后完善】
+- refs.md:135  【待补：作者列表与年份待核实】
+- refs.md:148  【待补：访问日期】
+- refs.md:150  【待补：访问日期】
+- 封面与声明页  （待填）栏由作者本人填写、手签
+
+## 构建日志
+- INFO ack.md 不在源稿目录，使用 thesis_draft/ 下的版本
+- INFO 文献表中未被正文引用（不输出）的条目 7 条: li2026scaling, mittal2023orbit, osband2023epinet, liu2022limping, hakoda2026symmetry, liu2025mash, guo2023demos
+- Word: 共 83 页
+- 已导出 thesis_draft_v4c.pdf
+- 已生成 thesis_draft_v4c.docx
+- INFO ack.md 不在源稿目录，使用 thesis_draft/ 下的版本
+- 待补清单 165 条: D:\LYY\Graduation_Project\07_thesis\thesis_draft\build\out\todo_list_thesis_draft_v4c.txt

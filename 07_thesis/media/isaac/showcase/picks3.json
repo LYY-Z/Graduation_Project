@@ -1,0 +1,369 @@
+{
+ "tag": "b3",
+ "rule": "07_thesis/media/SELECTION_RULE_showcase.md",
+ "plan": {
+  "k1": {
+   "cls": "6",
+   "motors": "左后大腿",
+   "block": "k10",
+   "grp": 6,
+   "rate_seedmean": 0.9405,
+   "level_mean": 0.9315625000000001,
+   "rate_model": 0.948,
+   "all": {
+    "0": 0.8635,
+    "2": 0.9075000000000001,
+    "4": 0.9549999999999998,
+    "6": 0.9405,
+    "8": 0.9410000000000001,
+    "10": 0.952,
+    "12": 0.9435,
+    "14": 0.9495
+   }
+  },
+  "det": {
+   "cls": "0+8+10",
+   "block": "main1",
+   "grp": 54,
+   "seed": 1,
+   "rate_dep_model": 0.46
+  }
+ },
+ "items": [
+  {
+   "id": "N1_straight",
+   "traj": "tmp/g35/video/b2/traj/lscs4_main0.npz",
+   "grp": 0,
+   "cls": "none",
+   "motors": "无",
+   "env": 80,
+   "cmd": [
+    0.878,
+    -0.1,
+    0.135
+   ],
+   "outcome": "行驶成功",
+   "level": "vx>=0.5, |vy|<=0.2, |wz|<=0.2",
+   "n_candidates": 3,
+   "n_class": 100,
+   "class_counts": {
+    "行驶成功": 97,
+    "存活但速度不达标": 3,
+    "摔倒": 0
+   },
+   "t_term": -1,
+   "t_evalfall": -1,
+   "mean_along_6_20s": 0.762850476266318,
+   "mean_cmd_6_20s": 0.8837889751821799,
+   "t0": 150,
+   "t1": 550,
+   "dead": [],
+   "cam": [
+    -1.7,
+    1.3,
+    1.25
+   ],
+   "mode": "dep",
+   "n_success": 97
+  },
+  {
+   "id": "N2_turn",
+   "traj": "tmp/g35/video/b2/traj/lscs4_main0.npz",
+   "grp": 0,
+   "cls": "none",
+   "motors": "无",
+   "env": 0,
+   "cmd": [
+    -0.039,
+    0.703,
+    -0.562
+   ],
+   "outcome": "行驶成功",
+   "level": "|wz|>=0.5, |v|>=0.3",
+   "n_candidates": 43,
+   "n_class": 100,
+   "class_counts": {
+    "行驶成功": 97,
+    "存活但速度不达标": 3,
+    "摔倒": 0
+   },
+   "t_term": -1,
+   "t_evalfall": -1,
+   "mean_along_6_20s": 0.6787370018692999,
+   "mean_cmd_6_20s": 0.7037278858888815,
+   "t0": 150,
+   "t1": 550,
+   "dead": [],
+   "cam": [
+    -1.7,
+    1.3,
+    1.25
+   ],
+   "mode": "dep",
+   "n_success": 97
+  },
+  {
+   "id": "N3_diagonal",
+   "traj": "tmp/g35/video/b2/traj/lscs4_main0.npz",
+   "grp": 0,
+   "cls": "none",
+   "motors": "无",
+   "env": 560,
+   "cmd": [
+    0.413,
+    -0.686,
+    0.056
+   ],
+   "outcome": "行驶成功",
+   "level": "vx>=0.4, |vy|>=0.4, |wz|<=0.3",
+   "n_candidates": 6,
+   "n_class": 100,
+   "class_counts": {
+    "行驶成功": 97,
+    "存活但速度不达标": 3,
+    "摔倒": 0
+   },
+   "t_term": -1,
+   "t_evalfall": -1,
+   "mean_along_6_20s": 0.7667701732106134,
+   "mean_cmd_6_20s": 0.8011199558241685,
+   "t0": 150,
+   "t1": 550,
+   "dead": [],
+   "cam": [
+    -1.7,
+    1.3,
+    1.25
+   ],
+   "mode": "dep",
+   "n_success": 97
+  },
+  {
+   "id": "K1",
+   "traj": "tmp/g35/video/b3/traj/lscs4_k10_k1.npz",
+   "grp": 6,
+   "cls": "6",
+   "motors": "左后大腿",
+   "env": 14,
+   "cmd": [
+    0.815,
+    0.579,
+    0.415
+   ],
+   "outcome": "行驶成功",
+   "level": "vx>=0.5, 行驶成功",
+   "n_candidates": 136,
+   "n_class": 500,
+   "class_counts": {
+    "行驶成功": 474,
+    "存活但速度不达标": 25,
+    "摔倒": 1
+   },
+   "t_term": -1,
+   "t_evalfall": -1,
+   "mean_along_6_20s": 0.9655080639753219,
+   "mean_cmd_6_20s": 0.9997390943535408,
+   "t0": 150,
+   "t1": 750,
+   "dead": [
+    "RL_thigh_joint"
+   ],
+   "cam": [
+    -1.7,
+    1.3,
+    1.25
+   ],
+   "mode": "dep",
+   "rerun_rate": 0.948,
+   "n_vx05": 142
+  },
+  {
+   "id": "K2",
+   "traj": "tmp/g35/video/b2/traj/lscs3_main0.npz",
+   "grp": 46,
+   "cls": "0+4",
+   "motors": "左前髋、左前大腿",
+   "env": 206,
+   "cmd": [
+    0.995,
+    0.045,
+    0.376
+   ],
+   "outcome": "行驶成功",
+   "level": "vx>=0.5, 行驶成功",
+   "n_candidates": 20,
+   "n_class": 100,
+   "class_counts": {
+    "行驶成功": 85,
+    "存活但速度不达标": 10,
+    "摔倒": 5
+   },
+   "t_term": -1,
+   "t_evalfall": -1,
+   "mean_along_6_20s": 1.0666236713720494,
+   "mean_cmd_6_20s": 0.9962547640602647,
+   "t0": 150,
+   "t1": 750,
+   "dead": [
+    "FL_hip_joint",
+    "FL_thigh_joint"
+   ],
+   "cam": [
+    -1.7,
+    1.3,
+    1.25
+   ],
+   "mode": "dep",
+   "rerun_rate": 0.85,
+   "n_vx05": 23
+  },
+  {
+   "id": "K3",
+   "traj": "tmp/g35/video/b2/traj/lscs4_main1.npz",
+   "grp": 54,
+   "cls": "0+8+10",
+   "motors": "左前髋、左前小腿、左后小腿",
+   "env": 774,
+   "cmd": [
+    0.855,
+    0.555,
+    -0.405
+   ],
+   "outcome": "行驶成功",
+   "level": "vx>=0.5, 行驶成功",
+   "n_candidates": 21,
+   "n_class": 100,
+   "class_counts": {
+    "行驶成功": 55,
+    "存活但速度不达标": 27,
+    "摔倒": 18
+   },
+   "t_term": -1,
+   "t_evalfall": -1,
+   "mean_along_6_20s": 0.6965888682353139,
+   "mean_cmd_6_20s": 1.0196327133069563,
+   "t0": 150,
+   "t1": 750,
+   "dead": [
+    "FL_hip_joint",
+    "FL_calf_joint",
+    "RL_calf_joint"
+   ],
+   "cam": [
+    -1.7,
+    1.3,
+    1.25
+   ],
+   "mode": "dep",
+   "rerun_rate": 0.55,
+   "n_vx05": 32
+  },
+  {
+   "id": "K4",
+   "traj": "tmp/g35/video/b2/traj/lscs4_main3.npz",
+   "grp": 72,
+   "cls": "2+4+5+13",
+   "motors": "左后髋、左前大腿、右前大腿、右前轮",
+   "env": 232,
+   "cmd": [
+    -0.84,
+    -0.682,
+    -0.477
+   ],
+   "outcome": "摔倒",
+   "level": "沿用 V3：|v|>=0.5, 最常见的失败方式",
+   "n_candidates": 0,
+   "n_class": 100,
+   "class_counts": {
+    "行驶成功": 25,
+    "存活但速度不达标": 7,
+    "摔倒": 68
+   },
+   "t_term": -1,
+   "t_evalfall": 362,
+   "mean_along_6_20s": 0.6485696991796316,
+   "mean_cmd_6_20s": 1.0822705008270743,
+   "t0": 150,
+   "t1": 750,
+   "dead": [
+    "RL_hip_joint",
+    "FL_thigh_joint",
+    "FR_thigh_joint",
+    "FR_foot_joint"
+   ],
+   "cam": [
+    -1.7,
+    1.3,
+    1.25
+   ],
+   "mode": "dep",
+   "outcome_text": "行驶失败",
+   "rerun_rate": 0.25
+  },
+  {
+   "id": "DT",
+   "traj": "tmp/g35/video/b3/traj/lscs1_main1_det.npz",
+   "grp": 54,
+   "cls": "0+8+10",
+   "motors": "左前髋、左前小腿、左后小腿",
+   "env": 1574,
+   "cmd": [
+    0.634,
+    -0.586,
+    -0.875
+   ],
+   "outcome": "行驶成功",
+   "level": "vx>=0.5, 行驶成功, 三个失效电机均检出",
+   "n_candidates": 17,
+   "n_class": 100,
+   "class_counts": {
+    "行驶成功": 44,
+    "存活但速度不达标": 16,
+    "摔倒": 40
+   },
+   "t_term": -1,
+   "t_evalfall": -1,
+   "mean_along_6_20s": 0.7878319299613287,
+   "mean_cmd_6_20s": 0.8630965728104882,
+   "t0": 150,
+   "t1": 750,
+   "dead": [
+    "FL_hip_joint",
+    "FL_calf_joint",
+    "RL_calf_joint"
+   ],
+   "cam": [
+    -1.7,
+    1.3,
+    1.25
+   ],
+   "mode": "det",
+   "rerun_rate": 0.44,
+   "n_all_detected": 100,
+   "det_tflag_shape": [
+    1,
+    1,
+    8000,
+    16
+   ],
+   "det_step": {
+    "FL_hip_joint": 255,
+    "FL_calf_joint": 251,
+    "RL_calf_joint": 253
+   },
+   "det_delay_s": {
+    "左前髋": 0.1,
+    "左前小腿": 0.02,
+    "左后小腿": 0.06
+   },
+   "class_delay_median_s": 0.04,
+   "class_delay_p90_s": 0.1,
+   "false_flags_this_episode": [],
+   "n_detected_per_motor": {
+    "左前髋": 100,
+    "左前小腿": 100,
+    "左后小腿": 100
+   }
+  }
+ ]
+}

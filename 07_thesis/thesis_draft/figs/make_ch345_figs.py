@@ -28,7 +28,8 @@ if tuple(int(v) for v in matplotlib.__version__.split(".")[:2]) < (3, 6):
     sys.exit("需要 matplotlib >= 3.6（中西文字体回退），当前 %s" % matplotlib.__version__)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-with open(os.path.join(HERE, "fig_data.json"), encoding="utf-8") as _f:
+# 环境变量 FIG_DATA / FIG_OUT：填数脚本换用另一份数据与输出目录
+with open(os.environ.get("FIG_DATA") or os.path.join(HERE, "fig_data.json"), encoding="utf-8") as _f:
     DATA = json.load(_f)
 
 WIDTH_CM = 13.97          # 5.5 in
@@ -54,7 +55,7 @@ plt.rcParams.update({
 })
 
 # 网络名称与术语以 v4_staging/STYLE_NOTES.md 第 2 节为准
-NAME = {"plain": "整机网络", "sym": "对称网络", "leg": "共享网络", "fix": "未对齐的共享网络"}
+NAME = {"plain": "整机网络", "sym": "对称网络", "leg": "共享网络", "fix": "无前后换位的共享网络"}
 # 配色：灰度下再靠线型、标记、填充纹理区分
 C = {"plain": "#8F8F8F", "sym": "#1B4965", "leg": "#D9731A", "fix": "#7A4E9E"}
 MARK = {"plain": "o", "sym": "s", "leg": "^", "fix": "D"}
@@ -146,7 +147,7 @@ def save(fig, name):
             e = t.get_window_extent(rd)
             if e.x0 < -1 or e.y0 < -1 or e.x1 > W + 1 or e.y1 > H + 1:
                 print("  WARN %s 文字超出画布: %r" % (name, t.get_text()))
-    fig.savefig(os.path.join(HERE, name + ".png"), dpi=DPI, facecolor="white", metadata={"Software": None})
+    fig.savefig(os.path.join(os.environ.get("FIG_OUT") or HERE, name + ".png"), dpi=DPI, facecolor="white", metadata={"Software": None})
     plt.close(fig)
     print("saved", name)
 
@@ -175,7 +176,7 @@ def robot_side(ax, x, y, s=1.0, bad=(), label_joints=False):
 
 # ------------------------------------------------------------------ 1-1 技术路线图
 def fig1_1():
-    h = 9.6
+    h = 7.3
     fig, ax = canvas(h)
     rows = [
         ("问题", ["轮足机器人行驶中\n1 至 4 个电机突然失效"]),
@@ -186,7 +187,7 @@ def fig1_1():
     ]
     x0, w0, x1, w1 = 0.1, 2.2, 2.7, 11.15
     y = h - 0.1
-    bh, gap = 1.45, 0.48
+    bh, gap = 1.15, 0.34
     for i, (stage, items) in enumerate(rows):
         y -= bh
         box(ax, x0, y, w0, bh, stage, fc=NAVY, ec=NAVY, tc="white", fs=FS_B)
@@ -260,7 +261,8 @@ def fig3_2():
     ax = fig.add_axes([0.085, 0.17, 0.66, 0.65])
     y = list(range(4))
     parts = [("dev", "开发集", C["leg"], None, "black"), ("test", "测试集", C["sym"], None, "white"),
-             ("holdout", "附加评测集", "#BBD3E0", "////", "black"), ("unused", "未分配", "#EDEDED", None, "black")]
+             ("idle", "未用于评测", "#EDEDED", None, "black")]
+    d = dict(d, idle=[a + b for a, b in zip(d["holdout"], d["unused"])])
     left = [0] * 4
     for key, lab, col, hatch, tc in parts:
         vals = d[key]
@@ -272,17 +274,17 @@ def fig3_2():
                         bbox=dict(fc="white", ec="none", pad=0.8) if hatch else None, zorder=3)
         left = [a + b for a, b in zip(left, vals)]
     for i in y:
-        small = [(n, d[key][i]) for key, n in (("dev", "开发"), ("test", "测试"), ("holdout", "附加")) if 0 < d[key][i] < 60]
+        small = [(n, d[key][i]) for key, n in (("dev", "开发"), ("test", "测试")) if 0 < d[key][i] < 60]
         if small:
             ax.text(left[i] + 12, i, "，".join("%s %d" % s for s in small), va="center", fontsize=FS)
     ax.set_yticks(y)
     ax.set_yticklabels(["$k$ = %d" % (i + 1) for i in y])
     ax.invert_yaxis()
-    ax.set_xlabel("左右镜像等价类数")
+    ax.set_xlabel("镜像类数")
     ax.set_xlim(0, 1000)
     clean(ax, "x")
-    ax.legend(loc="lower center", bbox_to_anchor=(0.55, 1.01), ncol=2, frameon=False, columnspacing=1.0)
-    ax.text(1.04, 1.03, "组合数 → 类数", transform=ax.transAxes, fontsize=FS)
+    ax.legend(loc="lower center", bbox_to_anchor=(0.55, 1.09), ncol=3, frameon=False, columnspacing=1.0)
+    ax.text(1.04, 1.0, "组合数 → 类数", transform=ax.transAxes, fontsize=FS)
     for i in y:
         ax.text(1.06, i, "%d → %d" % (d["combos"][i], d["classes"][i]), transform=ax.get_yaxis_transform(),
                 va="center", fontsize=FS)
@@ -299,7 +301,7 @@ def fig3_3():
     for t in range(0, 21, 5):
         line(ax, [(x(t), y0 - 0.1), (x(t), y0 + 0.1)])
         ax.text(x(t), y0 - 0.42, "%d s" % t, ha="center")
-    for t0, t1, lab, fc in ((0, 5, "健康行驶", "#E3E7EB"), (5, 6, "", "white"), (6, 19.98, "速度判定窗（第 300 步至回合末）", "#F4C799")):
+    for t0, t1, lab, fc in ((0, 5, "健康行驶", "#E3E7EB"), (5, 6, "", "white"), (6, 19.98, "速度检查窗口（第 300 至 998 步）", "#F4C799")):
         ax.add_patch(Rectangle((x(t0), y0 + 0.15), x(t1) - x(t0), 0.65, fc=fc, ec=INK, lw=0.6,
                                ls="--" if not lab else "-", hatch=None))
         if lab:
@@ -320,12 +322,12 @@ def fig3_4():
     ax.text(3.0, 5.2, "（a）失效前：$t$ < 5 s", ha="center", fontsize=FS_B)
     ax.text(10.4, 5.2, "（b）失效后：$t$ ≥ 5 s", ha="center", fontsize=FS_B)
     robot_side(ax, 1.3, 3.2)
-    j = robot_side(ax, 8.2, 3.2, bad=("f_calf", "r_wheel"))
-    for x0 in (1.3, 8.2):
+    j = robot_side(ax, 7.75, 3.2, bad=("f_calf", "r_wheel"))
+    for x0 in (1.3, 7.75):
         line(ax, [(x0 - 0.4, 1.37), (x0 + 3.9, 1.37)], lw=1.2)
     arrow(ax, (5.2, 3.5), (7.4, 3.5), lw=1.6)
     ax.text(6.3, 3.8, "电机失效", ha="center", color=RED)
-    ax.annotate("失效电机：\n主动力矩为零，\n关节可被外力带动", xy=(j["knee"][0] + 0.15, j["knee"][1]), xytext=(13.85, 2.45),
+    ax.annotate("失效电机：\n主动力矩为零，\n关节可被外力带动", xy=(j["knee"][0] + 0.15, j["knee"][1]), xytext=(13.9, 2.45),
                 ha="right", va="center", arrowprops=dict(arrowstyle="-", color=RED, lw=0.9), color=INK)
     ax.text(WIDTH_CM / 2, 0.55, "策略输入中的失效标志由全零变为对应电机置 1", ha="center")
     save(fig, "fig3-4_fault_scene")
@@ -357,126 +359,126 @@ def fig3_5():
 
 # ------------------------------------------------------------------ 4-1 三种策略网络结构
 def fig4_1():
-    fig, ax = canvas(17.4)
+    fig, ax = canvas(12.8)
     W = WIDTH_CM
 
     def title(y, t):
         ax.text(0.15, y, t, fontsize=FS_B, color=INK, va="center")
 
     # (a)
-    title(17.05, "（a）%s" % NAME["plain"])
-    box(ax, 0.15, 15.6, 2.65, 1.1, "部署条件向量 $\\hat{c}$\n（30 维）", fc=TINT)
-    box(ax, 3.15, 15.7, 2.2, 0.9, "上下文编码器\nenc")
-    box(ax, 2.6, 14.4, 3.3, 0.9, "观测 $o_t$（53 维）", fc=TINT)
-    box(ax, 6.9, 14.75, 3.5, 1.6, "$f_\\theta$：MLP\n61-512-256-128-16\n198032 个参数", ec=C["plain"], lw=2)
-    box(ax, 11.3, 15.05, 2.5, 1.0, "动作均值 $\\mu_t$\n（16 维）", fc=TINT)
-    arrow(ax, (2.8, 16.15), (3.15, 16.15))
-    arrow(ax, (5.35, 16.15), (6.9, 15.95)); ax.text(6.2, 16.5, "$z$（8 维）", ha="center")
-    arrow(ax, (5.9, 14.85), (6.9, 15.15))
-    arrow(ax, (10.4, 15.55), (11.3, 15.55))
+    title(12.55, "（a）%s" % NAME["plain"])
+    box(ax, 0.15, 11.3, 2.65, 1.05, "部署条件向量 $\\hat{c}$\n（30 维）", fc=TINT)
+    box(ax, 3.15, 11.45, 2.2, 0.8, "上下文编码器\nenc")
+    box(ax, 2.6, 10.45, 3.3, 0.7, "观测 $o_t$（53 维）", fc=TINT)
+    box(ax, 6.9, 10.7, 3.5, 1.45, "$f_\\theta$：MLP\n61-512-256-128-16\n198032 个参数", ec=C["plain"], lw=2)
+    box(ax, 11.3, 10.9, 2.5, 0.95, "动作均值 $\\mu_t$\n（16 维）", fc=TINT)
+    arrow(ax, (2.8, 11.85), (3.15, 11.85))
+    arrow(ax, (5.35, 11.85), (6.9, 11.65)); ax.text(6.2, 12.15, "$z$（8 维）", ha="center")
+    arrow(ax, (5.9, 10.8), (6.9, 11.1))
+    arrow(ax, (10.4, 11.4), (11.3, 11.4))
 
     # (b)
-    line(ax, [(0.15, 14.05), (W - 0.15, 14.05)], color=GRID)
-    title(13.65, "（b）%s" % NAME["sym"])
-    box(ax, 0.2, 12.2, 2.7, 0.9, "$o_t$，$\\hat{c}$", fc=TINT)
-    box(ax, 0.2, 10.5, 2.7, 1.0, "左右镜像\n$M_o o_t$，$M_c\\hat{c}$", fc=TINT)
-    for yy in (12.2, 10.55):
-        box(ax, 3.7, yy, 4.2, 0.9, "enc → $f_\\theta$（权重相同）", ec=C["sym"], lw=2)
-    arrow(ax, (1.55, 12.2), (1.55, 11.5))
-    arrow(ax, (2.9, 12.65), (3.7, 12.65)); arrow(ax, (2.9, 11.0), (3.7, 11.0))
-    box(ax, 8.6, 10.55, 1.6, 0.9, "动作镜像\n$M_a$")
-    arrow(ax, (7.9, 11.0), (8.6, 11.0))
-    box(ax, 10.9, 11.25, 1.3, 1.0, "取平均\n½(·+·)")
-    line(ax, [(7.9, 12.65), (11.55, 12.65)]); arrow(ax, (11.55, 12.65), (11.55, 12.25))
-    line(ax, [(10.2, 11.0), (11.55, 11.0)]); arrow(ax, (11.55, 11.0), (11.55, 11.25))
-    box(ax, 12.45, 11.15, 1.45, 1.2, "$\\mu_t$\n（16 维）", fc=TINT)
-    arrow(ax, (12.2, 11.75), (12.45, 11.75))
+    line(ax, [(0.15, 10.25), (W - 0.15, 10.25)], color=GRID)
+    title(9.9, "（b）%s" % NAME["sym"])
+    box(ax, 0.2, 8.75, 2.7, 0.75, "$o_t$，$\\hat{c}$", fc=TINT)
+    box(ax, 0.2, 7.35, 2.7, 0.9, "左右镜像\n$M_o o_t$，$M_c\\hat{c}$", fc=TINT)
+    for yy in (8.75, 7.42):
+        box(ax, 3.7, yy, 4.2, 0.75, "enc → $f_\\theta$（权重相同）", ec=C["sym"], lw=2)
+    arrow(ax, (1.55, 8.75), (1.55, 8.25))
+    arrow(ax, (2.9, 9.125), (3.7, 9.125)); arrow(ax, (2.9, 7.8), (3.7, 7.8))
+    box(ax, 8.6, 7.37, 1.6, 0.86, "动作镜像\n$M_a$")
+    arrow(ax, (7.9, 7.8), (8.6, 7.8))
+    box(ax, 10.9, 8.0, 1.3, 0.9, "取平均\n½(·+·)")
+    line(ax, [(7.9, 9.125), (11.55, 9.125)]); arrow(ax, (11.55, 9.125), (11.55, 8.9))
+    line(ax, [(10.2, 7.8), (11.55, 7.8)]); arrow(ax, (11.55, 7.8), (11.55, 8.0))
+    box(ax, 12.45, 7.95, 1.45, 1.0, "$\\mu_t$\n（16 维）", fc=TINT)
+    arrow(ax, (12.2, 8.45), (12.45, 8.45))
 
     # (c)
-    line(ax, [(0.15, 9.95), (W - 0.15, 9.95)], color=GRID)
-    title(9.55, "（c）%s（观测对齐）" % NAME["leg"])
-    box(ax, 2.0, 8.2, 10.0, 0.9, "观测 $o_t$（53 维） + 部署条件向量 $\\hat{c}$（30 维，不经编码器）", fc=TINT)
-    names = [("FL", "$I$"), ("FR", "$M$"), ("RL", "$S$"), ("RR", "$SM$")]
+    line(ax, [(0.15, 7.05), (W - 0.15, 7.05)], color=GRID)
+    title(6.75, "（c）%s（观测对齐）" % NAME["leg"])
+    box(ax, 2.0, 5.75, 10.0, 0.65, "观测 $o_t$（53 维） + 部署条件向量 $\\hat{c}$（30 维，不经编码器）", fc=TINT)
+    names = [("FL", "$I$"), ("FR", "$M$"), ("RL", "$P$"), ("RR", "$PM$")]
     for i, (nm, tr) in enumerate(names):
         x = 0.06 + i * 3.5
         cxx = x + 1.67
-        arrow(ax, (7.0, 8.2), (cxx, 7.45))
-        box(ax, x, 6.2, 3.35, 1.25, "%s 视角：%s\n前后腿标志位 $b_i$ = %d" % (nm, tr, i // 2))
-        arrow(ax, (cxx, 6.2), (cxx, 5.6))
-        ax.text(cxx + 0.12, 5.9, "84 维", va="center")
-        box(ax, x, 4.3, 3.35, 1.3, "$\\ell_\\theta$：MLP\n84-512-256-128-4", ec=C["leg"], lw=2)
-        arrow(ax, (cxx, 4.3), (cxx, 3.6))
-        ax.text(cxx + 0.12, 3.95, "4 维", va="center")
-        box(ax, x, 2.6, 3.35, 1.0, "放回原位 $R_i^{-1}$")
-        arrow(ax, (cxx, 2.6), (7.0, 1.55))
-    box(ax, 3.2, 0.65, 7.6, 0.9, "动作均值 $\\mu_t$（16 维）", fc=TINT)
-    ax.text(7.0, 0.25, "四次调用使用同一组权重 $\\theta$（208260 个参数）", ha="center")
+        arrow(ax, (7.0, 5.75), (cxx, 5.1))
+        box(ax, x, 4.05, 3.35, 1.05, "%s 视角：%s\n前后腿标志位 $b_i$ = %d" % (nm, tr, i // 2))
+        arrow(ax, (cxx, 4.05), (cxx, 3.55))
+        ax.text(cxx + 0.12, 3.8, "84 维", va="center")
+        box(ax, x, 2.55, 3.35, 1.0, "$\\ell_\\theta$：MLP\n84-512-256-128-4", ec=C["leg"], lw=2)
+        arrow(ax, (cxx, 2.55), (cxx, 2.1))
+        ax.text(cxx + 0.12, 2.32, "4 维", va="center")
+        box(ax, x, 1.45, 3.35, 0.65, "放回原位 $R_i^{-1}$")
+        arrow(ax, (cxx, 1.45), (7.0, 1.12))
+    box(ax, 3.2, 0.52, 7.6, 0.6, "动作均值 $\\mu_t$（16 维）", fc=TINT)
+    ax.text(7.0, 0.17, "四次调用使用同一组权重 $\\theta$（208260 个参数）", ha="center")
     save(fig, "fig4-1_three_policies")
 
 
 # ------------------------------------------------------------------ 4-2 视角重排
 def fig4_2():
-    fig, ax = canvas(11.6)
+    fig, ax = canvas(8.4); ax.set_ylim(0, 9.3)      # 纵向略压缩，使图能排进 4.2 节所在页
     order = {"FL": ["FL", "FR", "RL", "RR"], "FR": ["FR", "FL", "RR", "RL"],
              "RL": ["RL", "RR", "FL", "FR"], "RR": ["RR", "RL", "FR", "FL"]}
     # 上：俯视图标出槽位（两个例子）
-    for x0, me, ttl in ((2.9, "FL", "为 FL 腿计算时的槽位"), (10.1, "RL", "为 RL 腿计算时的槽位")):
-        ax.text(x0, 11.25, ttl, ha="center", fontsize=FS_B)
-        box(ax, x0 - 0.65, 8.2, 1.3, 2.3, "机身", fc=TINT)
-        pos = {"FL": (x0 - 1.7, 9.95), "FR": (x0 + 1.7, 9.95), "RL": (x0 - 1.7, 8.75), "RR": (x0 + 1.7, 8.75)}
+    for x0, me, ttl in ((2.9, "FL", "为 FL 腿计算时的位置"), (10.1, "RL", "为 RL 腿计算时的位置")):
+        ax.text(x0, 8.8, ttl, ha="center", fontsize=FS_B)
+        box(ax, x0 - 0.65, 6.55, 1.3, 1.85, "机身", fc=TINT)
+        pos = {"FL": (x0 - 1.7, 7.98), "FR": (x0 + 1.7, 7.98), "RL": (x0 - 1.7, 6.98), "RR": (x0 + 1.7, 6.98)}
         for leg, (px, py) in pos.items():
             slot = order[me].index(leg) + 1
             mine = leg == me
-            box(ax, px - 0.85, py - 0.45, 1.7, 0.9, "%s\n槽位 %d" % (leg, slot), fc=C["leg"] if mine else "white",
+            box(ax, px - 0.85, py - 0.42, 1.7, 0.84, "%s\n位置 %d" % (leg, slot), fc=C["leg"] if mine else "white",
                 lw=1.8 if mine else LW)
-    ax.text(WIDTH_CM / 2, 10.75, "↑ 前进方向", ha="center")
+    ax.text(WIDTH_CM / 2, 8.8, "↑ 前进方向", ha="center")
 
     def table(y, title, rows, fixed=False):
-        ax.text(WIDTH_CM / 2, y + 0.95, title, ha="center", fontsize=FS_B)
+        ax.text(WIDTH_CM / 2, y + 0.82, title, ha="center", fontsize=FS_B)
         xs = [0.2, 1.75, 4.15, 6.0, 7.85, 9.7, 11.9]
-        for x, h in zip(xs, ["本腿", "视角变换", "槽位 1", "槽位 2", "槽位 3", "槽位 4", "前后腿标志位"]):
-            ax.text(x + (0.8 if 2 <= xs.index(x) <= 5 else 0.0), y + 0.3, h, fontsize=FS,
+        for x, h in zip(xs, ["本腿", "视角变换", "位置 1", "位置 2", "位置 3", "位置 4", "前后腿标志位"]):
+            ax.text(x + (0.8 if 2 <= xs.index(x) <= 5 else 0.0), y + 0.24, h, fontsize=FS,
                     ha="center" if 2 <= xs.index(x) <= 5 else "left")
         line(ax, [(0.15, y + 0.05), (13.8, y + 0.05)])
         for i, (nm, tr, od, bit) in enumerate(rows):
-            yy = y - 0.42 - i * 0.66
+            yy = y - 0.34 - i * 0.52
             ax.text(xs[0], yy, nm, va="center")
             ax.text(xs[1], yy, tr, va="center")
             for j, o in enumerate(od):
                 own = o == nm
-                box(ax, xs[2 + j], yy - 0.27, 1.6, 0.54, o, r=0.02,
+                box(ax, xs[2 + j], yy - 0.22, 1.6, 0.44, o, r=0.02,
                     fc=(C["fix"] if fixed else C["leg"]) if own else "white", tc="white" if (own and fixed) else INK)
             ax.text(xs[6] + 0.6, yy, bit, va="center", ha="center")
 
-    table(6.4, "（a）观测对齐", [("FL", "恒等 $I$", order["FL"], "0"), ("FR", "左右镜像 $M$", order["FR"], "0"),
-                             ("RL", "前后换位 $S$", order["RL"], "1"), ("RR", "复合 $SM$", order["RR"], "1")])
-    table(2.0, "（b）不对齐（仅后腿两行不同）", [("RL", "恒等 $I$", order["FL"], "1"), ("RR", "左右镜像 $M$", order["FR"], "1")],
+    table(4.95, "（a）观测对齐", [("FL", "恒等 $I$", order["FL"], "0"), ("FR", "左右镜像 $M$", order["FR"], "0"),
+                             ("RL", "前后换位 $P$", order["RL"], "1"), ("RR", "复合 $PM$", order["RR"], "1")])
+    table(1.25, "（b）无前后换位（仅后腿两行不同）", [("RL", "恒等 $I$", order["FL"], "1"), ("RR", "左右镜像 $M$", order["FR"], "1")],
           fixed=True)
     save(fig, "fig4-2_leg_views")
 
 
 # ------------------------------------------------------------------ 4-3 系统总体框图
 def fig4_3():
-    fig, ax = canvas(9.0)
-    box(ax, 0.2, 6.9, 3.4, 1.4, "失效注入\n电机强度置零\n（加被动阻力）", ec=RED, lw=1.6)
-    box(ax, 5.0, 6.6, 5.4, 2.0, "Isaac Lab 仿真\nGo2-W 模型与地面\n物理步长 5 ms（200 Hz）", fc=TINT)
-    box(ax, 11.2, 6.9, 2.6, 1.4, "PD 控制\n关节位置、\n轮速度")
-    box(ax, 0.2, 3.6, 3.4, 1.4, "部署条件向量 $\\hat{c}$\n失效标志 $m$，\n其余取标称值", fc=TINT)
-    box(ax, 5.0, 3.6, 5.4, 1.4, "策略网络 $\\pi_\\theta$（50 Hz）\n整机网络 / 对称网络 / 共享网络", ec=C["leg"], lw=2)
+    fig, ax = canvas(7.9)
+    box(ax, 0.2, 5.8, 3.4, 1.4, "失效注入\n电机强度置零\n（加被动阻力）", ec=RED, lw=1.6)
+    box(ax, 5.0, 5.5, 5.4, 2.0, "Isaac Lab 仿真\nGo2-W 模型与地面\n物理步长 5 ms（200 Hz）", fc=TINT)
+    box(ax, 11.2, 5.8, 2.6, 1.4, "PD 控制\n关节位置、\n轮速度")
+    box(ax, 0.2, 3, 3.4, 1.4, "部署条件向量 $\\hat{c}$\n失效标志 $m$，\n其余取标称值", fc=TINT)
+    box(ax, 5.0, 3, 5.4, 1.4, "策略网络 $\\pi_\\theta$（50 Hz）\n整机网络 / 对称网络 / 共享网络", ec=C["leg"], lw=2)
     box(ax, 0.2, 0.3, 3.4, 1.4, "真实上下文 $c$\n（仅训练时使用）", fc=TINT, ls="--")
     box(ax, 5.0, 0.3, 3.4, 1.4, "价值网络 $V_\\phi$", ls="--")
     box(ax, 10.0, 0.3, 3.8, 1.4, "PPO 更新\n（奖励、优势估计）", ls="--")
-    arrow(ax, (3.6, 7.6), (5.0, 7.6), color=RED)
-    arrow(ax, (11.2, 7.6), (10.4, 7.6)); ax.text(10.8, 7.8, "力矩", ha="center")
-    arrow(ax, (1.9, 6.9), (1.9, 5.0), color=RED); ax.text(2.05, 5.95, "失效标志", va="center")
-    arrow(ax, (7.7, 6.6), (7.7, 5.0)); ax.text(7.85, 5.8, "观测 $o_t$（53 维）", va="center")
-    arrow(ax, (3.6, 4.3), (5.0, 4.3))
-    line(ax, [(10.4, 4.3), (12.5, 4.3)]); arrow(ax, (12.5, 4.3), (12.5, 6.9))
-    ax.text(12.35, 5.8, "动作 $a_t$\n（16 维）", ha="right", va="center")
-    arrow(ax, (3.6, 1.0), (5.0, 1.0), ls="--")
-    arrow(ax, (8.4, 1.0), (10.0, 1.0), ls="--")
-    line(ax, [(11.9, 1.7), (11.9, 2.55), (9.4, 2.55)], ls="--"); arrow(ax, (9.4, 2.55), (9.4, 3.6), ls="--")
-    ax.text(10.65, 2.75, "更新 $\\theta$", ha="center")
+    arrow(ax, (3.6, 6.5), (5.0, 6.5), color=RED)
+    arrow(ax, (11.2, 6.5), (10.4, 6.5)); ax.text(10.8, 6.7, "力矩", ha="center")
+    arrow(ax, (1.9, 5.8), (1.9, 4.4), color=RED); ax.text(2.05, 5.35, "失效标志", va="center")
+    arrow(ax, (7.7, 5.5), (7.7, 4.4)); ax.text(7.85, 5.2, "观测 $o_t$（53 维）", va="center")
+    arrow(ax, (3.6, 3.7), (5.0, 3.7))
+    line(ax, [(10.4, 3.7), (12.5, 3.7)]); arrow(ax, (12.5, 3.7), (12.5, 5.8))
+    ax.text(12.35, 5.2, "动作 $a_t$\n（16 维）", ha="right", va="center")
+    arrow(ax, (3.6, 1), (5.0, 1), ls="--")
+    arrow(ax, (8.4, 1), (10.0, 1), ls="--")
+    line(ax, [(11.9, 1.7), (11.9, 1.95), (9.4, 1.95)], ls="--"); arrow(ax, (9.4, 1.95), (9.4, 3), ls="--")
+    ax.text(10.65, 2.15, "更新 $\\theta$", ha="center")
     save(fig, "fig4-3_system")
 
 
@@ -486,6 +488,11 @@ def fig5_1():
     fig = data_fig(7.6)
     ax = fig.add_axes([0.095, 0.09, 0.885, 0.73])
     for net in ("plain", "sym", "leg"):
+        if len(d[net]) > 2:      # 多种子：均值折线，误差棒为最小–最大
+            v = [sum(c) / len(c) for c in zip(*d[net])]
+            err = [[m - min(c) for m, c in zip(v, zip(*d[net]))], [max(c) - m for m, c in zip(v, zip(*d[net]))]]
+            ax.errorbar(range(5), v, yerr=err, color=C[net], marker=MARK[net], ms=5, capsize=3, label=NAME[net], zorder=3)
+            continue
         for s, v in enumerate(d[net]):
             ax.plot(range(5), v, color=C[net], ls="-" if s == 0 else "--", marker=MARK[net], ms=5,
                     mfc=C[net] if s == 0 else "white", label="%s 种子 %d" % (NAME[net], s + 1), zorder=3)
@@ -513,7 +520,7 @@ def fig5_2():
             seeds = d[k]["seeds"][net]
             ax.bar(x, float(d[k]["mean"][net]), w, color=C[net], hatch=hatch[net], edgecolor="#333333", lw=0.6,
                    zorder=2, label=NAME[net] if gi == 0 else None)
-            ax.scatter([x - 0.05, x + 0.05], seeds, s=20, c="white", edgecolors=INK, linewidths=0.9, zorder=4)
+            ax.scatter([x + (i - (len(seeds) - 1) / 2) * min(0.1, 0.18 / max(1, len(seeds) - 1)) for i in range(len(seeds))], seeds, s=20, c="white", edgecolors=INK, linewidths=0.9, zorder=4)
             ax.text(x, max(seeds) + 0.03, d[k]["mean"][net], ha="center")
         ax.text(gi, 0.95, "共享 − 对称：%s" % d[k]["diff"], ha="center",
                 bbox=dict(fc="white", ec="none", pad=1.5), zorder=5)
@@ -535,8 +542,17 @@ def fig5_3():
     d = DATA["fig5_3_longrun"]
     its = d["iters"]
     fig = data_fig(8.0)
-    spec = [("plain_s1", "plain", "-", NAME["plain"] + " 种子 1", True), ("sym_s1", "sym", "-", NAME["sym"] + " 种子 1", True),
-            ("leg_s1", "leg", "-", NAME["leg"] + " 种子 1", True), ("leg_s2", "leg", "--", NAME["leg"] + " 种子 2", False)]
+    # 序列键为 <网络>_s<种子>；两个以内种子按线型区分，多种子时细线加图例只区分网络
+    keys = sorted(d["k2"], key=lambda k: (("plain", "sym", "leg").index(k.split("_s")[0]), int(k.split("_s")[1])))
+    many = len(keys) > 6
+    spec = []
+    for key in keys:
+        net, seed = key.split("_s")
+        first = not any(x[1] == net for x in spec)
+        if many:
+            spec.append((key, net, "-", NAME[net] if first else "_nolegend_", True))
+        else:
+            spec.append((key, net, "-" if first else "--", "%s 种子 %s" % (NAME[net], seed), first))
     lo = min(v for k in ("k2", "k3") for s in d[k].values() for v in s if v is not None)
     hi = max(v for k in ("k2", "k3") for s in d[k].values() for v in s if v is not None)
     axs = []
@@ -544,8 +560,8 @@ def fig5_3():
         ax = fig.add_axes([0.095 + i * 0.475, 0.125, 0.41, 0.67])
         for key, net, ls, lab, filled in spec:
             pts = [(x, v) for x, v in zip(its, d[k][key]) if v is not None]
-            ax.plot([p[0] for p in pts], [p[1] for p in pts], color=C[net], ls=ls, marker=MARK[net], ms=4.5,
-                    mfc=C[net] if filled else "white", label=lab)
+            ax.plot([p[0] for p in pts], [p[1] for p in pts], color=C[net], ls=ls, marker=MARK[net], ms=3 if many else 4.5,
+                    lw=0.9 if many else 1.4, alpha=0.85 if many else 1.0, mfc=C[net] if filled else "white", label=lab)
         ax.set_title(ttl, pad=3)
         ax.set_xticks([5000, 10000, 14500, 19000, 23499])
         ax.set_xticklabels(["5", "10", "14.5", "19", "23.5"])
@@ -557,24 +573,82 @@ def fig5_3():
         axs.append(ax)
     axs[0].set_ylabel("行驶成功率")
     h, l = axs[0].get_legend_handles_labels()
-    fig.legend(h, l, loc="upper center", ncol=2, frameon=False, handlelength=2.6)
+    fig.legend(h, l, loc="upper center", ncol=3 if len(l) != 4 else 2, frameon=False, handlelength=2.6,
+               columnspacing=1.0)
     save(fig, "fig5-3_longrun")
+
+
+# ------------------------------------------------------------------ 备用：存活率与行驶成功率
+def fig5_7():
+    d = DATA["fig5_7_survival"]
+    fig = data_fig(7.4)
+    w = 0.36
+    for i, (k, ttl) in enumerate((("k2", "（a）$k$ = 2"), ("k3", "（b）$k$ = 3"))):
+        ax = fig.add_axes([0.095 + i * 0.46, 0.095, 0.43, 0.68])
+        for ni, net in enumerate(("plain", "sym", "leg")):
+            for mi, m in enumerate(("S", "D")):
+                x = ni + (mi - 0.5) * w
+                seeds = d[k][net][m]
+                v = sum(seeds) / len(seeds)
+                ax.bar(x, v, w, color="white" if m == "S" else C[net], hatch="////" if m == "S" else None,
+                       edgecolor=C[net], lw=0.9, zorder=2)
+                ax.scatter([x] * len(seeds), seeds, s=9, c="white", edgecolors=INK, linewidths=0.6, zorder=4)
+                ax.text(x, max(seeds) + 0.025, "%.2f" % v, ha="center")
+        ax.set_title(ttl, pad=3)
+        ax.set_xticks(range(3))
+        ax.set_xticklabels([NAME[n] for n in ("plain", "sym", "leg")])
+        ax.set_ylim(0, 1.09)
+        ax.set_yticks([0, 0.2, 0.4, 0.6, 0.8, 1.0])
+        clean(ax)
+        if i:
+            ax.set_yticklabels([])
+        else:
+            ax.set_ylabel("回合比例")
+    h = [matplotlib.patches.Patch(fc="white", ec=INK, hatch="////"), matplotlib.patches.Patch(fc="#777777", ec=INK),
+         Line2D([0], [0], marker="o", ls="none", mfc="white", mec=INK, ms=4)]
+    fig.legend(h, ["存活率 $S_k$（斜线）", "行驶成功率 $D_k$（实心）", "单个种子"], loc="upper center", ncol=3,
+               frameon=False, columnspacing=1.2, handletextpad=0.5)
+    save(fig, "fig5-7_survival")
+
+
+# ------------------------------------------------------------------ 备用：失效标志延迟
+def fig5_8():
+    d = DATA["fig5_8_delay"]
+    t = d["delay_s"]
+    fig = data_fig(6.6)
+    hi = max(v for k in ("k2", "k3") for s in d[k].values() for v in s)
+    axs = []
+    for i, (k, ttl) in enumerate((("k2", "（a）$k$ = 2"), ("k3", "（b）$k$ = 3"))):
+        ax = fig.add_axes([0.095 + i * 0.475, 0.155, 0.41, 0.63])
+        for net in ("plain", "sym", "leg"):
+            ax.plot(t, d[k][net], color=C[net], marker=MARK[net], ms=4.5, lw=1.4, label=NAME[net], zorder=3)
+        ax.set_title(ttl, pad=3)
+        ax.set_xticks(t)
+        ax.set_xticklabels(["%g" % x for x in t])
+        ax.set_xlabel("失效标志延迟（s）")
+        ax.set_ylim(0, int(hi * 10 + 1) / 10.0)
+        clean(ax)
+        axs.append(ax)
+    axs[0].set_ylabel("行驶成功率")
+    h, l = axs[0].get_legend_handles_labels()
+    fig.legend(h, l, loc="upper center", ncol=3, frameon=False, handlelength=2.4, columnspacing=1.0)
+    save(fig, "fig5-8_flag_delay")
 
 
 # ------------------------------------------------------------------ 5-4 试探设计
 def fig5_4():
     fig, ax = canvas(8.0)
-    box(ax, 0.2, 6.75, 13.6, 1.1, "256 种三腿组合（四条腿选三条，每条腿一个失效电机）\n按固定规则分为甲、乙两折，各 128 种；左右镜像在同一折",
+    box(ax, 0.2, 6.75, 13.6, 1.1, "256 种三腿组合（四条腿选三条，每条腿一个失效电机）\n按固定规则分为 A、B 两组，各 128 种；左右镜像在同一组",
         fc=TINT)
-    ax.text(7.0, 6.35, "甲折（128 种）", ha="center", fontsize=FS_B)
-    ax.text(11.55, 6.35, "乙折（128 种）", ha="center", fontsize=FS_B)
+    ax.text(7.0, 6.35, "A 组（128 种）", ha="center", fontsize=FS_B)
+    ax.text(11.55, 6.35, "B 组（128 种）", ha="center", fontsize=FS_B)
     k = 0
     for net in ("leg", "sym", "fix"):
         nm = NAME[net]
-        for tr in ("甲", "乙"):
+        for tr in ("A", "B"):
             y = 5.55 - k * 0.82
-            ax.text(0.2, y + 0.3, "%s，训练%s折" % (nm, tr), va="center")
-            for fold, x in (("甲", 4.85), ("乙", 9.4)):
+            ax.text(0.2, y + 0.3, "%s\n留出 %s 组" % (nm, "B" if tr == "A" else "A"), va="center", linespacing=1.2)
+            for fold, x in (("A", 4.85), ("B", 9.4)):
                 if fold == tr:
                     box(ax, x, y, 4.3, 0.62, "训练（见过）", fc="#C9D6DF", ec=C[net], lw=1.4)
                 else:
@@ -593,11 +667,11 @@ def fig5_5():
     w = 0.5
     xt, xl = [], []
     for ni, net in enumerate(("leg", "sym", "fix")):
-        for gi, (key, gl) in enumerate((("B", "留出乙"), ("A", "留出甲"))):
+        for gi, (key, gl) in enumerate((("B", "留出 B"), ("A", "留出 A"))):
             seen, unseen = d[net][key]
             x = ni * 3.0 + gi * 1.25
-            for off, v, fc, hatch, lab in ((-w / 2 - 0.02, seen, C[net], None, "见过的那一折"),
-                                           (w / 2 + 0.02, unseen, "white", "////", "未见的那一折")):
+            for off, v, fc, hatch, lab in ((-w / 2 - 0.02, seen, C[net], None, "见过的那一组"),
+                                           (w / 2 + 0.02, unseen, "white", "////", "未见的那一组")):
                 ax.bar(x + off, v, w, color=fc, edgecolor=C[net], hatch=hatch, lw=1.1, zorder=2,
                        label=lab if ni == 0 and gi == 0 else None)
                 ax.text(x + off + (-0.04 if off < 0 else 0.04), v + 0.012, "%.3f" % v, ha="center", fontsize=FS,
@@ -605,8 +679,8 @@ def fig5_5():
             xt.append(x)
             xl.append(gl)
         nm = NAME[net]
-        ax.text(ni * 3.0 + 0.625, 0.915, nm, ha="center", fontsize=FS)
-        ax.text(ni * 3.0 + 0.625, 0.825, "见过 − 未见 %s\n（阈值 %s）" % (d[net]["diff"], d[net]["bound"]), ha="center",
+        ax.text(ni * 3.0 + 0.625, 0.935, nm.replace("的共享", "的\n共享"), ha="center", va="center", fontsize=FS, linespacing=1.1)
+        ax.text(ni * 3.0 + 0.625, 0.805, "见过 − 未见 %s\n（阈值 %s）" % (d[net]["diff"], d[net]["bound"]), ha="center",
                 va="center", fontsize=FS)
     ax.set_xticks(xt)
     ax.set_xticklabels(xl)
@@ -622,28 +696,29 @@ def fig5_5():
 # ------------------------------------------------------------------ 5-6 对齐对照
 def fig5_6():
     d = DATA["fig5_6_align"]
-    fig = data_fig(12.6)
-    ax = fig.add_axes([0.11, 0.635, 0.87, 0.28])
+    fig = data_fig(13.6)
+    ax = fig.add_axes([0.11, 0.625, 0.87, 0.26])
     for i in range(2):
-        for off, key, net, hatch, lab in ((-0.18, "unseen_aligned", "leg", None, "对齐"),
-                                          (0.18, "unseen_fixed", "fix", "xxx", "不对齐")):
+        for off, key, net, hatch, lab in ((-0.18, "unseen_aligned", "leg", None, "共享网络"),
+                                          (0.18, "unseen_fixed", "fix", "xxx", NAME["fix"])):
             v = d[key][i]
             ax.bar(i + off, v, 0.32, color=C[net], hatch=hatch, edgecolor="#333333", lw=0.6, zorder=2,
                    label=lab if i == 0 else None)
-            ax.text(i + off, v + 0.012, "%.3f" % v, ha="center")
-        ax.text(i, 0.73, "差 %s" % d["unseen_diff"][i], ha="center")
+            ax.text(i + off, v + 0.025, "%.3f" % v, ha="center", va="bottom", zorder=5,
+                    bbox=dict(fc="white", ec="none", pad=0.6))
+        ax.text(i, 0.73, "差 %s" % d["unseen_diff"][i].replace("-", "\u2212"), ha="center")
     ax.set_xticks([0, 1])
     ax.set_xticklabels(["全部集合（256 种）", "主检验集合（128 种）"])
     ax.set_xlim(-0.6, 1.6)
     ax.set_ylim(0, 0.82)
     ax.set_ylabel("行驶成功率")
-    ax.set_title("（a）未见三腿组合上的行驶成功率", pad=18)
+    ax.set_title("（a）未见三腿组合上的行驶成功率", pad=26)
     clean(ax, None)
     ax.legend(loc="lower center", bbox_to_anchor=(0.5, 0.98), ncol=2, frameon=False)
 
-    ax = fig.add_axes([0.11, 0.075, 0.87, 0.37])
-    runs = [("aligned_B", "leg", None, "对齐，留出乙"), ("aligned_A", "leg", "////", "对齐，留出甲"),
-            ("fixed_B", "fix", None, "不对齐，留出乙"), ("fixed_A", "fix", "////", "不对齐，留出甲")]
+    ax = fig.add_axes([0.11, 0.07, 0.87, 0.35])
+    runs = [("aligned_B", "leg", None, "共享网络，留出 B"), ("aligned_A", "leg", "////", "共享网络，留出 A"),
+            ("fixed_B", "fix", None, "无前后换位，留出 B"), ("fixed_A", "fix", "////", "无前后换位，留出 A")]
     w = 0.19
     for ri, (key, net, hatch, lab) in enumerate(runs):
         ax.bar([i + (ri - 1.5) * w for i in range(5)], d["dev_diff"][key], w, color="white" if hatch else C[net],
@@ -654,14 +729,68 @@ def fig5_6():
     ax.set_xticklabels(["无失效", "$k$ = 1", "$k$ = 2", "$k$ = 3", "$k$ = 4"])
     ax.set_ylim(-0.14, 0.06)
     ax.set_ylabel("行驶成功率之差")
-    ax.set_title("（b）开发集：试探训练减全组合训练的共享网络", pad=34)
+    ax.set_title("（b）开发集：留出训练减全组合训练的共享网络", pad=38)
     clean(ax, None)
     ax.legend(loc="lower center", bbox_to_anchor=(0.5, 0.99), ncol=2, frameon=False)
     save(fig, "fig5-6_aligned_vs_fixed")
 
 
+# ------------------------------------------------------------------ 5-5 失效前后的行为对比（仿真画面 + 速度曲线）
+MEDIA = os.path.join(HERE, "..", "..", "media", "isaac", "defense_v2")
+BEHAV_NETS = (("plain", "phc"), ("sym", "msym"), ("leg", "lsc"))      # 论文网络代号 -> 录像文件里的代号
+BEHAV_FRAMES = (("t5.2s", "$t$ = 5.2 s"), ("lastframe", "$t$ = 15 s"))  # 录像末帧为第 15 s
+BEHAV_CROP = (370, 150, 920, 575)                                       # 1280x720 原始帧的统一裁剪框
+
+
+def fig5_9():
+    import csv
+    from PIL import Image
+    with open(os.path.join(MEDIA, "V1_k3main_steps.csv"), encoding="utf-8-sig", newline="") as f:
+        rows = list(csv.DictReader(f))
+    t = [float(r["time_s"]) for r in rows]
+    H = 12.0
+    fig = data_fig(H)
+    x0, gap, head = 0.75, 0.12, 0.5
+    w = (WIDTH_CM - x0 - 2 * gap - 0.02) / 3
+    h = w * (BEHAV_CROP[3] - BEHAV_CROP[1]) / (BEHAV_CROP[2] - BEHAV_CROP[0])
+    for j, (net, tag) in enumerate(BEHAV_NETS):
+        fig.text((x0 + j * (w + gap) + w / 2) / WIDTH_CM, (H - head / 2) / H, NAME[net], ha="center", va="center")
+        for i, (frame, lab) in enumerate(BEHAV_FRAMES):
+            y = H - head - (i + 1) * h - i * gap
+            ax = fig.add_axes([(x0 + j * (w + gap)) / WIDTH_CM, y / H, w / WIDTH_CM, h / H])
+            im = Image.open(os.path.join(MEDIA, "V1_k3main_%s_%s_clean_1280x720.png" % (tag, frame)))
+            ax.imshow(im.crop(BEHAV_CROP), interpolation="lanczos", aspect="auto")
+            ax.set_xticks([])
+            ax.set_yticks([])
+            for sp in ax.spines.values():
+                sp.set_color(GRID)
+            if j == 0:
+                fig.text(0.3 / WIDTH_CM, (y + h / 2) / H, lab, ha="center", va="center", rotation=90)
+    top = H - head - 2 * h - gap
+    ax = fig.add_axes([1.15 / WIDTH_CM, 1.1 / H, (WIDTH_CM - 1.55) / WIDTH_CM, (top - 1.1 - 0.85) / H])
+    cmd = float(rows[0]["cmd_speed_mps"])
+    for net, tag in BEHAV_NETS:
+        ax.plot(t, [float(r["v_along_cmd_%s_mps" % tag]) for r in rows], color=C[net], lw=0.9, label=NAME[net],
+                zorder=3)
+    ax.axhline(cmd, color=INK, lw=0.9, ls="--", label="指令速度", zorder=2)
+    ax.axhline(cmd / 2, color=INK, lw=0.9, ls=":", label="指令速度的一半", zorder=2)
+    ax.axvline(5.0, color=RED, lw=0.9, zorder=2)
+    ax.text(5.15, 1.42, "第 5 s 电机失效", color=RED, va="center")
+    ax.set_xlim(0, 20)
+    ax.set_ylim(-0.1, 1.55)
+    ax.set_xlabel("时间（s）")
+    ax.set_ylabel("速度（m/s）")
+    ax.set_xticks(range(0, 21, 5))
+    ax.set_yticks([0, 0.5, 1.0, 1.5])
+    ax.yaxis.set_label_coords(-0.06, 0.5)
+    clean(ax)
+    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=5, frameon=False, columnspacing=0.9,
+              handlelength=1.8, handletextpad=0.4)
+    save(fig, "fig5-9_behavior")
+
+
 FIGS = [fig1_1, fig2_2, fig3_1, fig3_2, fig3_3, fig3_4, fig3_5, fig4_1, fig4_2, fig4_3,
-        fig5_1, fig5_2, fig5_3, fig5_4, fig5_5, fig5_6]
+        fig5_1, fig5_2, fig5_3, fig5_4, fig5_5, fig5_6, fig5_7, fig5_8, fig5_9]
 
 if __name__ == "__main__":
     sel = sys.argv[1:]

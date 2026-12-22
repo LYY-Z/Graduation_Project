@@ -19,7 +19,7 @@
 | 换仿真器（MuJoCo） | 无故障门槛 11 个模型通过；带失效的正式评测在服务器运行，结果未读 | [方案](05_experiments/sim2sim_mujoco_2026-12-22/SIM2SIM_PLAN.md) |
 | 论文 | 第 5 版改写与填数中 | [第 5 版源稿](07_thesis/thesis_draft/v5_staging/)、[变更记录](07_thesis/thesis_draft/v5_staging/CHANGELOG_v5.md) |
 | 答辩 PPT 与讲稿 | 第 1 版（24 页）；数字取自较早一次读数目录，定稿前按最新读数重建 | [构建说明](07_thesis/defense/BUILD_NOTES.md) |
-| 视频与图片 | `07_thesis/media/` 尚未建立；已有 MuJoCo 无故障行走视频 | [media](05_experiments/sim2sim_mujoco_2026-12-22/media/) |
+| 视频与图片 | Isaac 仿真录像已建立：答辩主视频（失效 3 个电机三联）、4 段备用视频、3 张静帧、逐步数据；种子 1 素材库；独立展示视频（1920×1080，186 s）及其分段、论文关键帧素材；已有 MuJoCo 无故障行走视频 | [media 说明](07_thesis/media/README.md)、[选片规则](07_thesis/media/SELECTION_RULE.md)、[MuJoCo](05_experiments/sim2sim_mujoco_2026-12-22/media/) |
 | 代码包 | 第一版（只整理、不重构）；运行验证未做，本人代码许可证未定 | [说明](03_code/go2w_fault_rl/README.md) |
 | 仓库整理 | 阶段 0（忽略规则）已写入；阶段 1（文档入口）本次完成；其余阶段未执行 | [整理方案](REPO_CLEANUP_PLAN.CN.md) |
 
@@ -53,6 +53,7 @@
 - 2026-12-22：文献组件方法在第 23499 次迭代高于四腿共用网络，正文如实列出、不进摘要，不写"四腿共用最优"。[结果摘要](05_experiments/final_results/RESULTS_DIGEST.CN.md)
 - 2026-12-22：代码提交包只整理、不重构，核心代码与实际运行版本一致。[代码包说明](03_code/go2w_fault_rl/README.md)
 - 2026-12-22：冻结记录、审稿意见和被论文引用的证据文件原地保留，不移动。[整理方案](REPO_CLEANUP_PLAN.CN.md)
+- 2026-12-22：答辩视频的选片规则先写成文件定稿（20:30），之后才选回合和渲染；录像用"评测重跑记录轨迹、再回放渲染"的办法，评测代码树不改动；三种网络逐机器人配对已核对。[选片规则](07_thesis/media/SELECTION_RULE.md)、[media 说明](07_thesis/media/README.md)
 
 ## 4. 下一步
 

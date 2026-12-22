@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="535.748031pt" height="280.629921pt" viewBox="0 0 535.748031 280.629921" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-12-22T08:54:36.144445</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.5.3, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 280.629921 
+L 535.748031 280.629921 
+L 535.748031 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="line2d_1">
+    <path d="M 144 116.220472 
+L 147.401575 116.220472 
+L 147.401575 157.322835 
+L 144 157.322835 
+" clip-path="url(#pf0e611490f)" style="fill: none; stroke: #1a1a1a; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="line2d_2">
+    <path d="M 406.488189 119.055118 
+L 406.488189 191.338583 
+" clip-path="url(#pf0e611490f)" style="fill: none; stroke: #b03a2e; stroke-linecap: round"/>
+   </g>
+   <g id="line2d_3">
+    <path d="M 476.220472 150.23622 
+L 476.220472 246.614173 
+L 73.700787 246.614173 
+" clip-path="url(#pf0e611490f)" style="fill: none; stroke: #1a1a1a; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="patch_2">
+    <path d="M 171.496063 167.244094 
+L 236.692913 167.244094 
+Q 240.944882 167.244094 240.944882 162.992126 
+L 240.944882 46.771654 
+Q 240.944882 42.519685 236.692913 42.519685 
+L 171.496063 42.519685 
+Q 167.244094 42.519685 167.244094 46.771654 
+L 167.244094 162.992126 
+Q 167.244094 167.244094 171.496063 167.244094 
+z
+" clip-path="url(#pf0e611490f)" style="fill: #f3f4f6; stroke: #1a1a1a; stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 299.055118 150.23622 
+L 355.748031 150.23622 
+Q 360 150.23622 360 145.984252 
+L 360 63.779528 
+Q 360 59.527559 355.748031 59.527559 
+L 299.055118 59.527559 
+Q 294.80315 59.527559 294.80315 63.779528 
+L 294.80315 145.984252 
+Q 294.80315 150.23622 299.055118 150.23622 
+z
+" clip-path="url(#pf0e611490f)" style="fill: #ffffff; stroke: #1a1a1a; stroke-width: 1.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 423.779528 150.23622 
+L 528.661417 150.23622 
+Q 532.913386 150.23622 532.913386 145.984252 
+L 532.913386 63.779528 
+Q 532.913386 59.527559 528.661417 59.527559 
+L 423.779528 59.527559 
+Q 419.527559 59.527559 419.527559 63.779528 
+L 419.527559 145.984252 
+Q 419.527559 150.23622 423.779528 150.23622 
+z
+" clip-path="url(#pf0e611490f)" style="fill: #ffffff; stroke: #1a1a1a; stroke-width: 1.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_1">
+    <text style="fill: #b03a2e; font: 16px 'Microsoft YaHei'; text-anchor: end" x="141.732283" y="65.351132" transform="rotate(-0, 141.732283, 65.351132)">失效标志（16 位）</text>
+   </g>
+   <g id="text_2">
+    <text style="fill: #1a1a1a; font: 16px 'Microsoft YaHei'; text-anchor: end" x="141.732283" y="93.697589" transform="rotate(-0, 141.732283, 93.697589)">速度指令</text>
+   </g>
+   <g id="text_3">
+    <text style="fill: #1a1a1a; font: 16px 'Microsoft YaHei'; text-anchor: end" x="141.732283" y="130.547982" transform="rotate(-0, 141.732283, 130.547982)">机身姿态与角速度</text>
+   </g>
+   <g id="text_4">
+    <text style="fill: #1a1a1a; font: 16px 'Microsoft YaHei'; text-anchor: end" x="141.732283" y="151.807825" transform="rotate(-0, 141.732283, 151.807825)">关节位置与速度</text>
+   </g>
+   <g id="text_5">
+    <text style="fill: #1a1a1a; font: 14px 'Microsoft YaHei'; text-anchor: middle" x="267.874016" y="94.56413" transform="rotate(-0, 267.874016, 94.56413)">目标值</text>
+   </g>
+   <g id="text_6">
+    <text style="fill: #1a1a1a; font: 14px 'Microsoft YaHei'; text-anchor: middle" x="379.84252" y="94.56413" transform="rotate(-0, 379.84252, 94.56413)">力矩</text>
+   </g>
+   <g id="text_7">
+    <text style="fill: #b03a2e; font: 16px 'Microsoft YaHei'; text-anchor: end" x="416.692913" y="208.500738" transform="rotate(-0, 416.692913, 208.500738)">失效：所选电机的力矩为零</text>
+   </g>
+   <g id="text_8">
+    <text style="fill: #1a1a1a; font: 16px 'Microsoft YaHei'; text-anchor: middle" x="274.96063" y="238.264518" transform="rotate(-0, 274.96063, 238.264518)">状态</text>
+   </g>
+   <g id="patch_5">
+    <path d="M 147.401575 60.944882 
+Q 157.322835 60.944882 165.590958 60.944882 
+" style="fill: none; stroke: #b03a2e; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 160.090958 58.144882 
+L 165.590958 60.944882 
+L 160.090958 63.744882 
+L 160.090958 58.144882 
+z
+" style="fill: #b03a2e; stroke: #b03a2e; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 147.401575 89.291339 
+Q 157.322835 89.291339 165.590958 89.291339 
+" style="fill: none; stroke: #1a1a1a; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 160.090958 86.491339 
+L 165.590958 89.291339 
+L 160.090958 92.091339 
+L 160.090958 86.491339 
+z
+" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="patch_7">
+    <path d="M 147.401575 136.771654 
+Q 157.322835 136.771654 165.590958 136.771654 
+" style="fill: none; stroke: #1a1a1a; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 160.090958 133.971654 
+L 165.590958 136.771654 
+L 160.090958 139.571654 
+L 160.090958 133.971654 
+z
+" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="patch_8">
+    <path d="M 240.944882 104.88189 
+Q 267.874016 104.88189 293.150013 104.88189 
+" style="fill: none; stroke: #1a1a1a; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 287.650013 102.08189 
+L 293.150013 104.88189 
+L 287.650013 107.68189 
+L 287.650013 102.08189 
+z
+" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="patch_9">
+    <path d="M 360 104.88189 
+Q 389.76378 104.88189 417.874423 104.88189 
+" style="fill: none; stroke: #1a1a1a; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 412.374423 102.08189 
+L 417.874423 104.88189 
+L 412.374423 107.68189 
+L 412.374423 102.08189 
+z
+" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="patch_10">
+    <path d="M 73.700787 246.614173 
+Q 73.700787 204.094488 73.700787 163.22794 
+" style="fill: none; stroke: #1a1a1a; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 70.900787 168.72794 
+L 73.700787 163.22794 
+L 76.500787 168.72794 
+L 70.900787 168.72794 
+z
+" style="fill: #1a1a1a; stroke: #1a1a1a; stroke-width: 1.5; stroke-linecap: round"/>
+   </g>
+   <g id="text_9">
+    <text style="fill: #1a1a1a; font: 16px 'Microsoft YaHei'; text-anchor: middle" x="204.094488" y="96.532234" transform="rotate(-0, 204.094488, 96.532234)">策略网络</text>
+   </g>
+   <g id="text_10">
+    <text style="fill: #5c6570; font: 14px 'Microsoft YaHei'; text-anchor: middle" x="204.094488" y="124.32791" transform="rotate(-0, 204.094488, 124.32791)">50 Hz</text>
+   </g>
+   <g id="text_11">
+    <text style="fill: #1a1a1a; font: 16px 'Microsoft YaHei'; text-anchor: middle" x="327.401575" y="96.532234" transform="rotate(-0, 327.401575, 96.532234)">PD 控制</text>
+   </g>
+   <g id="text_12">
+    <text style="fill: #5c6570; font: 14px 'Microsoft YaHei'; text-anchor: middle" x="327.401575" y="124.32791" transform="rotate(-0, 327.401575, 124.32791)">200 Hz</text>
+   </g>
+   <g id="text_13">
+    <text style="fill: #1a1a1a; font: 16px 'Microsoft YaHei'; text-anchor: middle" x="476.220472" y="96.532234" transform="rotate(-0, 476.220472, 96.532234)">Go2-W</text>
+   </g>
+   <g id="text_14">
+    <text style="fill: #5c6570; font: 14px 'Microsoft YaHei'; text-anchor: middle" x="476.220472" y="124.32791" transform="rotate(-0, 476.220472, 124.32791)">Isaac Lab 仿真</text>
+   </g>
+   <g id="line2d_4">
+    <path d="M 396.850394 116.220472 
+L 408.188976 93.543307 
+" clip-path="url(#pf0e611490f)" style="fill: none; stroke: #b03a2e; stroke-width: 2.5; stroke-linecap: round"/>
+   </g>
+   <g id="line2d_5">
+    <path d="M 404.787402 116.220472 
+L 416.125984 93.543307 
+" clip-path="url(#pf0e611490f)" style="fill: none; stroke: #b03a2e; stroke-width: 2.5; stroke-linecap: round"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="pf0e611490f">
+   <rect x="0" y="0" width="535.748031" height="280.629921"/>
+  </clipPath>
+ </defs>
+</svg>

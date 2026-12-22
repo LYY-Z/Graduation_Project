@@ -1,9 +1,13 @@
 # sim2sim：Isaac Lab 训练的 Go2-W 策略在 MuJoCo 里评测
 
-状态（2026-12-22）：评测程序已实现并用**无故障行走**核对；正式的电机失效评测**尚未运行**；`SIM2SIM_PLAN.md` v2 已定稿，等审查人复核。
+状态（2026-12-22）：正式评测已完成（服务器一轮，11 个模型），结果与判定见 `RESULTS_sim2sim.CN.md`；`SIM2SIM_PLAN.md` 冻结后未改。
 
 | 文件 | 内容 |
 |---|---|
+| `RESULTS_sim2sim.CN.md` | 正式结果、判定类别、敏感性、告警与局限 |
+| `summarize.py` | 由 `results/` 生成结果说明中的表 |
+| `results/formal/`、`results/analysis/report.json` | 逐回合结果；`analyze.py` 的输出（论文填数读这个文件） |
+| `record_episode.py` / `render_video.py` | 失效回合对比录像：按原评测重跑并核对逐位一致，再做运动学回放；选片规则见 `07_thesis/media/mujoco/` |
 | `SIM2SIM_FEASIBILITY.md` | 环境、模型来源与差别、策略重建对照 |
 | `NO_FAULT_VALIDATION.md` | 无故障验证数字与敏感性 |
 | `SIM2SIM_PLAN.md` | 评测方案 v2（含事先写定的判读规则） |

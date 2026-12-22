@@ -1,0 +1,96 @@
+# 构建报告
+
+## 字数（中文字 / 西文词；不含图表公式标记）
+- ch1.md: 中文 2903 字，西文 143 词
+- ch2.md: 中文 1676 字，西文 257 词
+- ch3.md: 中文 2273 字，西文 347 词
+- ch4.md: 中文 3561 字，西文 308 词
+- ch5.md: 中文 2598 字，西文 215 词
+- ch6.md: 中文 704 字，西文 27 词
+- ch0_abstract.md: 中文 418 字，西文 299 词
+- ack.md: 中文 88 字，西文 5 词
+- 正文 6 章合计: 中文 13715 字，西文 1297 词
+
+## 参考文献
+- 正文引用 46 条
+- 其中中文 3 条，外文 43 条
+- 预印本（[EB/OL]） 12 条
+
+## 待补与待核对（60 处）
+- ch5.md:31  【待填:H.test】
+- ch5.md:37  【待填:TS.ls.k2】
+- ch5.md:37  【待填:TS.ls.k3】
+- ch5.md:37  【待填:TS.ls.k4】
+- ch5.md:38  【待填:TS.sym.k2】
+- ch5.md:38  【待填:TS.sym.k3】
+- ch5.md:38  【待填:TS.sym.k4】
+- ch5.md:39  【待填:TS.wb.k2】
+- ch5.md:39  【待填:TS.wb.k3】
+- ch5.md:39  【待填:TS.wb.k4】
+- ch5.md:80  【待填:F.fair.k2】
+- ch5.md:80  【待填:F.fair.k3】
+- ch5.md:85  【待填:H.fair】
+- ch5.md:94  【待填:A.fix.k2】
+- ch5.md:94  【待填:A.fix.k3】
+- ch5.md:95  【待填:A.nobit.k2】
+- ch5.md:95  【待填:A.nobit.k3】
+- ch5.md:99  【待填:H.ablation】
+- ch5.md:133  【待填:SE.on500.ls.k2】
+- ch5.md:133  【待填:SE.on500.ls.k3】
+- ch5.md:133  【待填:SE.on500.sym.k2】
+- ch5.md:133  【待填:SE.on500.sym.k3】
+- ch5.md:133  【待填:SE.on500.wb.k2】
+- ch5.md:133  【待填:SE.on500.wb.k3】
+- ch5.md:134  【待填:SE.t075.ls.k2】
+- ch5.md:134  【待填:SE.t075.ls.k3】
+- ch5.md:134  【待填:SE.t075.sym.k2】
+- ch5.md:134  【待填:SE.t075.sym.k3】
+- ch5.md:134  【待填:SE.t075.wb.k2】
+- ch5.md:134  【待填:SE.t075.wb.k3】
+- ch5.md:135  【待填:SE.t150.ls.k2】
+- ch5.md:135  【待填:SE.t150.ls.k3】
+- ch5.md:135  【待填:SE.t150.sym.k2】
+- ch5.md:135  【待填:SE.t150.sym.k3】
+- ch5.md:135  【待填:SE.t150.wb.k2】
+- ch5.md:135  【待填:SE.t150.wb.k3】
+- ch5.md:136  【待填:SE.p00.ls.k2】
+- ch5.md:136  【待填:SE.p00.ls.k3】
+- ch5.md:136  【待填:SE.p00.sym.k2】
+- ch5.md:136  【待填:SE.p00.sym.k3】
+- ch5.md:136  【待填:SE.p00.wb.k2】
+- ch5.md:136  【待填:SE.p00.wb.k3】
+- ch5.md:137  【待填:SE.p04.ls.k2】
+- ch5.md:137  【待填:SE.p04.ls.k3】
+- ch5.md:137  【待填:SE.p04.sym.k2】
+- ch5.md:137  【待填:SE.p04.sym.k3】
+- ch5.md:137  【待填:SE.p04.wb.k2】
+- ch5.md:137  【待填:SE.p04.wb.k3】
+- ch5.md:138  【待填:X.mujoco.ls.2】
+- ch5.md:138  【待填:X.mujoco.ls.3】
+- ch5.md:138  【待填:X.mujoco.sym.2】
+- ch5.md:138  【待填:X.mujoco.sym.3】
+- ch5.md:138  【待填:X.mujoco.wb.2】
+- ch5.md:138  【待填:X.mujoco.wb.3】
+- ch5.md:142  【待填:H.onset】
+- ch5.md:142  【待填:H.passive】
+- ch5.md:144  【待填:H.sim】
+- ch5.md:160  【待填:H.59.ablation】
+- ack.md:3  【待补：致谢正文由作者本人撰写。建议包含：（1）感谢指导教师（待填）在选题、方案和论文撰写中的指导；（2）感谢实验室（待填）提供的机器人平台与计算资源，以及给予帮助的老师和同学（待填）；（3）感谢家人和朋友的支持。篇幅约 200 至 300 字。】
+- 封面与声明页  （待填）栏由作者本人填写、手签
+
+## 构建日志
+- INFO 占位模式 hide-table：隐藏表 tbl:c5-test, tbl:c5-ablation, tbl:c5-cond
+- INFO ack.md 不在源稿目录，使用 thesis_draft/ 下的版本
+- INFO 占位模式 hide-table：隐藏表 无
+- INFO 文献表中未被正文引用（不输出）的条目 1 条: jiang2021plr
+- INFO 版面回填 float: shrink gap=210pt para=scale 0.88
+- INFO 版面回填 float: shrink gap=397pt para=scale 0.97
+- INFO 版面回填 float: fig gap=186pt para=在k?=?2和k?=?3上，共享网络与对称网络的
+- INFO 版面回填 float: fig gap=278pt para=对称网络在第10000次迭代后继续提高（k?=?
+- INFO 版面回填 float: fig gap=177pt para=至第23499次迭代，共享网络与对称网络的行驶成
+- INFO 版面回填 float: fig gap=435pt para=在共享网络上添加两个已有的训练组件——任务归一化
+- Word: 共 49 页
+- 已导出 thesis_draft_v5c_final_preview.pdf
+- 已生成 thesis_draft_v5c_final_preview.docx
+- INFO ack.md 不在源稿目录，使用 thesis_draft/ 下的版本
+- 待补清单 60 条: D:\LYY\Graduation_Project\07_thesis\thesis_draft\build\out\todo_list_thesis_draft_v5c_final_preview.txt

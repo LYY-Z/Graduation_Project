@@ -1,0 +1,81 @@
+[
+ {
+  "file": "V1_k3main.mp4",
+  "item": "V1_k3main",
+  "sec": 14.0,
+  "mb": 4.74,
+  "size": "2960x640"
+ },
+ {
+  "file": "V1_k3main_steps.csv",
+  "item": "V1_k3main"
+ },
+ {
+  "file": "V1_k3main_t5.2s.png / _lastframe.png / _<net>_*_clean_1280x720.png",
+  "item": "V1_k3main"
+ },
+ {
+  "file": "V2_k3opp.mp4",
+  "item": "V2_k3opp",
+  "sec": 14.0,
+  "mb": 4.36,
+  "size": "2960x640"
+ },
+ {
+  "file": "V2_k3opp_steps.csv",
+  "item": "V2_k3opp"
+ },
+ {
+  "file": "V2_k3opp_t5.2s.png / _lastframe.png / _<net>_*_clean_1280x720.png",
+  "item": "V2_k3opp"
+ },
+ {
+  "file": "V4_k2.mp4",
+  "item": "V4_k2",
+  "sec": 14.0,
+  "mb": 5.03,
+  "size": "2960x640"
+ },
+ {
+  "file": "V4_k2_steps.csv",
+  "item": "V4_k2"
+ },
+ {
+  "file": "V4_k2_t5.2s.png / _lastframe.png / _<net>_*_clean_1280x720.png",
+  "item": "V4_k2"
+ },
+ {
+  "file": "V3_k4fail.mp4",
+  "item": "V3_k4fail",
+  "sec": 14.0,
+  "mb": 1.64,
+  "size": "960x640"
+ },
+ {
+  "file": "V3_k4fail_steps.csv",
+  "item": "V3_k4fail"
+ },
+ {
+  "file": "V3_k4fail_t5.2s.png / _lastframe.png / _<net>_*_clean_1280x720.png",
+  "item": "V3_k4fail"
+ },
+ {
+  "file": "V5_full.mp4",
+  "item": "V5_full",
+  "sec": 22.0,
+  "mb": 7.75,
+  "size": "2960x640"
+ },
+ {
+  "file": "S1_cover_1800x2000.png",
+  "item": "S1"
+ },
+ {
+  "file": "S2_closeup_2400x1600.png",
+  "item": "S2"
+ },
+ {
+  "file": "S3_overview_2400x1800.png",
+  "item": "S3"
+ }
+]

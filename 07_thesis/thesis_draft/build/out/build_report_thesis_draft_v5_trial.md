@@ -1,0 +1,111 @@
+# 构建报告
+
+## 字数（中文字 / 西文词；不含图表公式标记）
+- ch1.md: 中文 2302 字，西文 147 词
+- ch2.md: 中文 1708 字，西文 283 词
+- ch3.md: 中文 2062 字，西文 318 词
+- ch4.md: 中文 3352 字，西文 372 词
+- ch5.md: 中文 2697 字，西文 323 词
+- ch6.md: 中文 760 字，西文 43 词
+- ch0_abstract.md: 中文 362 字，西文 260 词
+- ack.md: 中文 88 字，西文 5 词
+- 正文 6 章合计: 中文 12881 字，西文 1486 词
+
+## 参考文献
+- 正文引用 46 条
+- 其中中文 3 条，外文 43 条
+- 预印本（[EB/OL]） 13 条
+
+## 待补与待核对（80 处）
+- ch1.md:27  【待补：知网、万方检索完成后补充】
+- ch1.md:58  【待补：知网、万方、IEEE Xplore 检索完成后补充】
+- ch5.md:39  【待填:H.test】
+- ch5.md:45  【待填:TS.ls.k2】
+- ch5.md:45  【待填:TS.ls.k3】
+- ch5.md:45  【待填:TS.ls.k4】
+- ch5.md:46  【待填:TS.sym.k2】
+- ch5.md:46  【待填:TS.sym.k3】
+- ch5.md:46  【待填:TS.sym.k4】
+- ch5.md:47  【待填:TS.wb.k2】
+- ch5.md:47  【待填:TS.wb.k3】
+- ch5.md:47  【待填:TS.wb.k4】
+- ch5.md:59  【待填:B1.ls.S.k2】
+- ch5.md:59  【待填:B1.ls.D.k2】
+- ch5.md:59  【待填:B1.ls.S.k3】
+- ch5.md:59  【待填:B1.ls.D.k3】
+- ch5.md:60  【待填:B1.sym.S.k2】
+- ch5.md:60  【待填:B1.sym.D.k2】
+- ch5.md:60  【待填:B1.sym.S.k3】
+- ch5.md:60  【待填:B1.sym.D.k3】
+- ch5.md:61  【待填:B1.wb.S.k2】
+- ch5.md:61  【待填:B1.wb.D.k2】
+- ch5.md:61  【待填:B1.wb.S.k3】
+- ch5.md:61  【待填:B1.wb.D.k3】
+- ch5.md:92  【待填:F.fair.k2】
+- ch5.md:92  【待填:F.fair.k3】
+- ch5.md:95  【待填:H.fair】
+- ch5.md:106  【待填:A.fix.k2】
+- ch5.md:106  【待填:A.fix.k3】
+- ch5.md:107  【待填:A.nobit.k2】
+- ch5.md:107  【待填:A.nobit.k3】
+- ch5.md:109  【待填:H.ablation】
+- ch5.md:144  【待填:SE.on500.ls.k2】
+- ch5.md:144  【待填:SE.on500.ls.k3】
+- ch5.md:144  【待填:SE.on500.sym.k2】
+- ch5.md:144  【待填:SE.on500.sym.k3】
+- ch5.md:144  【待填:SE.on500.wb.k2】
+- ch5.md:144  【待填:SE.on500.wb.k3】
+- ch5.md:145  【待填:SE.t075.ls.k2】
+- ch5.md:145  【待填:SE.t075.ls.k3】
+- ch5.md:145  【待填:SE.t075.sym.k2】
+- ch5.md:145  【待填:SE.t075.sym.k3】
+- ch5.md:145  【待填:SE.t075.wb.k2】
+- ch5.md:145  【待填:SE.t075.wb.k3】
+- ch5.md:146  【待填:SE.t150.ls.k2】
+- ch5.md:146  【待填:SE.t150.ls.k3】
+- ch5.md:146  【待填:SE.t150.sym.k2】
+- ch5.md:146  【待填:SE.t150.sym.k3】
+- ch5.md:146  【待填:SE.t150.wb.k2】
+- ch5.md:146  【待填:SE.t150.wb.k3】
+- ch5.md:147  【待填:SE.p00.ls.k2】
+- ch5.md:147  【待填:SE.p00.ls.k3】
+- ch5.md:147  【待填:SE.p00.sym.k2】
+- ch5.md:147  【待填:SE.p00.sym.k3】
+- ch5.md:147  【待填:SE.p00.wb.k2】
+- ch5.md:147  【待填:SE.p00.wb.k3】
+- ch5.md:148  【待填:SE.p04.ls.k2】
+- ch5.md:148  【待填:SE.p04.ls.k3】
+- ch5.md:148  【待填:SE.p04.sym.k2】
+- ch5.md:148  【待填:SE.p04.sym.k3】
+- ch5.md:148  【待填:SE.p04.wb.k2】
+- ch5.md:148  【待填:SE.p04.wb.k3】
+- ch5.md:149  【待填:X.mujoco.ls.2】
+- ch5.md:149  【待填:X.mujoco.ls.3】
+- ch5.md:149  【待填:X.mujoco.sym.2】
+- ch5.md:149  【待填:X.mujoco.sym.3】
+- ch5.md:149  【待填:X.mujoco.wb.2】
+- ch5.md:149  【待填:X.mujoco.wb.3】
+- ch5.md:153  【待填:H.onset】
+- ch5.md:153  【待填:H.passive】
+- ch5.md:153  【待填:H.sim】
+- ch5.md:161  【待填:LIT.panc23.k2】
+- ch5.md:161  【待填:LIT.panc23.k3】
+- ch5.md:167  【待填:H.59.ablation】
+- ch6.md:21  【待填:H.c6.lim4】
+- ack.md:3  【待补：致谢正文由作者本人撰写。建议包含：（1）感谢指导教师（待填）在选题、方案和论文撰写中的指导；（2）感谢实验室（待填）提供的机器人平台与计算资源，以及给予帮助的老师和同学（待填）；（3）感谢家人和朋友的支持。篇幅约 200 至 300 字。】
+- refs.md:132  【待补：作者全名、年份与访问日期核实后完善】
+- refs.md:135  【待补：作者列表与年份待核实】
+- refs.md:150  【待补：访问日期】
+- 封面与声明页  （待填）栏由作者本人填写、手签
+
+## 构建日志
+- INFO ack.md 不在源稿目录，使用 thesis_draft/ 下的版本
+- WARN 未定义的图表公式标签: tbl:c4-params
+- WARN 未定义的图表公式标签: tbl:c5-judge
+- WARN 未定义的图表公式标签: tbl:c5-flag
+- INFO 文献表中未被正文引用（不输出）的条目 11 条: li2026scaling, mittal2023orbit, osband2023epinet, liu2022limping, turrisi2026moeft, su2024symmetry, hakoda2026symmetry, liu2025mash, guo2023demos, jiang2021plr, unitree2026go2w
+- Word: 共 55 页
+- 已导出 thesis_draft_v5_trial.pdf
+- 已生成 thesis_draft_v5_trial.docx
+- INFO ack.md 不在源稿目录，使用 thesis_draft/ 下的版本
+- 待补清单 80 条: D:\LYY\Graduation_Project\07_thesis\thesis_draft\build\out\todo_list_thesis_draft_v5_trial.txt
