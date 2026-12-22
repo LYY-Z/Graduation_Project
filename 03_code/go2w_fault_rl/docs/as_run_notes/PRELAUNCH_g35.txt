@@ -1,0 +1,23 @@
+PRELAUNCH g35 (written 2026-12-21 ~14:35 by the g35 setup agent; nothing in it is a conclusion about results)
+1. Launch commands / env of the existing runs (from the console-log headers runs/_console/<run>.log, lines "GRAM_*" and "cmd:"):
+   common env : GRAM_CLIP_FIX=1 GRAM_DEP_TRAIN=1 GRAM_FAULT_FAMILY=1 GRAM_FF_MODE=kdead GRAM_GRADNORM_LOG=1 GRAM_HEAD_PEN=1 GRAM_NORM_RESUME_COUNT=1 GRAM_PASSIVE_CORNER=0.30 GRAM_PASSIVE_RAND=0.2,0.5
+   plain (R18PHC): common + GRAM_SAVE_EVERY (2500 in phc_s1 / phc_s2 [10000 it]; 500 in phc23_s1 [23500 it])
+   mirror avg (R18MSYM): plain + GRAM_MIRROR_AVG=1 GRAM_SIGMA_TIE=1 (SAVE_EVERY 2500 in msym_s1 / msym_s2 [14500 it]; 500 in msym23_s1 [23500 it])
+   shared legs (R18LSC): common + GRAM_LEGSHARE=1 GRAM_SAVE_EVERY=500 (lsc_s1 14500 it, lsc_s2 23500 it)
+   args (all): scripts/run_wfam.sh <gpu> <run> 48 --task Isaac-Velocity-Custom-Unitree-Go2W-v0 --alg_name contextual_rl --id_context default --num_envs 4096 --seed <S> --max_iterations <N> --finetune_iterations 0 + the 32 --motor_fault_indices of tmp/pp_args.txt
+   seeds: phc_s1/phc23_s1 seed 1; phc_s2 seed 2; msym_s1/msym23_s1 seed 1; msym_s2 seed 2; lsc_s1 seed 1; lsc_s2 seed 2 (flag "--seed N"). git HEAD 686fa7a in all headers.
+   New runs: run name, --seed (3, later 4) and nothing else differ from the references used for the diff: phc -> go2w_r18phc23_s1, msym -> go2w_r18msym23_s1, lsc -> go2w_r18lsc_s2 (all 23500 it, SAVE_EVERY 500).
+   "qctl.sh check" (tmp/g35/qctl.sh) result for all 6 queue rows: env identical to the reference log; args differ only in the --seed value; eval lines identical (14 lines per read point); no run dir / console log of the new names exist.
+   Note: the 10000-it seed-2 runs used GRAM_SAVE_EVERY=2500; the 23500-it runs (phc23, msym23, lsc_s2) use 500, as required for the 14500 / 19000 read points. New runs use 500.
+2. Schedule independent of max_iterations: code/gram_wfam has no lr / noise / entropy schedule keyed to max_iterations (adaptive-KL lr, learning rate state only; tot_iter is used for the loop end, logging and the finetune start, finetune_iterations = 0).
+   Empirical (dev-set success, results/ca, scripts/cmap/g29_read.dev): R18PHC9999 (10000-it run) none/k1/k2/k3/k4 = 0.968/0.863/0.611/0.284/0.105; R18PHCL10000 (23500-it run, same seed 1, 10000-it read) = 0.969/0.870/0.611/0.286/0.107.
+   R18MSYM10000 (14500-it run) = 0.979/0.902/0.739/0.443/0.181; R18MSYML10000 (23500-it run) = 0.979/0.902/0.739/0.443/0.181.
+3. Switches: GRAM_FF_HOLDOUT / GRAM_LS_FIXED are not in the env of any g35 task (qctl.sh refuses a queue row that mentions them; the login shell has no GRAM_* variable). Code files changed after the seed-1/2 runs started:
+   legshare.py (12-18 14:28, GRAM_LS_FIXED default off, diff against .bak_20261218 read), fault_family.py (12-18 14:51, GRAM_FF_HOLDOUT default off, diff read; all new code behind getattr(self,"hold",None) / env switch),
+   gram_on_policy_runner.py (12-14 14:21, GRAM_SAVE_AT default off), plr_sampler.py (12-14 22:17, not used by these runs). lsc_s2 started 12-14 17:33 (after the runner change); phc_s2 / msym_s2 12-15 12:55.
+4. Old processes alive (ps -u SERVER_USER, checked one by one, read their scripts): g16.sh (waits for tmp/G16_GO, absent), g19b.sh run (waits for tmp/G12A_GO, absent; would only release HOLD_go2w_p1fb_*),
+   notes.sh loop (writes tmp/RESTART_NOTES_2026-12-19.txt only), eval workers ca_worker.sh / d1_worker.sh / d1_worker2.sh (4 d1u* workers read scripts/cmap/ca_jobs_d1c.txt; pending lines at 14:35: 0), tr_run.sh / gpu_q22.sh / rl_worker.sh / cm_daemon.sh / qprio.py / jf_prio.sh / watchdog_ev.sh / gpu_guard.py
+   (queues, status, priority reorder, SIGSTOP of eval workers only; none starts a training), plus a self-matching waiter loop (pgrep smoke_g.sh, matches itself). None of them can start a training; no source.train process was running.
+5. 14:05: GPU0 43 MiB, GPU1 429 MiB used of 48935 MiB, util 0 %; RAM 251 GB total, 67 GB free (175 GB cache); /path/to/datadisk 3.6 TB, 3.2 TB free (8 % used).
+6. Checkpoints: GRAM_SAVE_EVERY=500 -> model_5000/10000/14500/19000 exist; final model_23499.pt is written at the end (as in phc23_s1 / lsc_s2 / msym23_s1). Read points 5000 10000 14500 19000 23499 each queue 14 eval lines (dev 9 + tc 5, as the earlier 23500-it runs: lines identical to R18PHCL10000 / R18MSYML10000 / R18LSCS210000).
+   MSYM eval lines carry GRAM_MIRROR_AVG=1 W_P0_MAVG_DEP=1; LSC lines keep GRAM_LEGSHARE=1; plain lines neither (same code path as the earlier readings).

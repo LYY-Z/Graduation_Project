@@ -1,0 +1,50 @@
+HOWTO_LAUNCH  A1 fair control (T3)   written 2026-12-21 by the a1 code agent.   DRAFT ONLY: nothing below has been executed except the smokes named in UT_RESULT.txt. No queue line has been appended, no live file has been changed.
+
+0. What A1 is
+   = the "MSYM" network (plain actor + left-right mirror averaging, GRAM_MIRROR_AVG=1) with its whole env, minus GRAM_SIGMA_TIE, plus two new default-off switches:
+   GRAM_ACT_RAW30=1    actor reads cat[normalised obs 53, raw 30-dim context] (83 inputs, no normalisation of the context, the same 30 numbers the shared-leg network reads); encoder feeds only the critic. Requires GRAM_MIRROR_AVG=1.
+   GRAM_SIGMA_TYPE=1   log_std = 4 parameters (hip, thigh, calf, wheel), shared by the 4 legs, same init (log 1 = 0) and same type map as the shared-leg network. Mutually exclusive with GRAM_SIGMA_TIE (assertion). robust_log_std (16, only used where robust_mask = 1) is unchanged, as in MSYM / LSC.
+   Actor parameters 209,296 (LSC 208,260: +1,036 = 0.50 %; plain / MSYM 198,032).
+   Training env  : E_PHC (= GRAM_FAULT_FAMILY=1 GRAM_FF_MODE=kdead GRAM_HEAD_PEN=1 GRAM_SAVE_EVERY=500 GRAM_DEP_TRAIN=1 GRAM_PASSIVE_RAND=0.2,0.5 GRAM_PASSIVE_CORNER=0.30 GRAM_NORM_RESUME_COUNT=1 GRAM_CLIP_FIX=1 GRAM_GRADNORM_LOG=1) GRAM_MIRROR_AVG=1 GRAM_ACT_RAW30=1 GRAM_SIGMA_TYPE=1
+   Evaluation env: GRAM_MIRROR_AVG=1 W_P0_MAVG_DEP=1 GRAM_ACT_RAW30=1 GRAM_SIGMA_TYPE=1   (prefix of every eval line; without the two new variables the checkpoint cannot be loaded: shape mismatch, no silent mix-up)
+
+1. Two code trees (copies, live trees untouched; live AC md5 52435b80... / 717efd2b... unchanged)
+   training: code/gram_wfam_c   (copy of code/gram_wfam)   only source/algs/gram/gram_actor_critic.py differs (backup *.bak_20261221 next to it); new launcher scripts/run_wfam_c.sh = run_wfam.sh with "cd code/gram_wfam_c"
+   eval    : code/gram_w_c      (copy of code/gram_w)       only source/algs/gram/gram_actor_critic.py differs (same patch text)
+   DIFF.patch (diff -ru live vs copy, plus the launcher diff). Re-create the copies from the live trees with tmp/g35/a1/apply_a1.py <file> (asserts every anchor exactly once).
+
+2. Can the queue controller pick the copy tree through "extra env"?  NO.
+   - scripts/run_wfam.sh does "cd $R/code/gram_wfam" and unsets PYTHONPATH, so no env variable changes the tree; the controller always calls scripts/run_wfam.sh.
+   - eval workers (d1_worker.sh) do "cd $I/code/gram_w" and run "python -m source.ca_eval"; -m puts the cwd first on sys.path, so even PYTHONPATH in an eval line would not win.
+   Two ways to use the copies:
+
+   PATH A (recommended, controller keeps doing everything: health checks, read-point evals, markers)
+   A1. Review DIFF.patch + UT_RESULT.txt.
+   A2. Eval tree: the A1 eval jobs run in the live code/gram_w, so its AC file must contain the (default-off, U1-verified bit-identical for plain / MSYM / LSC) patch BEFORE the first A1 read point (5000 it, ~3 h after start). Atomic install, nothing else in that tree changes:
+         cd /path/to/ws/gram_innov/code
+         cp -p gram_w/source/algs/gram/gram_actor_critic.py gram_w/source/algs/gram/gram_actor_critic.py.bak_20261221b
+         cp gram_w_c/source/algs/gram/gram_actor_critic.py gram_w/source/algs/gram/.gac.new && mv gram_w/source/algs/gram/.gac.new gram_w/source/algs/gram/gram_actor_critic.py
+         md5sum gram_w/source/algs/gram/gram_actor_critic.py     # expect 7430f4116655e1983f51180b6b8ab8c5
+       (running eval processes keep the old module in memory; new ones import the new file. Eval jobs that are mid-import in the same second are the only risk; pick a moment between jobs, or accept one retry: the worker retries a failed job once.)
+       If you prefer not to touch gram_w at all: A1 evals would have to be run by hand from gram_w_c (tmp/g35/a1/eval_smoke.sh shows the exact command); then keep the A1 rows out of the controller's eval queue.
+   A3. Controller: tmp/g35/a1/qctl_a1.sh = qctl.sh + 4 small edits (tmp/g35/a1/qctl_a1.diff, 36 lines): new net "a1" in setnet (env + eval prefix + REF = msym23_s1), RUNSH=run_wfam_c.sh for a1 in mon(), launch() uses ${RUNSH:-run_wfam.sh}, check() knows a1. Built from qctl.sh md5 ca0fdea5ff0e624f7b9127647efcfb1b (re-create with: python tmp/g35/a1/mk_qctl.py tmp/g35/qctl.sh tmp/g35/a1/qctl_a1.sh if qctl.sh changed). "bash -n" ok; "check" on the draft rows run (env diff vs msym23_s1 = exactly +GRAM_ACT_RAW30 / GRAM_SIGMA_TIE -> GRAM_SIGMA_TYPE; args differ only in seed / iterations).
+       Swap atomically (the running controller keeps its open old inode; only monitors started afterwards read the new file, and only a1 rows behave differently):
+         cd /path/to/ws/gram_innov/tmp/g35
+         cp -p qctl.sh qctl.sh.bak_20261221 && cp a1/qctl_a1.sh .qctl.new && mv .qctl.new qctl.sh
+   A4. Append the queue lines (single append, the controller re-reads the file every 30 s); lines (also in tmp/g35/a1/queue_a1_draft.txt):
+         go2w_r18a1_s1|a1|1|10000|R18A1S1||5000 9999|40
+         go2w_r18a1_s2|a1|2|10000|R18A1S2||5000 9999|40
+         go2w_r18a1_s3|a1|3|10000|R18A1S3||5000 9999|40
+       prio 40 = ahead of the seed-4 batch (50) and the six ablations (60) but never ahead of a running task (max 3 active). Reads 5000 / 9999: the final checkpoint of a 10000-iteration run is model_9999.pt (as for the ablation rows); the plan's "10000" read = model_9999. Run names / keys are my choice (plan: go2w_r18a1_s1 / R18A1_s1; keys in this queue have no underscore). ~6.5 h per run when 3 run side by side.
+   A5. Afterwards: "bash tmp/g35/qctl.sh check" (all rows) and watch tmp/g35/watch.txt.
+
+   PATH B (hand launch, no controller; no health checks, no automatic read-point evals, you must respect the 3-training / 2-per-GPU limits yourself)
+         cd /path/to/ws/gram_innov
+         S=1   # 1, 2, 3
+         ( export GRAM_CLIP_FIX=1 GRAM_GRADNORM_LOG=1 GRAM_FAULT_FAMILY=1 GRAM_FF_MODE=kdead GRAM_HEAD_PEN=1 GRAM_SAVE_EVERY=500 GRAM_DEP_TRAIN=1 GRAM_PASSIVE_RAND=0.2,0.5 GRAM_PASSIVE_CORNER=0.30 GRAM_NORM_RESUME_COUNT=1 GRAM_MIRROR_AVG=1 GRAM_ACT_RAW30=1 GRAM_SIGMA_TYPE=1
+           bash scripts/run_wfam_c.sh <gpu 0|1> go2w_r18a1_s$S 48 $(sed "s/--max_iterations 10000/--max_iterations 10000/; s/--seed 1 /--seed $S /" tmp/pp_args.txt) )
+       (that is the same command the controller builds: args() of qctl.sh.) Evaluate checkpoints with tmp/g35/a1/eval_smoke.sh as template (cd code/gram_w_c, the eval env above).
+
+3. Registered by-products created by this work (all under /path/to/ws/gram_innov): code/gram_wfam_c, code/gram_w_c, code/gram_a1_tests (test scripts), scripts/run_wfam_c.sh, tmp/g35/a1/*, run dir + console log go2w_a1_smoke_u6 (20-iteration smoke; delete or keep, it is not referenced by any queue), cache/kit/go2w_a1_smoke_u6, cache/kit/a1_smoke_eval. Logged in logs_console/PAUSED_FOR_USER.txt.
+
+4. Re-run all unit tests (CPU, ~2 min):  bash code/gram_a1_tests/run_all_ut.sh   -> tmp/g35/a1/UT_RESULT.txt (the smoke appendix at the end of that file was added by hand).

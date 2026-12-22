@@ -1,0 +1,8 @@
+k0 classes=1 means LSC=0.9749 MSYM=0.9848 PHC=0.9755 | best=MSYM b=-0.0099 s=0.0045 h=0.0500 pairs+=0/9 min=-0.0150 | vsPHC pairs+=3/6
+   per seed {'LSC': [0.9798, 0.9712, 0.9738], 'MSYM': [0.985, 0.9832, 0.9862], 'PHC': [0.981, 0.97]}
+k2 classes=49 means LSC=0.7984 MSYM=0.8069 PHC=0.7157 | best=MSYM b=-0.0085 s=0.0180 h=0.0500 pairs+=4/9 min=-0.0452 | vsPHC pairs+=6/6
+   per seed {'LSC': [0.8151, 0.7697, 0.8104], 'MSYM': [0.8134, 0.8149, 0.7925], 'PHC': [0.7213, 0.7102]}
+k3 classes=150 means LSC=0.5130 MSYM=0.5339 PHC=0.3938 | best=MSYM b=-0.0208 s=0.0370 h=0.0740 pairs+=4/9 min=-0.1011 | vsPHC pairs+=6/6
+   per seed {'LSC': [0.5639, 0.4586, 0.5166], 'MSYM': [0.5301, 0.5597, 0.5117], 'PHC': [0.4011, 0.3865]}
+PANC k2 0.8796 diff=+0.0812 h_twoarm=0.0500 above_max=+0.0645
+PANC k3 0.6242 diff=+0.1112 h_twoarm=0.1054 above_max=+0.0603

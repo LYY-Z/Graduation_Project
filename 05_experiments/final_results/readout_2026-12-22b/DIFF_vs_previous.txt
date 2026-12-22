@@ -1,0 +1,7 @@
+compare readout_2026-12-22a -> readout_2026-12-22b: unchanged non-empty cells 10216; changed 5; missing 0
+newly filled cells / new rows: H_summary.csv(3), T03_long_values.csv(7), T03b_long_compare.csv(5), T03c_long_increments.csv(16), T05_b1_values.csv(28), T05b_b1_compare.csv(20), T05d_b1_outcomes.csv(3), T15_b6_literature.csv(5)
+  T03_long_values.csv ('ÆÕÍ¨ÍøÂç', '23499', '4', 'R18PHCS423499', 'D0.5') [×´Ì¬]: ´ýÊý¾Ý£ºÆÀ²âÎÄ¼þÎ´Æë -> 
+  T05_b1_values.csv ('ÆÕÍ¨ÍøÂç', '23499', '4', 'R18PHCS423499', 'S') [×´Ì¬]: ´ýÊý¾Ý£ºÆÀ²âÎÄ¼þÎ´Æë -> 
+  T05_b1_values.csv ('ÆÕÍ¨ÍøÂç', '23499', '4', 'R18PHCS423499', 'D0.3') [×´Ì¬]: ´ýÊý¾Ý£ºÆÀ²âÎÄ¼þÎ´Æë -> 
+  T05_b1_values.csv ('ÆÕÍ¨ÍøÂç', '23499', '4', 'R18PHCS423499', 'D0.5') [×´Ì¬]: ´ýÊý¾Ý£ºÆÀ²âÎÄ¼þÎ´Æë -> 
+  T05_b1_values.csv ('ÆÕÍ¨ÍøÂç', '23499', '4', 'R18PHCS423499', 'D0.7') [×´Ì¬]: ´ýÊý¾Ý£ºÆÀ²âÎÄ¼þÎ´Æë -> 

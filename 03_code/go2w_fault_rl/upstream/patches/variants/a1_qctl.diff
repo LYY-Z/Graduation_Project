@@ -1,0 +1,36 @@
+--- qctl.sh	2026-12-21 14:47:35.498350877 +0800
++++ a1/qctl_a1.sh	2026-12-21 15:33:58.888434665 +0800
+@@ -42,7 +42,7 @@
+   local T=$1 N=$2 E=$3 TH=$4; read G held <<< "$(handover $T)"
+   [ -f $H ] || held=0; [ $held = 0 ] && { touch $H; held=1; }
+   ( exec 9>$RD/.slot_gpu$G; flock 9
+-    ( exec 9>&- 7>&- 6>&-; export $E; bash scripts/run_wfam.sh $G $T $TH $(args $N) >> $ST )
++    ( exec 9>&- 7>&- 6>&-; export $E; bash scripts/${RUNSH:-run_wfam.sh} $G $T $TH $(args $N) >> $ST )
+     for i in $(seq 1 60); do alive $T && break; sleep 5; done
+     echo "$(date -Is) g35 started $T $N it seed ${SEED} GPU$G from scratch, timeout ${TH} h (alg ${ALG:-contextual_rl}; env: $E); ours on GPU$G now $(ours $G); our trainings $(ntrain)" >> $PL )
+   rm -f $H; flock -u 7; exec 7>&-; return 0; }
+@@ -93,6 +93,7 @@
+   case $NET in
+     phc)  E="$E_PHC"; EPRE=""; KEEPLS=0; REF=go2w_r18phc23_s1;;
+     msym) E="$E_PHC GRAM_MIRROR_AVG=1 GRAM_SIGMA_TIE=1"; EPRE="GRAM_MIRROR_AVG=1 W_P0_MAVG_DEP=1"; KEEPLS=0; REF=go2w_r18msym23_s1;;
++    a1)   E="$E_PHC GRAM_MIRROR_AVG=1 GRAM_ACT_RAW30=1 GRAM_SIGMA_TYPE=1"; EPRE="GRAM_MIRROR_AVG=1 W_P0_MAVG_DEP=1 GRAM_ACT_RAW30=1 GRAM_SIGMA_TYPE=1"; KEEPLS=0; REF=go2w_r18msym23_s1;;   # 12-21 A1 fair control: trained from code/gram_wfam_c (run_wfam_c.sh)
+     lsc)  E="$FB GRAM_LEGSHARE=1 GRAM_SAVE_EVERY=500 $NB $CF"; EPRE=""; KEEPLS=1; REF=go2w_r18lsc_s2;;
+     dummy|dummyx) E=""; EPRE=""; KEEPLS=0; REF="";;
+     *) return 1;;
+@@ -107,6 +108,7 @@
+   local row; row=$(rowof $1); [ -n "$row" ] || { ev "MON $1: no queue row"; exit 1; }
+   parse "$row"; setnet || { ev "FAILED $RUN: bad net / forbidden env in queue row"; touch $SD/$RUN.failed; exit 1; }
+   T=$RUN; K=$KEY; N=$ITERS; echo $$ > $SD/$RUN.mon
++  RUNSH=run_wfam.sh; [ $NET = a1 ] && RUNSH=run_wfam_c.sh   # 12-21 A1: copy tree
+   if [ $DRYRUN = 1 ]; then
+     ev "DRY START $RUN net $NET life ${N}s"
+     if [ $NET = dummyx ]; then setsid nohup bash -c "sleep 3; exit 1; :" _ --run_name $T end 6>&- > /dev/null 2>&1 < /dev/null &
+@@ -187,7 +189,7 @@
+     echo "args diff (< ref, > new):"; diff <(oldargs $REF) <(args $ITERS | tr " " "\n" | grep .) && echo "  identical"
+     echo "launch: (export $E) scripts/run_wfam.sh <gpu> $RUN 48 $(args $ITERS | cut -c1-140)... ; reads: ${READS:-default}; prio $PRIO; eval prefix EPRE=[$EPRE]"
+     echo "exists already: run dirs $(ls -d $RUNS/*_$RUN 2>/dev/null | wc -l), console log $(ls $CONS/$RUN.log 2>/dev/null | wc -l)"
+-    case $NET in phc) RK=R18PHCL10000;; msym) RK=R18MSYML10000;; lsc) RK=R18LSCS210000;; esac
++    case $NET in phc) RK=R18PHCL10000;; msym|a1) RK=R18MSYML10000;; lsc) RK=R18LSCS210000;; esac
+     echo "eval lines vs $RK: $(diff <(evlines ${KEY}10000 model_10000.pt | sed "s/${KEY}10000/KEY/g; s/GRAM_LS_FIXED=1 //; s/GRAM_LS_NOBIT=1 //") <(grep "^G1W_${RK}_\|^P1TW_[a-zA-Z]*_${RK}|" $JF | sed "s/$RK/KEY/g") > /dev/null && echo identical || echo DIFFER) ($(evlines ${KEY}10000 model_10000.pt | wc -l) lines)"
+   done < $QF; }
+ case $MODE in

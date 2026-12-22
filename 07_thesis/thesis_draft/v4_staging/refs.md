@@ -127,7 +127,18 @@
 - [@guo2023demos] Guo Y, Jiang Z, Wang Y J, et al. Decentralized motor skill learning for complex robotic systems[J]. IEEE Robotics and Automation Letters, 2023, 8(9): 5791-5798.
   - 核验 B：Crossref 记录（DOI 10.1109/LRA.2023.3301274，2026-12-19 重核）。原稿按预印本著录，已改为正式发表。
 
-## 五、想引但著录信息还不全的（没有放进上面，正文未引用）
+## 五、工具与训练技巧
+
+- [@robotlab] Fan Z, Shi H, Wang Z, et al. Robot-Lab: a unified platform for robot learning[EB/OL]. https://github.com/fan-ziqi/robot_lab. 【待补：作者全名、年份与访问日期核实后完善】
+  - 核验：引自代码注释 `go2w_assets.py:1-6`；仓库许可证 Apache-2.0。
+
+- [@toppo] Tang Y, Nguyen D, Ha D. Task-oriented prioritized proximal policy optimization[EB/OL]. arXiv: 2605.11473, 2026. https://arxiv.org/abs/2605.11473. 【待补：作者列表与年份待核实】
+  - 核验：arXiv 编号引自 `supp_existing_results.md:472`，未在线核对。
+
+- [@jiang2021plr] Jiang M, Grefenstette E, Rocktäschel T. Prioritized level replay[C]//Proceedings of the 38th International Conference on Machine Learning (ICML 2021). PMLR, 2021, 139: 4940-4950.
+  - 核验：PMLR 卷号与页码取自 `supp_existing_results.md` 1.2 节。【待补：页码以 PMLR 官网为准核实】
+
+## 五b、想引但著录信息还不全的（没有放进上面，正文未引用）
 
 - Damage-Aware 已在本版补入第三节（sun2026damage），出版状态（页码、DOI、是否正式出版）未核，见 OPEN_ISSUES_FOR_USER.md。
 - Joint-Health-Aware RL（arXiv 2610.41348）、FT-WBC（arXiv 2606.24466）、SG-CPG（arXiv 2609.25687）、CAPABLE（arXiv 2610.11971）、DEFT（arXiv 2602.02895）：资料库里有记录，本稿第 1 章没有用到。

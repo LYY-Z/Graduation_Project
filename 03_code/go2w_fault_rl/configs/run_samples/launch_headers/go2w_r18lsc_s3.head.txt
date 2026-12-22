@@ -1,0 +1,14 @@
+timeout: 48h (requested 48h)
+start: 2026-12-21T14:31:45+08:00  host: SERVER_HOST  gpu: 1  git: 686fa7a  fault_family: 1
+GRAM_CLIP_FIX=1
+GRAM_DEP_TRAIN=1
+GRAM_FAULT_FAMILY=1
+GRAM_FF_MODE=kdead
+GRAM_GRADNORM_LOG=1
+GRAM_HEAD_PEN=1
+GRAM_LEGSHARE=1
+GRAM_NORM_RESUME_COUNT=1
+GRAM_PASSIVE_CORNER=0.30
+GRAM_PASSIVE_RAND=0.2,0.5
+GRAM_SAVE_EVERY=500
+cmd: /path/to/ws/gram_compatibility/envs/gram_py311_env/bin/python -u -m source.train --run_name go2w_r18lsc_s3 --logger tensorboard --device cuda:0 --headless --task Isaac-Velocity-Custom-Unitree-Go2W-v0 --alg_name contextual_rl --id_context default --num_envs 4096 --seed 3 --max_iterations 23500 --finetune_iterations 0 --motor_fault_indices -1 --motor_fault_indices -1 --motor_fault_indices -1 --motor_fault_indices -1 --motor_fault_indices -1 --motor_fault_indices -1 --motor_fault_indices -1 --motor_fault_indices -1 --motor_fault_indices -1 --motor_fault_indices -1 --motor_fault_indices -1 --motor_fault_indices -1 --motor_fault_indices -1 --motor_fault_indices -1 --motor_fault_indices -1 --motor_fault_indices -1 --motor_fault_indices 0 --motor_fault_indices 1 --motor_fault_indices 2 --motor_fault_indices 3 --motor_fault_indices 4 --motor_fault_indices 5 --motor_fault_indices 6 --motor_fault_indices 7 --motor_fault_indices 8 --motor_fault_indices 9 --motor_fault_indices 10 --motor_fault_indices 11 --motor_fault_indices 12 --motor_fault_indices 13 --motor_fault_indices 14 --motor_fault_indices 15 --kit_args --/app/userConfigPath=/path/to/ws/gram_innov/cache/kit/go2w_r18lsc_s3/user.config.json --/app/userDataPath=/path/to/ws/gram_innov/cache/kit/go2w_r18lsc_s3/data --/app/userCachePath=/path/to/ws/gram_compatibility/cache/kit/cache --/log/file=/path/to/ws/gram_innov/cache/kit/go2w_r18lsc_s3/kit.log

@@ -1,0 +1,205 @@
+diff -ru -x __pycache__ -x '*.bak_*' gram_wfam/source/algs/gram/gram_actor_critic.py gram_wfam_c/source/algs/gram/gram_actor_critic.py
+--- gram_wfam/source/algs/gram/gram_actor_critic.py	2026-12-11 15:09:40.298865874 +0800
++++ gram_wfam_c/source/algs/gram/gram_actor_critic.py	2026-12-21 15:24:32.751666975 +0800
+@@ -89,7 +89,18 @@
+         # Adaptive components
+         # -------------------------------------------------------------------- #
+ 
+-        mlp_input_dim_a = num_actor_obs + num_latent
++        # 12-21 A1 fair control, GRAM_ACT_RAW30=1 (default off): the plain actor reads [obs, raw 30-dim deployment context] (no
++        # normalisation, same quantity as the shared-leg actor) instead of [obs, 8-dim encoder latent]. Needs GRAM_MIRROR_AVG=1.
++        # The context encoder then only feeds the critic. Raw context = self._ma_ctx (set in calculate_latent for every path).
++        self.act_raw30 = os.environ.get("GRAM_ACT_RAW30", "0") == "1"
++        if self.act_raw30:
++            assert (os.environ.get("GRAM_MIRROR_AVG", "0") == "1" and os.environ.get("GRAM_LEGSHARE", "0") != "1" and num_actor_obs == 53
++                    and num_context == 30 and num_actions == 16 and (robust_as_zeros or not robust_use_latent_actor) and os.environ.get("GRAM_RJF_CTX", "0") != "1"), \
++                "GRAM_ACT_RAW30 needs GRAM_MIRROR_AVG=1, plain actor, 53 obs, 30 ctx, 16 actions, no latent input of the robust actor, no RJF ctx"
++            mlp_input_dim_a = num_actor_obs + num_context
++            print(f"[RAW30] GRAM_ACT_RAW30=1: actor input = {num_actor_obs} obs + {num_context} raw context = {mlp_input_dim_a} (no latent)", flush=True)
++        else:
++            mlp_input_dim_a = num_actor_obs + num_latent
+         mlp_input_dim_c = num_critic_obs + num_latent_critic
+ 
+         # Adaptive policy
+@@ -152,8 +163,16 @@
+ 
+         # Action noise
+         self.use_log_std = use_log_std
++        # 12-21 A1 fair control, GRAM_SIGMA_TYPE=1 (default off): log_std has 4 parameters, one per joint type (hip, thigh, calf, wheel),
++        # shared by the 4 legs (as the shared-leg actor's log_std, same init); expanded to 16 with type_idx = [T for T in range(4) for _ in range(4)].
++        self.sigma_type = os.environ.get("GRAM_SIGMA_TYPE", "0") == "1"
++        if self.sigma_type:
++            assert (not self.legshare and use_log_std and num_actions == 16 and os.environ.get("GRAM_SIGMA_TIE", "0") != "1"), \
++                "GRAM_SIGMA_TYPE: plain actor, log_std, 16 actions, not together with GRAM_SIGMA_TIE"
++            self.register_buffer("sigma_type_idx", torch.tensor([T for T in range(4) for _ in range(4)]), persistent=False)
++            print("[STYPE] GRAM_SIGMA_TYPE=1: log_std = 4 parameters per joint type (hip, thigh, calf, wheel), shared by the 4 legs", flush=True)
+         if self.use_log_std:
+-            self.log_std = nn.Parameter(torch.log(init_noise_std * torch.ones(4 if self.legshare else num_actions)))   # S2: tied per joint type
++            self.log_std = nn.Parameter(torch.log(init_noise_std * torch.ones(4 if (self.legshare or self.sigma_type) else num_actions)))   # S2: tied per joint type
+         else:
+             self.std = nn.Parameter(init_noise_std * torch.ones(num_actions))
+         if os.environ.get("GRAM_SIGMA_TIE", "0") == "1":   # 12-11 S7.47 E3: ReLimb, mirrored joint pairs share sigma
+@@ -515,6 +534,8 @@
+         self.distribution = Normal(mean, mean * 0.0 + torch.exp(log_std))
+ 
+     def _update_distribution_plain(self, observations, latent, robust_masks):
++        if getattr(self, "act_raw30", False):   # 12-21 A1: the actor reads the raw 30-dim context instead of the latent
++            latent = self._raw30_ctx(observations)
+         actor_input = torch.cat([observations, latent], dim=-1)
+         if self.robust_as_zeros:
+             robust_latent = torch.zeros_like(latent.detach())
+@@ -532,7 +553,11 @@
+         mean_clamp = mean.clamp(min=-20.0, max=20.0)
+ 
+         if self.use_log_std:
+-            log_std = robust_masks * self.robust_log_std + (1 - robust_masks) * self.log_std
++            if getattr(self, "sigma_type", False):   # 12-21 A1: 4 parameters expanded to the 16 actions
++                _rls = self.robust_log_std[self.sigma_type_idx] if self.robust_log_std.shape[0] == 4 else self.robust_log_std   # robust_as_zeros: same 4 parameters
++                log_std = robust_masks * _rls + (1 - robust_masks) * self.log_std[self.sigma_type_idx]
++            else:
++                log_std = robust_masks * self.robust_log_std + (1 - robust_masks) * self.log_std
+             std = torch.exp(log_std)
+         else:
+             std = robust_masks * self.robust_std + (1 - robust_masks) * self.std
+@@ -618,7 +643,9 @@
+         calculate_latent or by ca_eval); without it (history-latent path) the plain mean is used and a line is printed once."""
+         a = self.actor(actor_input)
+         c = self._ma_ctx
+-        if c is None or not self._ma_fromctx or c.shape[0] != observations.shape[0]:
++        if getattr(self, "act_raw30", False) and (c is None or c.shape[0] != observations.shape[0]):   # 12-21 A1: never fall back silently
++            raise RuntimeError("GRAM_ACT_RAW30: no raw context for this batch (calculate_latent / ca_eval must set _ma_ctx)")
++        if c is None or not (self._ma_fromctx or getattr(self, "act_raw30", False)) or c.shape[0] != observations.shape[0]:
+             if not self._ma_warned:
+                 print("[MAVG] no raw context for this call (history-latent path): plain actor mean used", flush=True)
+                 self._ma_warned = True
+@@ -629,12 +656,21 @@
+             om = ((observations * sd + n._mean)[:, self.ma_op] * self.ma_os - n._mean) / sd
+         else:
+             om = observations[:, self.ma_op] * self.ma_os
+-        lm = self.encode_context(c[:, self.ma_cp] * self.ma_cs)
++        if getattr(self, "act_raw30", False):   # 12-21 A1: mirror the raw context directly (flags are swapped left-right by ma_cp), no encoder
++            lm = c[:, self.ma_cp] * self.ma_cs
++        else:
++            lm = self.encode_context(c[:, self.ma_cp] * self.ma_cs)
+         if self.latent_detach_actor:
+             lm = lm.detach()
+         am = self.actor(torch.cat([om, lm], dim=-1))
+         return 0.5 * (a + am[:, self.ma_ap] * self.ma_as)
+ 
++    def _raw30_ctx(self, observations):
++        c = self._ma_ctx
++        if c is None or c.shape[0] != observations.shape[0]:
++            raise RuntimeError("GRAM_ACT_RAW30: no raw context for this batch (calculate_latent / ca_eval must set _ma_ctx)")
++        return c.to(observations.dtype)
++
+     def calculate_latent(self, context, observations_history, from_context=True):
+         if getattr(self, "mirror_avg", False):   # 12-09 S7.23
+             self._ma_ctx = context; self._ma_fromctx = from_context
+diff -ru -x __pycache__ -x '*.bak_*' gram_w/source/algs/gram/gram_actor_critic.py gram_w_c/source/algs/gram/gram_actor_critic.py
+--- gram_w/source/algs/gram/gram_actor_critic.py	2026-12-11 15:09:40.299865883 +0800
++++ gram_w_c/source/algs/gram/gram_actor_critic.py	2026-12-21 15:24:32.823668264 +0800
+@@ -91,7 +91,18 @@
+         # Adaptive components
+         # -------------------------------------------------------------------- #
+ 
+-        mlp_input_dim_a = num_actor_obs + num_latent
++        # 12-21 A1 fair control, GRAM_ACT_RAW30=1 (default off): the plain actor reads [obs, raw 30-dim deployment context] (no
++        # normalisation, same quantity as the shared-leg actor) instead of [obs, 8-dim encoder latent]. Needs GRAM_MIRROR_AVG=1.
++        # The context encoder then only feeds the critic. Raw context = self._ma_ctx (set in calculate_latent for every path).
++        self.act_raw30 = os.environ.get("GRAM_ACT_RAW30", "0") == "1"
++        if self.act_raw30:
++            assert (os.environ.get("GRAM_MIRROR_AVG", "0") == "1" and os.environ.get("GRAM_LEGSHARE", "0") != "1" and num_actor_obs == 53
++                    and num_context == 30 and num_actions == 16 and (robust_as_zeros or not robust_use_latent_actor) and os.environ.get("GRAM_RJF_CTX", "0") != "1"), \
++                "GRAM_ACT_RAW30 needs GRAM_MIRROR_AVG=1, plain actor, 53 obs, 30 ctx, 16 actions, no latent input of the robust actor, no RJF ctx"
++            mlp_input_dim_a = num_actor_obs + num_context
++            print(f"[RAW30] GRAM_ACT_RAW30=1: actor input = {num_actor_obs} obs + {num_context} raw context = {mlp_input_dim_a} (no latent)", flush=True)
++        else:
++            mlp_input_dim_a = num_actor_obs + num_latent
+         mlp_input_dim_c = num_critic_obs + num_latent_critic
+ 
+         # Adaptive policy
+@@ -154,8 +165,16 @@
+ 
+         # Action noise
+         self.use_log_std = use_log_std
++        # 12-21 A1 fair control, GRAM_SIGMA_TYPE=1 (default off): log_std has 4 parameters, one per joint type (hip, thigh, calf, wheel),
++        # shared by the 4 legs (as the shared-leg actor's log_std, same init); expanded to 16 with type_idx = [T for T in range(4) for _ in range(4)].
++        self.sigma_type = os.environ.get("GRAM_SIGMA_TYPE", "0") == "1"
++        if self.sigma_type:
++            assert (not self.legshare and use_log_std and num_actions == 16 and os.environ.get("GRAM_SIGMA_TIE", "0") != "1"), \
++                "GRAM_SIGMA_TYPE: plain actor, log_std, 16 actions, not together with GRAM_SIGMA_TIE"
++            self.register_buffer("sigma_type_idx", torch.tensor([T for T in range(4) for _ in range(4)]), persistent=False)
++            print("[STYPE] GRAM_SIGMA_TYPE=1: log_std = 4 parameters per joint type (hip, thigh, calf, wheel), shared by the 4 legs", flush=True)
+         if self.use_log_std:
+-            self.log_std = nn.Parameter(torch.log(init_noise_std * torch.ones(4 if self.legshare else num_actions)))   # S2: tied per joint type
++            self.log_std = nn.Parameter(torch.log(init_noise_std * torch.ones(4 if (self.legshare or self.sigma_type) else num_actions)))   # S2: tied per joint type
+         else:
+             self.std = nn.Parameter(init_noise_std * torch.ones(num_actions))
+ 
+@@ -521,6 +540,8 @@
+         self.distribution = Normal(mean, mean * 0.0 + torch.exp(log_std))
+ 
+     def _update_distribution_plain(self, observations, latent, robust_masks):
++        if getattr(self, "act_raw30", False):   # 12-21 A1: the actor reads the raw 30-dim context instead of the latent
++            latent = self._raw30_ctx(observations)
+         actor_input = torch.cat([observations, latent], dim=-1)
+         if self.group_uncertainty:
+             robust_actor_input = actor_input
+@@ -540,7 +561,11 @@
+         mean_clamp = mean.clamp(min=-20.0, max=20.0)
+ 
+         if self.use_log_std:
+-            log_std = robust_masks * self.robust_log_std + (1 - robust_masks) * self.log_std
++            if getattr(self, "sigma_type", False):   # 12-21 A1: 4 parameters expanded to the 16 actions
++                _rls = self.robust_log_std[self.sigma_type_idx] if self.robust_log_std.shape[0] == 4 else self.robust_log_std   # robust_as_zeros: same 4 parameters
++                log_std = robust_masks * _rls + (1 - robust_masks) * self.log_std[self.sigma_type_idx]
++            else:
++                log_std = robust_masks * self.robust_log_std + (1 - robust_masks) * self.log_std
+             std = torch.exp(log_std)
+         else:
+             std = robust_masks * self.robust_std + (1 - robust_masks) * self.std
+@@ -628,7 +653,9 @@
+         calculate_latent or by ca_eval); without it (history-latent path) the plain mean is used and a line is printed once."""
+         a = self.actor(actor_input)
+         c = self._ma_ctx
+-        if c is None or not self._ma_fromctx or c.shape[0] != observations.shape[0]:
++        if getattr(self, "act_raw30", False) and (c is None or c.shape[0] != observations.shape[0]):   # 12-21 A1: never fall back silently
++            raise RuntimeError("GRAM_ACT_RAW30: no raw context for this batch (calculate_latent / ca_eval must set _ma_ctx)")
++        if c is None or not (self._ma_fromctx or getattr(self, "act_raw30", False)) or c.shape[0] != observations.shape[0]:
+             if not self._ma_warned:
+                 print("[MAVG] no raw context for this call (history-latent path): plain actor mean used", flush=True)
+                 self._ma_warned = True
+@@ -639,12 +666,21 @@
+             om = ((observations * sd + n._mean)[:, self.ma_op] * self.ma_os - n._mean) / sd
+         else:
+             om = observations[:, self.ma_op] * self.ma_os
+-        lm = self.encode_context(c[:, self.ma_cp] * self.ma_cs)
++        if getattr(self, "act_raw30", False):   # 12-21 A1: mirror the raw context directly (flags are swapped left-right by ma_cp), no encoder
++            lm = c[:, self.ma_cp] * self.ma_cs
++        else:
++            lm = self.encode_context(c[:, self.ma_cp] * self.ma_cs)
+         if self.latent_detach_actor:
+             lm = lm.detach()
+         am = self.actor(torch.cat([om, lm], dim=-1))
+         return 0.5 * (a + am[:, self.ma_ap] * self.ma_as)
+ 
++    def _raw30_ctx(self, observations):
++        c = self._ma_ctx
++        if c is None or c.shape[0] != observations.shape[0]:
++            raise RuntimeError("GRAM_ACT_RAW30: no raw context for this batch (calculate_latent / ca_eval must set _ma_ctx)")
++        return c.to(observations.dtype)
++
+     def calculate_latent(self, context, observations_history, from_context=True):
+         if getattr(self, "mirror_avg", False):   # 12-09 S7.23
+             self._ma_ctx = context; self._ma_fromctx = from_context
+--- ../scripts/run_wfam.sh	2026-12-14 05:06:36.512495925 +0800
++++ ../scripts/run_wfam_c.sh	2026-12-21 15:27:34.160738617 +0800
+@@ -19,7 +19,7 @@
+ unset PYTHONPATH PYTHONHOME
+ mkdir -p $R/tmp $R/runs/_console $R/cache/kit/$TAG
+ KIT="--/app/userConfigPath=$R/cache/kit/$TAG/user.config.json --/app/userDataPath=$R/cache/kit/$TAG/data --/app/userCachePath=$C/cache/kit/cache --/log/file=$R/cache/kit/$TAG/kit.log"
+-cd $R/code/gram_wfam
++cd $R/code/gram_wfam_c
+ CMD=("$PY" -u -m source.train --run_name "$TAG" --logger tensorboard --device cuda:0 --headless "$@" --kit_args "$KIT")
+ {
+   echo "timeout: ${HOURS}h (requested ${HOURS0}h)"
