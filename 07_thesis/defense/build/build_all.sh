@@ -16,8 +16,8 @@ python make_defense_figs_v2.py
 cd "$ROOT"
 node build/build_deck_v2.js
 PAGES=9 node build/build_deck_v2.js
-"$PY_WIN" "$PPTX_SKILL/scripts/office/validate.py" "答辩PPT_v2.2.pptx"
-"$PY_WIN" "$PPTX_SKILL/scripts/office/validate.py" "答辩PPT_v2.2_9页.pptx"
+"$PY_WIN" "$PPTX_SKILL/scripts/office/validate.py" "答辩PPT_v3.8.pptx"
+"$PY_WIN" "$PPTX_SKILL/scripts/office/validate.py" "答辩PPT_v3.8_9页.pptx"
 L=$(python -c "import json;print(','.join(json.load(open('build/deck_meta_10.json',encoding='utf-8'))['labels']))")
-DECK_VER=v2.2 N_MAIN=10 ANIM_SLIDE=5 B_LABELS="$L" "$PY_WIN" build/render.py
-DECK_VER=v2.2_9页 N_MAIN=9 ANIM_SLIDE=4 B_LABELS="$L" "$PY_WIN" build/render.py "$ROOT/render_v2.2_9页"
+DECK_VER=v3.8 N_MAIN=10 ANIM_SLIDE=5 B_LABELS="$L" "$PY_WIN" build/render.py
+DECK_VER=v3.8_9页 N_MAIN=9 ANIM_SLIDE=4 B_LABELS="$L" "$PY_WIN" build/render.py "$ROOT/render_v3.8_9页"

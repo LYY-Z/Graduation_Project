@@ -1,6 +1,6 @@
 # 文档索引
 
-更新：2026-12-22。每个主题只列当前有效的主文档。当前进度只写在 [STATUS.CN.md](STATUS.CN.md)。
+更新：2026-12-24。每个主题只列当前有效的主文档。当前进度只写在 [STATUS.CN.md](STATUS.CN.md)。
 
 ## 入口
 
@@ -18,11 +18,21 @@
 | 主题 | 主文档 |
 |---|---|
 | 结果数字（论文与答辩取数） | [RESULTS_DIGEST.CN.md](05_experiments/final_results/RESULTS_DIGEST.CN.md) |
+| 最终读数（12-23） | [readout_2026-12-23d 总表](05_experiments/final_results/readout_2026-12-23d/H_summary.md)、[全部表格](05_experiments/final_results/readout_2026-12-23d/ALL_TABLES.md) |
+| 换仿真器（MuJoCo）结果 | [RESULTS_sim2sim](05_experiments/sim2sim_mujoco_2026-12-22/RESULTS_sim2sim.CN.md) |
+| 补充统计分析与逐类计数更正 | [补充统计](05_experiments/final_results/favourable_analysis/FAVOURABLE_FINDINGS.CN.md)、[计数更正](05_experiments/final_results/favourable_analysis/CORRECTION_per_class_counts.md) |
 | 毕业论文（撰写中） | [第 5 版源稿](07_thesis/thesis_draft/v5_staging/) |
 | 论文待办 | [TODO_FOR_AUTHOR.md](07_thesis/thesis_draft/v5_staging/TODO_FOR_AUTHOR.md) |
+| 论文独立审查（第四轮、终审） | [内容](07_thesis/thesis_draft/v5_staging/REVIEW_v5_round4.md)、[版式](07_thesis/thesis_draft/v5_staging/REVIEW_v5_round4_layout.md)、[终审](07_thesis/thesis_draft/v5_staging/REVIEW_v5_round5_final.md) |
 | 开题报告 | [proposal.CN.md](07_thesis/proposal/proposal.CN.md) |
-| 答辩 PPT 与讲稿 | [构建说明](07_thesis/defense/BUILD_NOTES.md)、[讲稿](07_thesis/defense/讲稿.md) |
+| 答辩 PPT 与讲稿 | [构建说明](07_thesis/defense/BUILD_NOTES.md)、[讲稿](07_thesis/defense/讲稿.md)、[v2.3 审查](07_thesis/defense/REVIEW_v2.3.md) |
+| 答辩 PPT 独立审查（v3.0） | [REVIEW_v3.0](07_thesis/defense/REVIEW_v3.0.md) |
+| 答辩备答材料（本地，不公开） | `07_thesis/defense/prep/` |
+| 视频与图片 | [media 说明](07_thesis/media/README.md) |
+| 示例回合选片说明 | [SELECTION_RULE_examples_v2](07_thesis/media/SELECTION_RULE_examples_v2.md) |
 | 代码包 | [go2w_fault_rl](03_code/go2w_fault_rl/README.md) |
+| 代码包核对报告 | [VERIFY_REPORT](03_code/go2w_fault_rl/VERIFY_REPORT_2026-12-23.md) |
+| 服务器数据迁移 | [迁移验证报告](05_experiments/server_migration_2026-12-24/VERIFY_REPORT.CN.md) |
 
 ## 实验与方法
 
@@ -58,7 +68,7 @@
 
 以下内容保留作研究留痕，**以上表为准**，不再更新：
 
-- 本次重写前的状态与待办全文：[status_history](99_archive/status_history/)
+- 12-22 重写前的状态与待办全文：[status_history](99_archive/status_history/)
 - 更早被取代的文档：[99_archive 清单](99_archive/README.md)
 - 原地保留的过程文档：[方案与审稿记录](04_research/method_design/)（含已被收尾方案取代的总方案）、[查新记录](04_research/novelty/)、[能力地图阶段记录](05_experiments/capability_map/)、[能力地图总记录](05_experiments/capability_map.CN.md)、[阶段汇报](06_reports/)、[轮足冗余记录](05_experiments/wheel_leg_redundancy.CN.md)（路线已退出主线）
 - 论文旧版本与审稿意见：[thesis_draft](07_thesis/thesis_draft/) 中 `v5_staging/` 以外的内容

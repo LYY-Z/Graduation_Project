@@ -11,7 +11,6 @@ OUT = os.path.join(HERE, "v2", "media")
 FONT = r"C:\Windows\Fonts\msyh.ttc"
 INK, RED = (26, 26, 26), (176, 58, 46)
 LIMIT = 500 * 1024
-POSTER_T = 11.0          # 封面帧取视频里的第几秒（回合时间）
 
 
 def save(im, name, q=88):
@@ -65,29 +64,37 @@ def main():
         d.text((tx - x0, ty - y0), t, font=f, fill=col, anchor=anc)
     save(im, "S2_robot.jpg")
 
-    # S3 并行环境俯瞰：页面上 4.08 x 3.06 英寸
-    # 裁出约 12 台放大，页面上 4.08 x 4.5 英寸
-    save(op("S3_overview_2400x1800.png").crop((520, 780, 1440, 1795)), "S3_parallel.jpg")
+    # S3 并行环境俯瞰
+    # 裁出十余台放大，页面上 4.08 x 3.62 英寸（第 2.3 版：下方让出一行给训练与评测规模）
+    save(op("S3_overview_2400x1800.png").crop((520, 780, 1440, 1596)), "S3_parallel.jpg")
 
-    # 三联帧（2960 x 640）：V1 第 5.2 s 帧作第 6 页的视频封面；V1、V2、V4 末帧放备用页
-    # 第 6 页的视频封面：V1 视频第 11.0 s 的一帧（视频内容为第 3–15 s，30 帧/秒；此时速度差已拉开，画面上没有结局文字）
+    # 三联帧（2960 x 640）：V1（r2 版）末帧作第 6 页的视频封面，V6 末帧作 B15d 的视频封面，V4 末帧放备用页
     import cv2
-    cap = cv2.VideoCapture(os.path.join(SRC, "V1_k3main.mp4"))
-    cap.set(cv2.CAP_PROP_POS_FRAMES, int(round((POSTER_T - 3.0) * cap.get(cv2.CAP_PROP_FPS))))
-    ok, fr = cap.read(); cap.release()
-    if not ok:
-        raise RuntimeError("读不到 V1 视频帧")
-    save(Image.fromarray(fr[:, :, ::-1]).resize((2590, 560), Image.LANCZOS), "V1_poster.jpg")
-    for src, dst in (("V1_k3main_lastframe.png", "V1_last.jpg"),
-                     ("V2_k3opp_lastframe.png", "V2_last.jpg"), ("V4_k2_lastframe.png", "V4_last.jpg")):
+    for src, dst in (("V1_k3main_r2_lastframe.png", "V1_poster.jpg"), ("V4_k2_lastframe.png", "V4_last.jpg"),
+                     ("V6_k4_example_lastframe.png", "V6_last.jpg")):
         save(op(src).resize((2590, 560), Image.LANCZOS), dst)
-    # V3 单画面：第 5.2 s 帧（带字）与不带字的末帧（裁成 3:2）
-    save(op("V3_k4fail_t5.2s.png"), "V3_t52.jpg")
-    save(cover(op("V3_k4fail_lsc_lastframe_clean_1280x720.png"), 1.5), "V3_last.jpg")
+    # B15e：失效 2 个、3 个电机的示例，三种网络不带字的末帧裁成 3:2 后拼成三联
+    for v, dst in (("V7_k2_example", "V7_last.jpg"), ("V8_k3_example", "V8_last.jpg")):
+        tri = Image.new("RGB", (2960, 640), "white")
+        for i, tag in enumerate(("phc", "msym", "lsc")):
+            tri.paste(cover(op("%s_%s_lastframe_clean_1280x720.png" % (v, tag)), 1.5).resize((960, 640), Image.LANCZOS), (i * 1000, 0))
+        save(tri.resize((2590, 560), Image.LANCZOS), dst)
     # S4 总结页：V1 回合共享网络不带字的末帧（16:9）
     # 裁近到机器人约占画面宽度一半，页面上 4.1 x 2.6 英寸
     im = op("V1_k3main_lsc_lastframe_clean_1280x720.png")
     save(im.crop((330, 170, 330 + 631, 170 + 400)).resize((1262, 800), Image.LANCZOS), "S4_final.jpg")
+    # B7a：MuJoCo 回放的三格末帧（07_thesis/media/mujoco/）
+    mj = os.path.join(SRC, "..", "..", "mujoco", "V1_k3main_mujoco_lastframe.png")
+    save(Image.open(mj).convert("RGB").resize((2590, 560), Image.LANCZOS), "MJ_last.jpg")
+    # B11：同一回合里共享网络失效前（第 4 s）与失效后（第 8 s）的画面，取自 V1 视频右格
+    cap = cv2.VideoCapture(os.path.join(SRC, "V1_k3main_r2.mp4"))
+    for t_, dst in ((4.0, "V1_leg_t4.jpg"), (8.0, "V1_leg_t8.jpg")):
+        cap.set(cv2.CAP_PROP_POS_FRAMES, int(round((t_ - 3.0) * cap.get(cv2.CAP_PROP_FPS))))
+        ok, fr = cap.read()
+        if not ok:
+            raise RuntimeError("读不到 V1 视频帧")
+        save(Image.fromarray(fr[:, 2000:2960, ::-1]), dst)
+    cap.release()
     # 第 6 页曲线用的逐步数据原样复制一份，便于离开素材目录也能重画
     for n in ("V1_k3main_steps.csv",):
         io.open(os.path.join(OUT, n), "wb").write(io.open(os.path.join(SRC, n), "rb").read())

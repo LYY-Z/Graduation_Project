@@ -66,3 +66,11 @@ MUJOCO_LOG.TXT
 07_thesis/thesis_draft/v5_filled*/
 07_thesis/media/isaac/showcase/showcase_v1.0.mp4
 07_thesis/media/isaac/library_seed1_v1style/
+
+# 答辩准备材料（问答题库等），答辩前不公开
+07_thesis/defense/prep/
+07_thesis/media/isaac/showcase/showcase_v1.1.mp4
+07_thesis/media/isaac/showcase/clips_v1.1/
+07_thesis/media/isaac/showcase/showcase_v1.2.mp4
+07_thesis/media/isaac/showcase/clips_v1.2/
+07_thesis/media/mujoco/V1_k3main_mujoco_old_wrongclass.mp4

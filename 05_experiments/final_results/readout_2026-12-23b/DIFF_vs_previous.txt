@@ -1,0 +1,6 @@
+compare readout_2026-12-23a -> readout_2026-12-23b: unchanged non-empty cells 12402; changed 4; missing 0
+newly filled cells / new rows: T07_ablation_values.csv(14), T08b_ablation_sameseed.csv(2), T09_t5a.csv(10), T13_b5_values.csv(10)
+  T00_manifest.csv ('NOBIT', '2', '5000', 'R18LSCNBS25000', 'go2w_r18lscnobit_s2') [状态]: pending_validity -> ok
+  T00_manifest.csv ('NOBIT', '2', '10000', 'R18LSCNBS29999', 'go2w_r18lscnobit_s2') [状态]: pending_validity -> ok
+  T07_ablation_values.csv ('共用-去前后标志(T5a)', '5000', '2', 'R18LSCNBS25000', 'D0.5') [状态]: 待数据：pending_validity -> 
+  T07_ablation_values.csv ('共用-去前后标志(T5a)', '10000', '2', 'R18LSCNBS29999', 'D0.5') [状态]: 待数据：pending_validity -> 

@@ -6,11 +6,19 @@ param(
     [switch]$UpdateFields,
     [switch]$Float        # 版面回填与参考文献末页收紧（随后须由调用方还原前置节页眉页脚，再不带 -Float 重跑一次）
 )
+# 只处理本脚本自己启动的 Word：记下启动前已有的进程号，绝不按进程名结束任何进程
+Add-Type -Namespace Native -Name Win -MemberDefinition '[DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(System.IntPtr hWnd, out uint pid);'
+$preexisting = @(Get-Process WINWORD -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })
+$wpid = 0
 $word = New-Object -ComObject Word.Application
 $word.Visible = $false
 $word.DisplayAlerts = 0
 try {
     $doc = $word.Documents.Open($In, $false, (-not $UpdateFields))
+    $pidOut = [uint32]0
+    [void][Native.Win]::GetWindowThreadProcessId([IntPtr]$doc.ActiveWindow.Hwnd, [ref]$pidOut)
+    $wpid = [int]$pidOut
+    Write-Output "wordpid=$wpid preexisting=$($preexisting -join ',')"
     if ($UpdateFields) {
         foreach ($toc in $doc.TablesOfContents) { $toc.Update() }
         $doc.Fields.Update() | Out-Null
@@ -44,7 +52,7 @@ try {
                 $tail = $doc.Range($prev.Range.End - 1, $prev.Range.End - 1)
                 if ($tail.Information(3) -ge $head.Information(3)) { break }
                 $gap = $bottom - $tail.Information(6) - 24
-                if ($gap -lt 150) { break }
+                if ($gap -lt 80) { break }                     # 约 2.8 厘米以上的空白才回填
                 # 块之后的第一个正文段（跳过表注、空段）
                 $q = $doc.Range($b[1].End, $b[1].End).Paragraphs.Item(1)
                 while ($q -and ($q.Range.Text.Trim().Length -eq 0 -or $q.Range.Text -match '^\s*注[:：]')) { $q = $q.Next(1) }
@@ -77,15 +85,19 @@ try {
             if ($note -and $note.Range.Text -match '^\s*注[:：]') { $extra = 75 }
             $h = [double]$pic.Height; $w = [double]$pic.Width
             $newH = $bottom - $tail.Information(6) - 24 - $extra
-            if ($newH -ge 0.88 * $h -and $newH -lt $h) {
+            # 表注行数估不准，按估计值起逐步再缩，直到放进前页或到 88% 下限
+            $newH = [Math]::Min($newH, $h - 4)
+            while ($newH -ge 0.89 * $h) {
+                $pic = $b[1].InlineShapes.Item(1)      # 重排后重新取对象
                 $pic.Height = [single]$newH; $pic.Width = [single]($w * $newH / $h)
                 $doc.Repaginate()
-                if ($doc.Range($b[1].Start, $b[1].Start).Information(3) -gt $tail.Information(3)) {
-                    $pic = $b[1].InlineShapes.Item(1)      # 重排后重新取对象
-                    $pic.Height = [single]$h; $pic.Width = [single]$w
-                } else {
+                if ($doc.Range($b[1].Start, $b[1].Start).Information(3) -le $tail.Information(3)) {
                     Write-Output "float=shrink gap=$([int]($newH + $extra))pt para=scale $([Math]::Round($newH / $h, 2))"
+                    break
                 }
+                $pic = $b[1].InlineShapes.Item(1)
+                $pic.Height = [single]$h; $pic.Width = [single]$w
+                $newH -= 6
             }
         }
 
@@ -114,12 +126,24 @@ try {
     $doc.Repaginate()
     foreach ($t in $doc.Tables) {
         if ($t.Title -like 'data:*') {
-            $first = $t.Rows.Item(1).Range.Information(3)   # 3 = wdActiveEndPageNumber
-            for ($i = 2; $i -le $t.Rows.Count; $i++) {
-                if ($t.Rows.Item($i).Range.Information(3) -ne $first) {
-                    Write-Output "split=$($t.Title) row=$i"
+            # 按单元格遍历：含纵向合并单元格的表不能按行访问
+            $first = $t.Range.Cells.Item(1).Range.Information(3)   # 3 = wdActiveEndPageNumber
+            foreach ($c in $t.Range.Cells) {
+                if ($c.Range.Information(3) -ne $first) {
+                    Write-Output "split=$($t.Title) row=$($c.RowIndex)"
                     break
                 }
+            }
+        }
+    }
+    # 算法框跨页：报告框内第一个落到下一页的行（1 起），由调用方拆成两框并给续框加“（续）”
+    foreach ($t in $doc.Tables) {
+        if ($t.Title -like 'alg:*') {
+            $first = $t.Rows.Item(1).Range.Information(3)
+            $i = 0
+            foreach ($p in $t.Rows.Item(2).Range.Paragraphs) {
+                $i++
+                if ($p.Range.Information(3) -ne $first) { Write-Output "split=$($t.Title) para=$i"; break }
             }
         }
     }
@@ -130,6 +154,7 @@ try {
         Write-Output "toc=$($doc.TablesOfContents.Item(1).Range.Paragraphs.Count)"
     }
     $doc.Close($false)
+    $doc = $null
 }
 catch {
     # 出错时必须丢弃改动并以非零码退出，否则 Word 残留并锁住 docx
@@ -138,6 +163,26 @@ catch {
     exit 1
 }
 finally {
-    $word.Quit()
+    $own = ($wpid -eq 0) -or ($preexisting -notcontains $wpid)
+    if (-not $own) {
+        Write-Output "WARN 拿到的是已在运行的 Word（进程号 $wpid），只关闭本脚本打开的文档，不退出它"
+    } elseif ($word.Documents.Count -gt 0) {
+        # 别的文档被打开到了这个实例里（如用户双击文件）：交还给用户，不退出
+        $word.Visible = $true
+        $word.DisplayAlerts = -1
+        Write-Output "WARN 本实例里还有别的文档，保留 Word（进程号 $wpid）"
+        $own = $false
+    } else {
+        $word.Quit()
+    }
     [System.Runtime.InteropServices.Marshal]::ReleaseComObject($word) | Out-Null
+    [GC]::Collect(); [GC]::WaitForPendingFinalizers()
+    if ($own -and $wpid -ne 0) {
+        for ($i = 0; $i -lt 30 -and (Get-Process -Id $wpid -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 500 }
+        $left = Get-Process -Id $wpid -ErrorAction SilentlyContinue
+        if ($left -and $left.ProcessName -eq 'WINWORD' -and -not $left.MainWindowTitle) {
+            Stop-Process -Id $wpid -Force             # 只按本脚本记下的进程号结束
+            Write-Output "WARN Word（进程号 $wpid）未自行退出，已结束该进程"
+        }
+    }
 }

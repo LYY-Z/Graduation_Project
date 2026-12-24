@@ -1,0 +1,32 @@
+compare readout_2026-12-22b -> readout_2026-12-23a: unchanged non-empty cells 10788; changed 30; missing 0
+newly filled cells / new rows: H_summary.csv(10), T06_t3_values.csv(34), T06b_t3_compare.csv(20), T07_ablation_values.csv(44), T08_t4_compare.csv(10), T08b_ablation_sameseed.csv(8), T11_b3_mirror.csv(4), T11b_b3_sensitivity.csv(5), T13_b5_values.csv(30), T13b_b5_compare.csv(10), T14_b7_test_values.csv(38), T14b_b7_compare.csv(12), T14c_b7_heldout_values.csv(38)
+  H_summary.csv ('H3', '4.0b, 4.3, 4.0-5', 'T3 (i) LSC − A1') [事先写定的句子]: 归属格 待数据；待数据 -> 归属格 S4；结果未定：见 T3 表并列数字。不作归因。
+  T00_manifest.csv ('A1', '1', '5000', 'R18A1S15000', 'go2w_r18a1_s1') [状态]: pending_validity -> ok
+  T00_manifest.csv ('A1', '2', '5000', 'R18A1S25000', 'go2w_r18a1_s2') [状态]: pending_validity -> ok
+  T00_manifest.csv ('A1', '3', '5000', 'R18A1S35000', 'go2w_r18a1_s3') [状态]: pending_validity -> ok
+  T00_manifest.csv ('A1', '1', '10000', 'R18A1S19999', 'go2w_r18a1_s1') [状态]: pending_validity -> ok
+  T00_manifest.csv ('A1', '2', '10000', 'R18A1S29999', 'go2w_r18a1_s2') [状态]: pending_validity -> ok
+  T00_manifest.csv ('A1', '3', '10000', 'R18A1S39999', 'go2w_r18a1_s3') [状态]: pending_validity -> ok
+  T00_manifest.csv ('FIX', '1', '5000', 'R18LSCFXS15000', 'go2w_r18lscfix_s1') [状态]: pending_validity -> ok
+  T00_manifest.csv ('FIX', '2', '5000', 'R18LSCFXS25000', 'go2w_r18lscfix_s2') [状态]: pending_validity -> ok
+  T00_manifest.csv ('FIX', '3', '5000', 'R18LSCFXS35000', 'go2w_r18lscfix_s3') [状态]: pending_validity -> ok
+  T00_manifest.csv ('FIX', '1', '10000', 'R18LSCFXS19999', 'go2w_r18lscfix_s1') [状态]: pending_validity -> ok
+  T00_manifest.csv ('FIX', '2', '10000', 'R18LSCFXS29999', 'go2w_r18lscfix_s2') [状态]: pending_validity -> ok
+  T00_manifest.csv ('FIX', '3', '10000', 'R18LSCFXS39999', 'go2w_r18lscfix_s3') [状态]: pending_validity -> ok
+  T00_manifest.csv ('NOBIT', '1', '5000', 'R18LSCNBS15000', 'go2w_r18lscnobit_s1') [状态]: pending_validity -> ok
+  T00_manifest.csv ('NOBIT', '1', '10000', 'R18LSCNBS19999', 'go2w_r18lscnobit_s1') [状态]: pending_validity -> ok
+  T06_t3_values.csv ('公平对照A1', '5000', '1', 'R18A1S15000', 'D0.5') [状态]: 待数据：pending_validity -> 
+  T06_t3_values.csv ('公平对照A1', '5000', '2', 'R18A1S25000', 'D0.5') [状态]: 待数据：pending_validity -> 
+  T06_t3_values.csv ('公平对照A1', '5000', '3', 'R18A1S35000', 'D0.5') [状态]: 待数据：pending_validity -> 
+  T06_t3_values.csv ('公平对照A1', '10000', '1', 'R18A1S19999', 'D0.5') [状态]: 待数据：pending_validity -> 
+  T06_t3_values.csv ('公平对照A1', '10000', '2', 'R18A1S29999', 'D0.5') [状态]: 待数据：pending_validity -> 
+  T06_t3_values.csv ('公平对照A1', '10000', '3', 'R18A1S39999', 'D0.5') [状态]: 待数据：pending_validity -> 
+  T06c_t3_grid.csv ('未定',) [读不出差别]: S4 -> S4 ← 本次
+  T07_ablation_values.csv ('共用-不对齐(T4)', '5000', '1', 'R18LSCFXS15000', 'D0.5') [状态]: 待数据：pending_validity -> 
+  T07_ablation_values.csv ('共用-不对齐(T4)', '5000', '2', 'R18LSCFXS25000', 'D0.5') [状态]: 待数据：pending_validity -> 
+  T07_ablation_values.csv ('共用-不对齐(T4)', '5000', '3', 'R18LSCFXS35000', 'D0.5') [状态]: 待数据：pending_validity -> 
+  T07_ablation_values.csv ('共用-不对齐(T4)', '10000', '1', 'R18LSCFXS19999', 'D0.5') [状态]: 待数据：pending_validity -> 
+  T07_ablation_values.csv ('共用-不对齐(T4)', '10000', '2', 'R18LSCFXS29999', 'D0.5') [状态]: 待数据：pending_validity -> 
+  T07_ablation_values.csv ('共用-不对齐(T4)', '10000', '3', 'R18LSCFXS39999', 'D0.5') [状态]: 待数据：pending_validity -> 
+  T07_ablation_values.csv ('共用-去前后标志(T5a)', '5000', '1', 'R18LSCNBS15000', 'D0.5') [状态]: 待数据：pending_validity -> 
+  T07_ablation_values.csv ('共用-去前后标志(T5a)', '10000', '1', 'R18LSCNBS19999', 'D0.5') [状态]: 待数据：pending_validity -> 

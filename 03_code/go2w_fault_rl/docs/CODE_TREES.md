@@ -89,4 +89,5 @@ c28361f go2w: Go2-W articulation and override helper (new file)
 | 精简数据抽取、npz 逐位比较 | `tmp/g35/extract.py`、`tmp/g35/evalq/cmp_npz.py` | `scripts/evaluate/` |
 | 录像 | `tmp/g35/video/` | `scripts/video/` |
 | 换仿真器 | `sim2sim/code/` | `scripts/sim2sim/` |
+| 测试集任务行生成与放行 | `tmp/g35/b7_build_valid.sh`、`d3a_auto.sh` | `scripts/evaluate/` |
 | 作图 | 不在服务器，在本仓库 `07_thesis/thesis_draft/figs/make_ch345_figs.py` | `scripts/plot/` |

@@ -32,7 +32,7 @@ mv "$TMP/x" "$HERE/$NEW"
 printf '%s\n' "$OUT" > "$HERE/$NEW/SOURCE.txt"
 
 if [ -n "$PREV" ] && [ -d "$HERE/$PREV" ]; then
-  PYTHONIOENCODING=utf-8 python -I - "$HERE/$PREV" "$HERE/$NEW" <<'PY' | tee "$HERE/$NEW/DIFF_vs_previous.txt"
+  PYTHONIOENCODING=utf-8 python -I -X utf8 - "$HERE/$PREV" "$HERE/$NEW" <<'PY' | tee "$HERE/$NEW/DIFF_vs_previous.txt"
 import csv, os, sys
 old, new = sys.argv[1:]
 KEYS = {"编号", "条款", "网络", "读点", "种子", "数据键", "指标", "k", "比较", "条件", "条件/读点", "方法", "底座", "运行", "臂", "键", "量"}

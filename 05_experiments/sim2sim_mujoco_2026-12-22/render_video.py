@@ -15,6 +15,8 @@ import mujoco
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
+from run_eval import parse_classes
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 NETS = ("phc", "msym", "lsc")
 LEGS, TYPES = ("FL", "FR", "RL", "RR"), ("hip", "thigh", "calf", "foot")
@@ -22,7 +24,7 @@ RED_TEXT, DEAD_RGBA = (176, 58, 46), (0.78, 0.22, 0.15, 1.0)
 W, H, T0, T1, ONSET = 1280, 720, 150, 750, 250
 CAM_OFF = np.array([-1.7, 1.3, 1.25])
 LIGHT_DIR = np.array([-0.25, 0.3, -1.0])
-OUT_TXT = dict(ok="行驶成功", slow="存活，速度不达标", fall="摔倒")
+OUT_TXT = dict(ok="行驶成功", slow="速度不达标", fall="未保持直立")
 
 
 def export_meshes(usd, asset_dir):
@@ -171,8 +173,8 @@ def snapshot(r, mask):
     r.scene.flags[mujoco.mjtRndFlag.mjRND_SHADOW] = 1
     lit = r.render().astype(np.float32)
     ratio = np.clip(lit.sum(2) / np.maximum(clean.sum(2), 1.0), 0.0, 1.0)
-    soft = Image.fromarray((ratio * 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(9)).filter(
-        ImageFilter.GaussianBlur(1.5))
+    soft = Image.fromarray((ratio * 255).astype(np.uint8)).resize((W // 2, H // 2), Image.BILINEAR).filter(
+        ImageFilter.MedianFilter(5)).resize((W, H), Image.BILINEAR).filter(ImageFilter.GaussianBlur(1.0))
     dark = (1.0 - np.asarray(soft, np.float32) / 255.0) * mask        # the far shadow-map stripes are dropped
     return (clean * (1.0 - dark)[..., None]).astype(np.uint8)
 
@@ -182,6 +184,7 @@ def panel(frame, t, speed, cmd, nd, outcome):
     im = Image.fromarray(frame[:, 100:1180]).resize((960, 640), Image.LANCZOS)
     dr = ImageDraw.Draw(im)
     text(dr, (20, 14), f"{t * 0.02:.1f} s", font(40))
+    text(dr, (20, 66), "示例回合", font(32))
     text(dr, (940, 14), "1 倍速", font(36), anchor="ra")
     text(dr, (20, 626), f"速度 {speed:.2f} m/s　指令 {cmd:.2f} m/s", font(36), anchor="ld")
     if t >= ONSET:
@@ -197,8 +200,7 @@ def main():
     os.makedirs(out, exist_ok=True)
     with open(pick, encoding="utf-8") as f:
         P = json.load(f)
-    with open(os.path.join(HERE, "dev_classes.txt"), encoding="utf-8") as f:
-        dead = [int(x) for x in [ln.strip() for ln in f if ln.strip()][P["class_index"]].split("+")]
+    dead = parse_classes(os.path.join(HERE, "dev_classes.txt"))[P["class_index"]]   # same reader as the evaluation
     z = np.load(traj)
     m = build(export_meshes(usd, asset_dir), asset_dir)
     d = mujoco.MjData(m)
@@ -229,13 +231,18 @@ def main():
         for t in steps:
             ts = min(t, last)
             d.qpos[:] = q[ts]
-            mujoco.mj_forward(m, d)
             goal = np.array([q[ts, 0], q[ts, 1], 0.25])
             target = goal if (test or t == T0) else target + 0.15 * (goal - target)
-            cam.lookat[:] = target
+            # MuJoCo only casts shadows near the world origin: shift robot and camera by whole metres (the grid
+            # period is 1 m, so the picture is unchanged)
+            shift = np.round(target[:2])
+            d.qpos[:2] -= shift
+            mujoco.mj_forward(m, d)
+            look = target - np.array([shift[0], shift[1], 0.0])
+            cam.lookat[:] = look
             m.geom_rgba[dead_geoms] = DEAD_RGBA if t >= ONSET else healthy_rgba
             r.update_scene(d, cam, opt)
-            frames[t] = snapshot(r, shadow_region(m, d, target))
+            frames[t] = snapshot(r, shadow_region(m, d, look))
         raw[net] = frames
 
     def triple(t, final, t_label=None):

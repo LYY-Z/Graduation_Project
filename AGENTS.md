@@ -19,7 +19,7 @@
 | `06_reports/` | 给老师的汇报文档、PPT 与讲稿 |
 | `07_thesis/` | 学校文档：开题报告、中期材料、毕业论文（Markdown 源稿，不含个人信息） |
 | `07_thesis/defense/` | 答辩幻灯片、讲稿、配图与构建脚本 |
-| `07_thesis/media/` | 论文与答辩用的视频和图片（尚未建立） |
+| `07_thesis/media/` | 论文与答辩用的视频和图片，说明见其中 `README.md` |
 | `99_archive/` | 历史归档：被取代的文档按原路径搬入，清单见 `99_archive/README.md` |
 
 ## 安全规则

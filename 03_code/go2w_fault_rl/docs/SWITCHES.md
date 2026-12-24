@@ -25,7 +25,7 @@
 | `GRAM_MIRROR_AVG` | 1（对称网络、公平对照） | 0 | W/algs/gram/gram_actor_critic.py:115 | 动作均值取原输入与镜像输入两次前向的平均 |
 | `GRAM_SIGMA_TIE` | 1（对称网络） | 0 | W/algs/gram/gram_actor_critic.py:159 | 左右镜像的电机共用探索噪声参数（8 个） |
 | `GRAM_LEGSHARE` | 1（共享网络及其消融） | 0 | W/algs/gram/gram_actor_critic.py:106；W/algs/gram/legshare.py | 四条腿共用一个网络 |
-| `GRAM_LS_FIXED` | 1（消融：不对齐） | 0 | W/algs/gram/legshare.py:80 | 后腿的输入不做前后换位对齐 |
+| `GRAM_LS_FIXED` | 1（消融：无前后换位） | 0 | W/algs/gram/legshare.py:80 | 只取消后腿输入（观测与条件向量）的前后换位；左右镜像、前后腿标志位、输出映射和归一化统计不变 |
 | `GRAM_LS_NOBIT` | 1（消融：无前后标志） | 0 | W/algs/gram/legshare.py:90 | 前后腿标志位对四条腿都置 0 |
 | `GRAM_ACT_RAW30` | 1（公平对照） | 0 | A1/algs/gram/gram_actor_critic.py；E/algs/gram/gram_actor_critic.py:97–101 | 行动网络直接读 [53 维观测, 30 维部署条件向量]；要求同时开 `GRAM_MIRROR_AVG`。**训练代码树 W 里没有这个开关** |
 | `GRAM_SIGMA_TYPE` | 1（公平对照） | 0 | A1 同上；E/algs/gram/gram_actor_critic.py:170–173 | 探索噪声按关节类型取 4 个参数；与 `GRAM_SIGMA_TIE` 互斥（断言）。**W 里没有** |
@@ -55,10 +55,10 @@
 | 对称网络 | `GRAM_MIRROR_AVG=1 GRAM_SIGMA_TIE=1` | `GRAM_MIRROR_AVG=1 W_P0_MAVG_DEP=1` | train_tree | `mirror.env` |
 | 共享网络 | `GRAM_LEGSHARE=1` | `GRAM_LEGSHARE=1` | train_tree | `leg_shared.env` |
 | 公平对照 | `GRAM_MIRROR_AVG=1 GRAM_ACT_RAW30=1 GRAM_SIGMA_TYPE=1` | `GRAM_MIRROR_AVG=1 W_P0_MAVG_DEP=1 GRAM_ACT_RAW30=1 GRAM_SIGMA_TYPE=1` | train_tree + a1 副本 | `mirror_fair.env` |
-| 不对齐 | `GRAM_LEGSHARE=1 GRAM_LS_FIXED=1` | `GRAM_LS_FIXED=1 GRAM_LEGSHARE=1` | train_tree | `unaligned.env` |
+| 无前后换位 | `GRAM_LEGSHARE=1 GRAM_LS_FIXED=1` | `GRAM_LS_FIXED=1 GRAM_LEGSHARE=1` | train_tree | `unaligned.env` |
 | 无前后标志 | `GRAM_LEGSHARE=1 GRAM_LS_NOBIT=1` | `GRAM_LS_NOBIT=1 GRAM_LEGSHARE=1` | train_tree | `no_indicator.env` |
 
-依据：前四行与 18 个训练的启动日志开头逐项相同（`configs/run_samples/launch_headers/*.head.txt`，其中 8 个与 `configs/networks/*.env` 做了程序比对）；评测前缀取自 `scripts/queue_control/qctl.sh` 的 `setnet()`。后两行取自队列文件，取回时这些训练尚未启动。
+依据：前四行与 18 个训练的启动日志开头逐项相同（`configs/run_samples/launch_headers/*.head.txt`，其中 8 个与 `configs/networks/*.env` 做了程序比对）；评测前缀取自 `scripts/queue_control/qctl.sh` 的 `setnet()`。后两行（两种消融）与 5 个训练的启动日志开头逐项相同，评测前缀与读点任务行相同。
 
 **评测必须带上与训练一致的网络开关。** 公平对照漏掉两个新开关时检查点形状不符、加载报错；对称网络漏掉 `GRAM_MIRROR_AVG` 时参数形状与整机网络相同，**不报错**，但按整机网络前向。
 

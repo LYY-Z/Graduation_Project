@@ -6,7 +6,7 @@
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
-    <dc:date>2026-12-22T08:54:35.662945</dc:date>
+    <dc:date>2026-12-24T04:57:12.883412</dc:date>
     <dc:format>image/svg+xml</dc:format>
     <dc:creator>
      <cc:Agent>
@@ -34,18 +34,18 @@ z
 L 162.992126 48.188976 
 L 162.992126 155.905512 
 L 158.740157 155.905512 
-" clip-path="url(#p3453336d1c)" style="fill: none; stroke: #1a1a1a; stroke-width: 1.5; stroke-linecap: round"/>
+" clip-path="url(#p4a2374633f)" style="fill: none; stroke: #1a1a1a; stroke-width: 1.5; stroke-linecap: round"/>
    </g>
    <g id="line2d_2">
     <path d="M 701.75622 116.220472 
 L 701.75622 180 
-" clip-path="url(#p3453336d1c)" style="fill: none; stroke: #b03a2e; stroke-linecap: round"/>
+" clip-path="url(#p4a2374633f)" style="fill: none; stroke: #b03a2e; stroke-linecap: round"/>
    </g>
    <g id="line2d_3">
     <path d="M 809.574803 150.23622 
 L 809.574803 243.779528 
 L 68.031496 243.779528 
-" clip-path="url(#p3453336d1c)" style="fill: none; stroke: #1a1a1a; stroke-width: 1.5; stroke-linecap: round"/>
+" clip-path="url(#p4a2374633f)" style="fill: none; stroke: #1a1a1a; stroke-width: 1.5; stroke-linecap: round"/>
    </g>
    <g id="text_1">
     <text style="fill: #1a1a1a; font: 18px 'Microsoft YaHei'; text-anchor: end" x="153.070866" y="64.48459" transform="rotate(-0, 153.070866, 64.48459)">机身姿态与角速度</text>
@@ -70,7 +70,7 @@ Q 191.338583 53.858268 191.338583 58.110236
 L 191.338583 145.984252 
 Q 191.338583 150.23622 195.590551 150.23622 
 z
-" clip-path="url(#p3453336d1c)" style="fill: #f3f4f6; stroke: #1a1a1a; stroke-width: 2; stroke-linejoin: miter"/>
+" clip-path="url(#p4a2374633f)" style="fill: #f3f4f6; stroke: #1a1a1a; stroke-width: 2; stroke-linejoin: miter"/>
    </g>
    <g id="patch_3">
     <path d="M 493.370079 150.23622 
@@ -83,7 +83,7 @@ Q 489.11811 53.858268 489.11811 58.110236
 L 489.11811 145.984252 
 Q 489.11811 150.23622 493.370079 150.23622 
 z
-" clip-path="url(#p3453336d1c)" style="fill: #ffffff; stroke: #1a1a1a; stroke-width: 1.5; stroke-linejoin: miter"/>
+" clip-path="url(#p4a2374633f)" style="fill: #ffffff; stroke: #1a1a1a; stroke-width: 1.5; stroke-linejoin: miter"/>
    </g>
    <g id="patch_4">
     <path d="M 757.133858 150.23622 
@@ -96,7 +96,7 @@ Q 752.88189 53.858268 752.88189 58.110236
 L 752.88189 145.984252 
 Q 752.88189 150.23622 757.133858 150.23622 
 z
-" clip-path="url(#p3453336d1c)" style="fill: #ffffff; stroke: #1a1a1a; stroke-width: 1.5; stroke-linejoin: miter"/>
+" clip-path="url(#p4a2374633f)" style="fill: #ffffff; stroke: #1a1a1a; stroke-width: 1.5; stroke-linejoin: miter"/>
    </g>
    <g id="text_5">
     <text style="fill: #1a1a1a; font: 16px 'Microsoft YaHei'; text-anchor: middle" x="402.590551" y="89.44562" transform="rotate(-0, 402.590551, 89.44562)">16 个电机的目标值</text>
@@ -175,17 +175,17 @@ z
    <g id="line2d_4">
     <path d="M 691.268031 113.952756 
 L 703.740472 90.141732 
-" clip-path="url(#p3453336d1c)" style="fill: none; stroke: #b03a2e; stroke-width: 2.5; stroke-linecap: round"/>
+" clip-path="url(#p4a2374633f)" style="fill: none; stroke: #b03a2e; stroke-width: 2.5; stroke-linecap: round"/>
    </g>
    <g id="line2d_5">
     <path d="M 699.771969 113.952756 
 L 712.244409 90.141732 
-" clip-path="url(#p3453336d1c)" style="fill: none; stroke: #b03a2e; stroke-width: 2.5; stroke-linecap: round"/>
+" clip-path="url(#p4a2374633f)" style="fill: none; stroke: #b03a2e; stroke-width: 2.5; stroke-linecap: round"/>
    </g>
   </g>
  </g>
  <defs>
-  <clipPath id="p3453336d1c">
+  <clipPath id="p4a2374633f">
    <rect x="0" y="0" width="866.267717" height="280.629921"/>
   </clipPath>
  </defs>

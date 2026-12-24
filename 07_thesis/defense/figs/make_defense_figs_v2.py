@@ -31,9 +31,9 @@ plt.rcParams["hatch.linewidth"] = 0.8
 
 INK, GRAY, WEAK = "#1A1A1A", "#5C6570", "#8A9199"
 GRID, TINT = "#D5D9DE", "#F3F4F6"
-C = {"plain": "#A9AEB5", "sym": "#1B4965", "leg": "#D9731A", "fix": "#7A4E9E"}
+C = {"plain": "#A9AEB5", "sym": "#1B4965", "leg": "#D9731A", "fix": "#7A4E9E", "nobit": "#B9A3CF", "fair": "#6C9CC0"}
 LEG_TINT, RED = "#FBE9D7", "#B03A2E"
-NAME = {"plain": "整机网络", "sym": "对称网络", "leg": "共享网络"}
+NAME = {"plain": "整机网络", "sym": "对称网络", "leg": "共享网络", "fair": "对称网络（统一输入）", "fix": "无前后换位"}
 ORDER = ["plain", "sym", "leg"]
 LW = 1.5
 WARN = []
@@ -197,9 +197,9 @@ def _loop_narrow(name, w=18.9, h=9.9):
     """有并行仿真图时用的窄版：三路输入各自进入策略网络，状态反馈只指向状态两项。"""
     fig, ax = canvas(w, h)
     xin = 5.3
-    x1, b1 = 5.9, 2.6
-    x2, b2 = 10.4, 2.3
-    x3, b3 = 14.8, 4.0
+    x1, b1 = 5.9, 3.0
+    x2, b2 = 10.6, 2.7
+    x3, b3 = 15.1, 3.7
     yc = 6.2
     box(ax, x1, 4.0, b1, 4.4, fc=TINT, lw=2.0)
     T(ax, x1 + b1 / 2, yc + 0.45, "策略网络", fs=16, zorder=6); T(ax, x1 + b1 / 2, yc - 0.55, "50 Hz", fs=14, color=GRAY, zorder=6)
@@ -217,8 +217,8 @@ def _loop_narrow(name, w=18.9, h=9.9):
     # 前向
     arrow(ax, (x1 + b1, yc), (x2, yc)); arrow(ax, (x2 + b2, yc), (x3, yc))
     T(ax, (x1 + b1 + x2) / 2, yc + 0.5, "目标值", fs=14)
-    T(ax, x2 + b2 + 0.7, yc + 0.5, "力矩", fs=14)
-    xm = x2 + b2 + 1.5                                             # 红色断开符号
+    T(ax, x2 + b2 + 0.6, yc + 0.5, "力矩", fs=14)
+    xm = x2 + b2 + 1.25                                             # 红色断开符号
     line(ax, [(xm - 0.2, yc - 0.4), (xm + 0.2, yc + 0.4)], color=RED, lw=2.5, z=7)
     line(ax, [(xm - 0.2 + 0.28, yc - 0.4), (xm + 0.2 + 0.28, yc + 0.4)], color=RED, lw=2.5, z=7)
     line(ax, [(xm + 0.14, yc - 0.5), (xm + 0.14, 3.15)], color=RED, lw=1.0)
@@ -240,7 +240,7 @@ def P3():
 def _nets(name, h, s, cap_fs=18):
     w, cw, gap = 30.56, 9.86, 0.49
     fig, ax = canvas(w, h)
-    caps = {"plain": "调用 1 次\n直接输出 16 个电机的指令", "sym": "调用 2 次再取平均\n输出左右对称", "leg": "调用 4 次\n每次输出本腿 4 个电机的指令"}
+    caps = {"plain": "调用 1 次\n直接输出 16 个电机的指令", "sym": "调用 2 次再取平均\n左右镜像的情形，动作也互为镜像", "leg": "调用 4 次，每次输出本腿的指令\n每次都读入四条腿的信息"}
     ycap = 1.0; yb0 = 3.55; bh = 1.25; ytop = h - 0.55; yr = ytop - 0.9 - 1.3 * s
     for i, net in enumerate(ORDER):
         cx = i * (cw + gap) + cw / 2
@@ -262,7 +262,7 @@ def _nets(name, h, s, cap_fs=18):
                     line(ax, [(x + sx * 0.21 * s, y), (xo, y), (xo, ym), (xe, ym), (xe, ybt + 0.6)], color=col)
                 else:
                     line(ax, [(x, y - 0.21 * s), (x, ym), (xe, ym), (xe, ybt + 0.6)], color=col)
-            arrow(ax, (cx, ybt + 0.75), (cx, ybt), color=col)
+            arrow(ax, (cx, ybt + 0.6), (cx, ybt), color=col)
             line(ax, [(cx - 0.36, ybt + 0.6), (cx + 0.36, ybt + 0.6)], color=col)
             box(ax, cx - bw / 2, yb0, bw, bh, ec=col, lw=2.0)
             T(ax, cx, yb0 + bh / 2, "整机网络", fs=20, zorder=6)
@@ -277,7 +277,7 @@ def _nets(name, h, s, cap_fs=18):
                 arrow(ax, (xe, ym), (xe, ybt), color=col)
                 T(ax, xe - sx * 0.25 if False else xe + sx * 0.25, (ym + ybt) / 2 - 0.05, lab, fs=16, color=GRAY, ha="left" if sx > 0 else "right")
             box(ax, cx - bw / 2, yb0, bw, bh, ec=col, lw=2.0)
-            T(ax, cx, yb0 + bh / 2, "整机网络", fs=20, zorder=6)
+            T(ax, cx, yb0 + bh / 2, "同一个整机网络", fs=20, zorder=6)
             arrow(ax, (cx, yb0), (cx, yb0 - 1.3))
         else:
             bw = 6.4
@@ -302,7 +302,7 @@ def _nets(name, h, s, cap_fs=18):
 
 
 def P4():
-    _nets("P4_networks", 10.9, 0.68)
+    _nets("P4_networks", 10.5, 0.68)
     _nets("P4_networks_short", 8.6, 0.5)
     # 9 页版：闭环框图压成一条横带
     w, h = 30.56, 2.9
@@ -332,51 +332,50 @@ def _flag16(ax, x, y, w, h, leg_idx, names=True, legs=True):
         if names:
             T(ax, gx + gw / 2, y + h + 0.4, JOINT[g], fs=14, color=GRAY)
         if legs and g == 2:                      # 失效所在的那一组下面写明四格各是哪条腿
-            for c, t in enumerate(("左\n前", "右\n前", "左\n后", "右\n后")):
-                T(ax, gx + (c + 0.5) * cw, y - 0.62, t, fs=12, color=RED if c == leg_idx else GRAY, linespacing=1.05)
+            T(ax, gx + (leg_idx + 0.5) * cw, y - 0.5, ("左前腿", "右前腿", "左后腿", "右后腿")[leg_idx], fs=16, color=RED)
 
 
-def _slot4(ax, x, y, w, h, bad_slot, bad_joint=2):
+def _slot4(ax, x, y, w, h, bad_slot, bad_joint=2, fs=16):
     """四大格：本腿、对侧腿、同侧腿、对角腿；每格下沿四个小圆点代表该腿的四个电机。"""
     cw = w / 4
     for i, t in enumerate(["本腿", "对侧腿", "同侧腿", "对角腿"]):
         ax.add_patch(Rectangle((x + i * cw, y), cw, h, fc=LEG_TINT if i == 0 else "white", ec=INK, lw=1.0, zorder=3))
-        T(ax, x + (i + 0.5) * cw, y + h * 0.7, t, fs=16, zorder=5)
+        T(ax, x + (i + 0.5) * cw, y + h * 0.7, t, fs=fs, zorder=5)
         for j in range(4):
             bad = (i == bad_slot and j == bad_joint)
-            ax.add_patch(Circle((x + i * cw + cw * (0.2 + 0.2 * j), y + h * 0.26), 0.18, fc=RED if bad else "white", ec=RED if bad else GRAY, lw=1.0, zorder=5))
+            ax.add_patch(Circle((x + i * cw + cw * (0.2 + 0.2 * j), y + h * 0.26), 0.18 if fs >= 16 else 0.15, fc=RED if bad else "white", ec=RED if bad else GRAY, lw=1.0, zorder=5))
     ax.add_patch(Rectangle((x + bad_slot * cw, y), cw, h, fc="none", ec=RED, lw=2.0, zorder=6))
 
 
 def P5():
-    h = 10.9
-    y1, y2 = 7.75, 3.05                         # 两行的中心高度
+    h = 11.0
+    y1, y2 = 7.75, 2.75                           # 两行的中心高度
     # 左：失效情形 + 整机网络读到的失效标志
     w = 17.9
     fig, ax = canvas(w, h)
     for yc, leg in ((y1, "FL"), (y2, "RR")):
-        robot(ax, 3.1, yc + 0.15, 0.82, failed=[(leg, 2)])
-        T(ax, 3.1, yc - 1.75, LEG_ZH[leg] + "小腿电机失效", fs=18)
-    x0, sw, sh = 7.7, 10.2, 1.1
+        robot(ax, 3.1, yc + 0.15, 0.95, failed=[(leg, 2)])
+        T(ax, 3.1, yc - 1.95, LEG_ZH[leg] + "小腿电机失效", fs=18)
+    x0, sw, sh = 7.7, 10.15, 1.5
     swatch(ax, x0, h - 0.5, "plain", 0.5)
     T(ax, x0 + 0.75, h - 0.5, "整机网络读到的失效标志", fs=20, ha="left")
     _flag16(ax, x0, y1 - sh / 2, sw, sh, 0)
     _flag16(ax, x0, y2 - sh / 2, sw, sh, 3, names=False)
     ym = (y1 + y2) / 2
-    T(ax, x0 + 1.1, ym, "≠", fs=36)
-    T(ax, x0 + 2.2, ym, "两种不同的输入，分别去学", fs=18, ha="left")
+    T(ax, x0 + 1.1, ym - 0.15, "≠", fs=36)
+    T(ax, x0 + 2.2, ym - 0.15, "两种不同的输入，分别去学", fs=18, ha="left")
     save(fig, "P5_left")
     # 右：共享网络中失效的那条腿读到的
     w = 11.63
     fig, ax = canvas(w, h)
     swatch(ax, 0, h - 0.5, "leg", 0.5)
     T(ax, 0.72, h - 0.5, "共享网络：失效腿读到的失效标志", fs=20, ha="left")
-    sw, sh = 8.3, 1.7
+    sw, sh = 8.3, 2.1
     _slot4(ax, 0, y1 - sh / 2, sw, sh, 0)
     _slot4(ax, 0, y2 - sh / 2, sw, sh, 0)
     ym = (y1 + y2) / 2
-    T(ax, 1.1, ym, "=", fs=36, color=C["leg"])
-    T(ax, 2.2, ym, "同一位置", fs=18, ha="left")
+    T(ax, 1.1, ym - 0.15, "=", fs=36, color=C["leg"])
+    T(ax, 2.2, ym - 0.15, "同一位置", fs=18, ha="left")
     bx = 9.35
     box(ax, bx, y2 - 1.2, w - bx - 0.03, y1 - y2 + 2.4, ec=C["leg"], fc=LEG_TINT, lw=2.0)
     T(ax, (bx + w) / 2, ym, "腿\n网\n络", fs=20, zorder=6, linespacing=1.3)
@@ -399,7 +398,7 @@ def P6():
         rows = list(csv.DictReader(io.open(ep, encoding="utf-8-sig")))
         t = [float(r["time_s"]) for r in rows]; cmd = float(rows[0]["cmd_speed_mps"])
         fig = plt.figure(figsize=(w / 2.54, h / 2.54))
-        ax = fig.add_axes([0.13, 0.2, 0.61, 0.64])
+        ax = fig.add_axes([0.13, 0.2, 0.575, 0.64])
         ax.axvspan(6, 20, color=TINT, zorder=0)
         k = int(round(0.5 / (t[1] - t[0])))
         means = {}
@@ -420,14 +419,14 @@ def P6():
             ax.spines[sp].set_visible(False)
         ax.tick_params(length=4, width=1.0)
         # 右侧：第 6–20 s 的平均速度，顺序固定为整机、对称、共享
-        fig.text(0.765, 0.90, "第 6–20 s 平均速度（m/s）", fontsize=14, color=GRAY, ha="left", va="center")
+        fig.text(0.735, 0.90, "第 6–20 s 平均速度（m/s）", fontsize=14, color=GRAY, ha="left", va="center")
         for i, net in enumerate(ORDER):
             y = 0.70 - i * 0.2
-            fig.patches.append(Rectangle((0.765, y - 0.006 * w / h), 0.012, 0.012 * w / h, transform=fig.transFigure, fc=C[net], ec="none"))
-            fig.text(0.785, y, NAME[net], fontsize=16, color=INK, ha="left", va="center")
-            fig.text(0.875, y, "%.2f" % means[net], fontsize=20 if net == "leg" else 16, color=INK, ha="left", va="center")
+            fig.patches.append(Rectangle((0.735, y - 0.006 * w / h), 0.012, 0.012 * w / h, transform=fig.transFigure, fc=C[net], ec="none"))
+            fig.text(0.755, y, NAME[net], fontsize=16, color=INK, ha="left", va="center")
+            fig.text(0.841, y, "%.2f" % means[net], fontsize=20 if net == "leg" else 16, fontweight="bold" if net == "leg" else "normal", color=INK, ha="left", va="center")
             ok = means[net] >= cmd / 2
-            fig.text(0.928, y, "达标" if ok else "不达标", fontsize=14, color=INK if ok else GRAY, ha="left", va="center")
+            fig.text(0.907, y, "行驶成功" if ok else "速度不达标", fontsize=14, color=INK if ok else GRAY, ha="left", va="center")
         io.open(os.path.join(OUT, "media", "V1_means.json"), "w", encoding="utf-8").write(
             json.dumps({"cmd": round(cmd, 4), "mean_6_20": dict((n, round(means[n], 4)) for n in ORDER)}, ensure_ascii=False))
         save(fig, "P6_speed")
@@ -494,32 +493,35 @@ def pct(v):
 
 
 def P7():
-    w, h = 30.56, 11.05
+    w, h = 30.56, 9.35
     fig = plt.figure(figsize=(w / 2.54, h / 2.54))
-    ax = fig.add_axes([0.075, 0.105, 0.915, 0.735])
+    ax = fig.add_axes([0.075, 0.115, 0.915, 0.735])
     m = D["main"]
     groups = ["无失效", "失效 1 个", "失效 2 个", "失效 3 个", "失效 4 个"]
     bw = 0.25
     for gi in range(5):
-        key = gi in (2, 3)
+        key = gi in (2, 3, 4)
         for ni, net in enumerate(ORDER):
             x = gi + (ni - 1) * (bw + 0.02)
             v = float(m["mean"][net][gi]) * 100
             ax.bar(x, v, bw, color=C[net], zorder=3)
             sv = [s * 100 for s in m["seeds"][net][gi]]
             _dots(ax, x, sv, bw)
-            ax.text(x, max(sv + [v]) + 2.0, pct(m["mean"][net][gi]), ha="center", va="bottom",
-                    fontsize=20 if key else 14, color=INK if key else GRAY, zorder=6)
+            ax.text(x, max(sv + [v]) + 2.5, pct(m["mean"][net][gi]), ha="center", va="bottom",
+                    fontsize=18, color=INK, zorder=6)
         if key:
             k = "k%d" % gi
             xs, xl = gi, gi + bw + 0.02
-            top = max(s * 100 for s in m["seeds"]["leg"][gi]) + 15.5
+            top = max(s * 100 for s in m["seeds"]["leg"][gi]) + 18
             ax.plot([xs, xs, xl, xl], [top - 1.5, top, top, top - 1.5], color=C["leg"], lw=1.5, zorder=6)
-            ax.text((xs + xl) / 2, top + 1.0, "+%d" % m["pp"][k], fontsize=28, color=C["leg"], ha="center", va="bottom", zorder=6)
+            n_ = m["pp"][k] if k in m["pp"] else int(round(float(D["relative"]["vs_sym"][k]["diff"]) * 100))
+            ax.text((xs + xl) / 2 + 0.03, top + 3.0, "+%d" % n_, fontsize=26, fontweight="bold" if k in m["pp"] else "normal", color=C["leg"], ha="right", va="baseline", zorder=6)
+            ax.text((xs + xl) / 2 + 0.05, top + 3.0, "个百分点", fontsize=14, color=C["leg"], ha="left", va="baseline", zorder=6)
     ax.set_xticks(range(5)); ax.set_xticklabels(groups, fontsize=18)
-    ax.set_ylim(0, 123); ax.set_yticks([0, 20, 40, 60, 80, 100]); ax.set_xlim(-0.5, 4.5)
+    ax.set_ylim(0, 128); ax.set_yticks([0, 20, 40, 60, 80, 100]); ax.set_xlim(-0.5, 4.5)
     _style(ax)
-    _legend_row(fig, 0.075, 0.935, [(n, NAME[n]) for n in ORDER] + [(None, "每一次独立训练")])
+    ax.spines["left"].set_bounds(0, 100)
+    _legend_row(fig, 0.075, 0.905, [(n, NAME[n]) for n in ORDER] + [(None, "每一次有效训练")])
     save(fig, "P7_main")
 
 
@@ -530,32 +532,31 @@ def P8():
     mk = {"leg": "^", "sym": "s", "plain": "o"}
     for pi, (k, ttl, ylim) in enumerate((("k2", "失效 2 个电机", (50, 92)), ("k3", "失效 3 个电机", (20, 62)))):
         ax = fig.add_axes([0.07 + pi * 0.5, 0.15, 0.335, 0.70])
-        ax.axvspan((it[2] + it[3]) / 2.0, it[4] + 900, color=TINT, zorder=0)
         ref = L["nets"]["leg"][k]["mean"][0] * 100
-        ax.plot([it[0], it[4] + 900], [ref, ref], color=C["leg"], lw=1.5, ls=(0, (5, 3)), zorder=2)
+        ax.plot([it[0], it[4] + 450], [ref, ref], color=C["leg"], lw=1.5, ls=(0, (5, 3)), zorder=2)
         for net in ORDER:
             e = L["nets"][net][k]
             for x, ss in zip(it, e["seeds"]):
-                ax.plot([x] * len(ss), [s * 100 for s in ss], ls="none", marker="o", ms=4, mfc=C[net], mec="none", alpha=0.55, zorder=3)
+                ax.plot([x] * len(ss), [s * 100 for s in ss], ls="none", marker="o", ms=5, mfc=C[net], mec="none", alpha=0.75, zorder=3)
             ys = [v * 100 for v in e["mean"]]
             ax.plot(it, ys, color=C[net], lw=2.5, marker=mk[net], ms=9, mfc=C[net], mec="white", mew=1.0, zorder=4)
         ends = dict((net, L["nets"][net][k]["mean"][4] * 100) for net in ORDER)
         ylab = dict(ends)
-        if abs(ylab["leg"] - ylab["sym"]) < 3.4:                 # 线端的名字错开
+        if abs(ylab["leg"] - ylab["sym"]) < 4.4:                 # 线端的名字错开
             mid = (ylab["leg"] + ylab["sym"]) / 2.0
             hi, lo = ("leg", "sym") if ends["leg"] >= ends["sym"] else ("sym", "leg")
-            ylab[hi], ylab[lo] = mid + 1.7, mid - 1.7
+            ylab[hi], ylab[lo] = mid + 2.2, mid - 2.2
         for net in ORDER:
             ax.text(it[4] + 1150, ylab[net], NAME[net], fontsize=16, color=C[net] if net != "plain" else GRAY, va="center", ha="left", clip_on=False)
-        s19 = L["nets"]["sym"][k]["mean"][3] * 100
-        ax.plot([it[3]], [s19], marker="o", ms=17, mfc="none", mec=C["sym"], mew=1.5, zorder=5)
+        xr = D["efficiency"]["all"][k]["at5000"][0]            # 图上画的是各读点全部训练的均值，交点取同一口径
+        ax.plot([xr], [ref], marker="o", ms=15, mfc="none", mec=C["sym"], mew=1.8, zorder=5)
+        ax.plot([xr, xr], [ylim[0], ref - (ylim[1] - ylim[0]) * 0.03], color=C["sym"], lw=1.2, ls=":", zorder=2)
+        ax.text(xr - 250, ylim[0] + 1.6, "约 %.1f 万次（插值）" % (xr / 1e4), fontsize=18, fontweight="bold", color=C["sym"], ha="right", va="bottom", zorder=6)
         ax.text(it[0], ref + 2.3, "%.1f" % ref, fontsize=16, color=INK, ha="center", va="bottom", zorder=6)
-        ax.text(it[3], s19 - 2.6, "%.1f" % s19, fontsize=16, color=INK, ha="center", va="top", zorder=6)
         yl, ys_ = L["nets"]["leg"][k]["mean"][1] * 100, L["nets"]["sym"][k]["mean"][1] * 100
         xb = it[1] + 520
         ax.plot([xb - 220, xb, xb, xb - 220], [yl, yl, ys_, ys_], color=C["leg"], lw=1.5, zorder=6)
-        ax.text(xb + 250, (yl + ys_) / 2.0, "+%d" % D["main"]["pp"][k], fontsize=24, color=C["leg"], ha="left", va="center", zorder=6, bbox=dict(fc="white", ec="none", pad=1.5))
-        ax.text((it[3] + it[4]) / 2.0 + 300, ylim[0] + 1.2, "差别\n不明显", fontsize=14, color=GRAY, ha="center", va="bottom", linespacing=1.2)
+        ax.text(xb + 250, yl - 1.9, "+%d" % D["main"]["pp"][k], fontsize=18, color=C["leg"], ha="left", va="center", zorder=6)
         ax.set_xlim(it[0] - 1500, it[4] + 900); ax.set_ylim(*ylim)
         ax.set_xticks(it); ax.set_xticklabels([str(i) for i in it], fontsize=15)
         ax.set_yticks(range(ylim[0], ylim[1], 10))
@@ -563,6 +564,8 @@ def P8():
         ax.tick_params(axis="x", length=4)
         ax.set_xlabel("训练迭代次数", fontsize=16, labelpad=6)
         ax.text(0.0, 1.06, ttl, transform=ax.transAxes, fontsize=20, ha="left", va="bottom")
+        if pi:
+            continue
         ax.plot([0.52, 0.62], [1.105, 1.105], transform=ax.transAxes, color=C["leg"], lw=1.5, ls=(0, (5, 3)), clip_on=False)
         ax.text(0.64, 1.105, "共享网络第 5000 次的水平", transform=ax.transAxes, fontsize=14, color=GRAY, ha="left", va="center")
     save(fig, "P8_curves")
@@ -590,13 +593,67 @@ def _pairs(name, w, h, labels, vals, diffs, weak=(), xlabel=None, ylab=True, lef
     save(fig, name)
 
 
+def _bars3(name, w, h, nets, vals, brackets, ylab, left=0.14):
+    """第 9 页的三幅小图：失效 2 个、3 个两组。vals[net] = [k2, k3]（三位小数的字符串）；brackets = [(前一网络, 后一网络, [k2 差, k3 差])]。"""
+    fig = plt.figure(figsize=(w / 2.54, h / 2.54))
+    ax = fig.add_axes([left, 0.1, 0.995 - left, 0.86])
+    bw, st = 0.27, 0.29
+    xof = dict((n, (i - (len(nets) - 1) / 2.0) * st) for i, n in enumerate(nets))
+    for gi in (0, 1):
+        for n in nets:
+            v = float(vals[n][gi]) * 100
+            ax.bar(gi + xof[n], v, bw, color=C[n], zorder=3)
+            ax.text(gi + xof[n], v + 1.0, "%.1f" % v, ha="center", va="bottom", fontsize=14, color=INK, zorder=6)
+        for bi, (a, b, dd) in enumerate(brackets):
+            top = max(float(vals[b][gi]), float(vals[a][gi])) * 100 + 12
+            xa, xb = gi + xof[a] + 0.02, gi + xof[b] - 0.02
+            ax.plot([xa, xa, xb, xb], [top - 1.8, top, top, top - 1.8], color=C["leg"] if b == "leg" else C["fair"], lw=1.5, zorder=6)
+            ax.text((xa + xb) / 2 + (0 if len(brackets) == 1 else (-0.03, 0.03)[bi]), top + 1.0, "%+.1f" % (float(dd[gi]) * 100), ha="center", va="bottom", fontsize=20 if len(brackets) == 1 else 16,
+                    color=C["leg"] if b == "leg" else "#3F7299", zorder=6)
+    ax.set_xticks([0, 1]); ax.set_xticklabels(["失效 2 个", "失效 3 个"], fontsize=16)
+    ax.set_ylim(0, 108); ax.set_yticks([0, 20, 40, 60, 80, 100]); ax.set_xlim(-0.5, 1.5)
+    _style(ax, ylab="行驶成功率（%）" if ylab else None)
+    ax.spines["left"].set_bounds(0, 100)
+    save(fig, name)
+
+
 def P9():
+    w, h = 9.75, 8.9
+    ts, mj, fa = D["test_set"], D["mujoco"], D["fair"]
+    pick2 = lambda m: [m["k2"], m["k3"]]
+    ab = lambda e: [e["k2"]["diff"], e["k3"]["diff"]]
+    _bars3("P9_test", w, h, ORDER, dict((n, pick2(ts["nets"][n]["mean"])) for n in ORDER), [("sym", "leg", ab(ts["compare"]))], False)
+    _bars3("P9_mujoco", w, h, ORDER, dict((n, mj["mean"][n][2:4]) for n in ORDER), [("sym", "leg", pick2(mj["diff"]))], False)
+    _bars3("P9_fair", w, h, ["sym", "fair", "leg"], dict((n, pick2(fa["nets"][n]["mean"])) for n in ("sym", "fair", "leg")),
+           [("sym", "fair", ab(fa["fair_sym"])), ("fair", "leg", ab(fa["leg_fair"]))], False)
+
+
+def B4a():
+    """结构消融：取消前后换位。"""
+    w, h = 16.0, 9.6
+    fig = plt.figure(figsize=(w / 2.54, h / 2.54))
+    ax = fig.add_axes([0.13, 0.1, 0.86, 0.75])
+    bw = 0.27; ab = D["ablation"]
+    for gi, k in enumerate(("k2", "k3")):
+        for ni, n in enumerate(("fix", "leg")):
+            x = gi + (ni - 0.5) * (bw + 0.02); e = ab["nets"][n]; v = float(e["mean"][k])
+            ax.bar(x, v, bw, color=C[n], zorder=3)
+            _dots(ax, x, e["seeds"][k], bw)
+            ax.text(x, max(e["seeds"][k]) + 0.03, e["mean"][k], ha="center", va="bottom", fontsize=16, color=INK)
+    ax.set_xticks([0, 1]); ax.set_xticklabels(["失效 2 个", "失效 3 个"], fontsize=16)
+    ax.set_ylim(0, 1.0); ax.set_yticks([0, 0.2, 0.4, 0.6, 0.8, 1.0]); ax.set_xlim(-0.55, 1.55)
+    _style(ax, ylab="行驶成功率")
+    _legend_row(fig, 0.13, 0.94, [("fix", "无前后换位"), ("leg", "共享网络")])
+    save(fig, "B_ablation")
+
+
+def B5a():
     fm, fc = D["flag_means"], D["flag_checks"]
-    conds = [("d0", "准确"), ("d020", "晚 0.2 s"), ("detector", "由检测器给出"), ("miss", "漏报一个")]
-    _pairs("P9_flag", 17.6, 8.8, [c[1] for c in conds], [(fm[c]["k2"]["sym"], fm[c]["k2"]["leg"]) for c, _ in conds],
-           [fc[c]["k2"]["diff"] for c, _ in conds], weak=(3,))
+    conds = [("d0", "准确"), ("d020", "晚 0.2 s"), ("false_alarm", "误报一个"), ("detector", "由检测器给出")]
+    _pairs("B_flag", 17.6, 8.8, [c[1] for c in conds], [(fm[c]["k2"]["sym"], fm[c]["k2"]["leg"]) for c, _ in conds],
+           [fc[c]["k2"]["diff"] for c, _ in conds])
     sp = D["speed_threshold"]
-    _pairs("P9_speed", 11.4, 8.8, ["30%", "50%", "70%"], [(sp[i]["k2"]["sym"], sp[i]["k2"]["leg"]) for i in ("D0.3", "D0.5", "D0.7")],
+    _pairs("B_speed", 11.4, 8.8, ["30%", "50%", "70%"], [(sp[i]["k2"]["sym"], sp[i]["k2"]["leg"]) for i in ("D0.3", "D0.5", "D0.7")],
            [sp[i]["k2"]["diff"] for i in ("D0.3", "D0.5", "D0.7")], ylab=False, left=0.13, legend=False)
 
 
@@ -619,7 +676,7 @@ def B2():
         ax.set_ylim(0, 1.12); ax.set_yticks([0, 0.2, 0.4, 0.6, 0.8, 1.0]); ax.set_xlim(-0.55, 1.55)
         _style(ax, ylab=None)
         ax.text(0, 1.04, ttl, transform=ax.transAxes, fontsize=18, ha="left", va="bottom")
-    _legend_row(fig, 0.06, 0.95, [(n, NAME[n]) for n in ORDER] + [(None, "每一次独立训练")])
+    _legend_row(fig, 0.06, 0.95, [(n, NAME[n]) for n in ORDER] + [(None, "每一次有效训练")])
     save(fig, "B_survival")
 
 
@@ -646,26 +703,6 @@ def B8():
     save(fig, "B_k4")
 
 
-def B11():
-    w, h = 15.5, 9.6
-    fig = plt.figure(figsize=(w / 2.54, h / 2.54))
-    ax = fig.add_axes([0.13, 0.2, 0.85, 0.62])
-    pr = D["probe"]
-    for gi, (key, net) in enumerate((("leg", "leg"), ("sym", "sym"), ("fix", "fix"))):
-        a, b = float(pr[key]["seen"]), float(pr[key]["unseen"])
-        ax.bar(gi - 0.19, a, 0.36, color=C[net], zorder=3)
-        ax.bar(gi + 0.19, b, 0.36, color="white", edgecolor=C[net], hatch="////", lw=1.0, zorder=3)
-        ax.text(gi - 0.19, a + 0.02, pr[key]["seen"], ha="center", va="bottom", fontsize=14)
-        ax.text(gi + 0.19, b + 0.02, pr[key]["unseen"], ha="center", va="bottom", fontsize=14)
-    ax.set_xticks([0, 1, 2]); ax.set_xticklabels(["共享网络", "对称网络", "无前后换位的\n共享网络"], fontsize=16)
-    ax.set_ylim(0, 0.8); ax.set_yticks([0, 0.2, 0.4, 0.6, 0.8])
-    _style(ax, ylab="行驶成功率")
-    a2 = fig.add_axes([0, 0, 1, 1]); a2.axis("off"); a2.set_xlim(0, 1); a2.set_ylim(0, 1)
-    a2.add_patch(Rectangle((0.13, 0.915), 0.04, 0.05, fc="#6B7178", ec="none")); a2.text(0.185, 0.94, "训练中见过的组合", fontsize=16, va="center")
-    a2.add_patch(Rectangle((0.55, 0.915), 0.04, 0.05, fc="white", ec="#6B7178", hatch="////", lw=1.0)); a2.text(0.605, 0.94, "训练中未见的组合", fontsize=16, va="center")
-    save(fig, "B_probe")
-
-
 def B13():
     # 同一处失效（左前腿小腿电机），在左前腿、右后腿计算时分别落在第 1、4 格
     w, h = 26.0, 7.6
@@ -678,8 +715,46 @@ def B13():
     save(fig, "B_align")
 
 
+def B1a():
+    """357 类失效组合：横轴对称网络，纵轴共享网络。"""
+    w, h = 13.6, 12.0
+    fig = plt.figure(figsize=(w / 2.54, h / 2.54))
+    ax = fig.add_axes([0.18, 0.14, 0.77, 0.83])
+    ax.plot([0, 100], [0, 100], color=INK, lw=1.0, ls="--", zorder=2)
+    for k_, a, b in D["per_class"]["points"]:
+        ax.plot([a * 100], [b * 100], ls="none", marker="o", ms=5.5, mfc=C["leg"] if b > a else C["sym"], mec="white", mew=0.4, alpha=0.85, zorder=3)
+    ax.set_xlim(0, 100); ax.set_ylim(0, 100); ax.set_xticks(range(0, 101, 20)); ax.set_yticks(range(0, 101, 20))
+    _style(ax, ylab="共享网络（%）"); ax.xaxis.grid(True, color=GRID, lw=0.75, zorder=0)
+    ax.set_xlabel("对称网络（%）", fontsize=16, labelpad=6)
+    ax.text(5, 92, "共享网络更高", fontsize=16, color=C["leg"], ha="left", va="center")
+    ax.text(97, 7, "对称网络不低于共享网络", fontsize=16, color=C["sym"], ha="right", va="center")
+    save(fig, "B_classes")
+
+
+def B15d():
+    """失效 4 个电机的示例类：符号图与三种网络的成功率。"""
+    w, h = 11.0, 5.0
+    fig, ax = canvas(w, h)
+    robot(ax, w / 2, h / 2, 1.25, failed=[("FL", 1), ("FL", 3), ("RL", 3), ("RR", 3)], names=True, name_fs=16)
+    save(fig, "B_k4sym")
+    w, h = 16.0, 9.6
+    fig = plt.figure(figsize=(w / 2.54, h / 2.54))
+    ax = fig.add_axes([0.13, 0.1, 0.86, 0.76])
+    ex = D["k4_example"]
+    for gi, vals in enumerate(([float(ex["rate"][n]) for n in ORDER], [float(D["main"]["mean"][n][4]) for n in ORDER])):
+        for ni, n in enumerate(ORDER):
+            x = gi + (ni - 1) * 0.29
+            ax.bar(x, vals[ni] * 100, 0.27, color=C[n], zorder=3)
+            ax.text(x, vals[ni] * 100 + 1.2, pct(vals[ni]), ha="center", va="bottom", fontsize=18, color=INK, zorder=6)
+    ax.set_xticks([0, 1]); ax.set_xticklabels(["示例所在的失效组合", "失效 4 个电机，150 类平均"], fontsize=16)
+    ax.set_ylim(0, 65); ax.set_yticks([0, 20, 40, 60]); ax.set_xlim(-0.55, 1.55)
+    _style(ax)
+    _legend_row(fig, 0.13, 0.94, [(n, NAME[n]) for n in ORDER])
+    save(fig, "B_k4rate")
+
+
 FIGS = [("P1", cover_symbol), ("P2", P2), ("P3", P3), ("P4", P4), ("P5", P5), ("P6", P6), ("P7", P7), ("P8", P8), ("P9", P9),
-        ("B2", B2), ("B8", B8), ("B11", B11), ("B13", B13)]
+        ("B1a", B1a), ("B15d", B15d), ("B2", B2), ("B4a", B4a), ("B5a", B5a), ("B8", B8), ("B13", B13)]
 
 if __name__ == "__main__":
     want = sys.argv[1:]

@@ -1,0 +1,7 @@
+time 2026-12-23T10:44:07+08:00
+argv ['--out', 'tmp/g35/readout/out_20261223_1042']
+marker True
+files opened 1386
+non-old files opened 1098
+md5 ro_lib.py fec2c49ef0249aea97afab8bd76d616c
+md5 ro_readout.py b95678aeb408bd016cd3b355a985ad5a

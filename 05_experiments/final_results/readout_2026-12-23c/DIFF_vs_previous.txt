@@ -1,0 +1,6 @@
+compare readout_2026-12-23b -> readout_2026-12-23c: unchanged non-empty cells 12608; changed 4; missing 0
+newly filled cells / new rows: T07_ablation_values.csv(14), T08b_ablation_sameseed.csv(2), T10_t5b.csv(10), T13_b5_values.csv(30), T13b_b5_compare.csv(10)
+  T00_manifest.csv ('KP', '1', '5000', 'R18LSCKPS15000', 'go2w_r18lsckp_s1') [状态]: pending_validity -> ok
+  T00_manifest.csv ('KP', '1', '10000', 'R18LSCKPS19999', 'go2w_r18lsckp_s1') [状态]: pending_validity -> ok
+  T07_ablation_values.csv ('共用-k4抽样提高(T5b)', '5000', '1', 'R18LSCKPS15000', 'D0.5') [状态]: 待数据：pending_validity -> 
+  T07_ablation_values.csv ('共用-k4抽样提高(T5b)', '10000', '1', 'R18LSCKPS19999', 'D0.5') [状态]: 待数据：pending_validity -> 

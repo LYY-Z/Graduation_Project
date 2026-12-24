@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""用本机 PowerPoint 逐页渲染成 PNG（真实字体与排版），并核对第 4 页的动画个数。
+"""用本机 PowerPoint 逐页渲染成 PNG（真实字体与排版），并核对观测对齐页的动画个数。
 运行: python render.py [输出目录]      需要 pywin32 与已安装的 PowerPoint。"""
 import os
 import sys
@@ -27,4 +27,5 @@ try:
     print("slides", n, "| slide %d click effects:" % anim, pres.Slides(anim).TimeLine.MainSequence.Count)
     pres.Close()
 finally:
-    app.Quit()
+    if app.Presentations.Count == 0:                            # PowerPoint 只有一个实例；还有别的文件开着就不退出
+        app.Quit()

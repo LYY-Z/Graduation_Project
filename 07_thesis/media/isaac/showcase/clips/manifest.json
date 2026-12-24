@@ -2,91 +2,91 @@
  "00_title": {
   "file": "clips/00_title.mp4",
   "sec": 4.0,
-  "mb": 0.08
+  "mb": 0.2
  },
  "01_problem_robot": {
   "file": "clips/01_problem_robot.mp4",
-  "sec": 8.0,
+  "sec": 7.5,
   "mb": 0.29
  },
  "02_problem_red": {
   "file": "clips/02_problem_red.mp4",
-  "sec": 7.0,
-  "mb": 0.65
+  "sec": 6.0,
+  "mb": 0.43
  },
  "03_method_loop": {
   "file": "clips/03_method_loop.mp4",
-  "sec": 8.0,
-  "mb": 0.26
+  "sec": 7.0,
+  "mb": 0.25
  },
  "04_method_networks": {
   "file": "clips/04_method_networks.mp4",
   "sec": 10.0,
-  "mb": 0.49
+  "mb": 0.53
  },
  "05_parallel_eval": {
   "file": "clips/05_parallel_eval.mp4",
   "sec": 5.0,
-  "mb": 2.23
+  "mb": 2.11
  },
  "06_nofault_straight": {
   "file": "clips/06_nofault_straight.mp4",
-  "sec": 8.5,
-  "mb": 3.08
+  "sec": 8.0,
+  "mb": 2.63
  },
  "07_nofault_turn": {
   "file": "clips/07_nofault_turn.mp4",
-  "sec": 8.5,
-  "mb": 3.11
+  "sec": 5.0,
+  "mb": 1.76
  },
  "08_nofault_diagonal": {
   "file": "clips/08_nofault_diagonal.mp4",
-  "sec": 8.5,
-  "mb": 3.4
+  "sec": 5.0,
+  "mb": 1.9
  },
  "09_k1_shared": {
   "file": "clips/09_k1_shared.mp4",
-  "sec": 13.5,
-  "mb": 5.3
+  "sec": 10.0,
+  "mb": 3.91
  },
  "10_k2_shared": {
   "file": "clips/10_k2_shared.mp4",
-  "sec": 13.5,
-  "mb": 5.07
+  "sec": 10.0,
+  "mb": 3.82
  },
  "11_k3_shared": {
   "file": "clips/11_k3_shared.mp4",
-  "sec": 13.5,
-  "mb": 4.85
+  "sec": 10.0,
+  "mb": 3.6
  },
- "12_compare_k2": {
-  "file": "clips/12_compare_k2.mp4",
-  "sec": 14.0,
-  "mb": 5.24
+ "12_detector": {
+  "file": "clips/12_detector.mp4",
+  "sec": 11.5,
+  "mb": 4.69
  },
- "13_compare_k3": {
-  "file": "clips/13_compare_k3.mp4",
-  "sec": 14.0,
-  "mb": 5.12
+ "13_compare_k2_example": {
+  "file": "clips/13_compare_k2_example.mp4",
+  "sec": 13.0,
+  "mb": 4.69
  },
- "14_compare_k3_opposite": {
-  "file": "clips/14_compare_k3_opposite.mp4",
-  "sec": 14.0,
-  "mb": 4.77
+ "14_compare_k3": {
+  "file": "clips/14_compare_k3.mp4",
+  "sec": 13.0,
+  "mb": 4.92
  },
- "15_detector": {
-  "file": "clips/15_detector.mp4",
-  "sec": 13.5,
-  "mb": 5.54
+ "15_compare_k3_example": {
+  "file": "clips/15_compare_k3_example.mp4",
+  "sec": 13.0,
+  "mb": 4.73
  },
- "16_limit_k4": {
-  "file": "clips/16_limit_k4.mp4",
-  "sec": 13.5,
-  "mb": 5.08
+ "16_compare_k4_example": {
+  "file": "clips/16_compare_k4_example.mp4",
+  "sec": 13.0,
+  "mb": 4.24
  },
  "17_end": {
   "file": "clips/17_end.mp4",
-  "sec": 9.0,
-  "mb": 0.42
+  "sec": 10.0,
+  "mb": 0.5
  }
 }

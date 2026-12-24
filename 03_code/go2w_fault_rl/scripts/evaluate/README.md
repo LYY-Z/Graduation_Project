@@ -10,7 +10,10 @@
 | `d1_worker.sh`、`d1_worker2.sh`、`ca_worker.sh` | `scripts/cmap/` | 读点评测的工作进程（读 `scripts/cmap/ca_jobs_d1c.txt`） |
 | `p1b_jobs.py` | `scripts/cmap/` | 由模板生成一个模型的开发集 9 行或专门组合配对评测 5 行 |
 | `p0_sets.py`、`ut_p0_sets.py`、`p0_jobs.py`、`g1_dev.py` | `scripts/cmap/` | 评测集（开发、测试、附加）的确定性生成及其测试；早期任务行生成 |
-| `b7_build.sh`、`b7_gen.py` | `tmp/g35/` | 测试集等后续任务行的生成（取回时尚未入队） |
+| `b7_gen.py` | `tmp/g35/` | 生成一个模型在测试集或附加评测集上的任务行 |
+| `b7_build_valid.sh` | `tmp/g35/` | **测试集任务行实际使用的生成脚本**（只含有效种子的模型），由 `d3a_auto.sh` 从 `b7_build.sh` 改写整机网络列表得到，文件头注释沿用旧文件 |
+| `b7_build.sh` | `tmp/g35/` | 上一行的前身；整机网络列表含无效的种子 3，没有用于最终评测 |
+| `d3a_auto.sh` | `tmp/g35/` | 测试集放行：主比较与公平对照（H1–H4）的判定全部写出并归档后，才生成并排入测试集任务。是"测试集只在判定之后使用"的依据 |
 | `extract.py` | `tmp/g35/` | 把评测 `.npz` 抽成只含判读字段的精简文件并校验 |
 | `cmp_npz.py` | `tmp/g35/evalq/` | 两个评测 `.npz` 的逐位比较，只输出相同与不同的数组个数和名字 |
 | `dead_diag.py` | `scripts/cmap/` | `ca_eval.py` 在 `W_DIAG=1` 时导入的诊断模块；论文评测不用 |

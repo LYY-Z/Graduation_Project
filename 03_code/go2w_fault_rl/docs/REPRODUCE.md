@@ -1,10 +1,10 @@
 # 复现步骤
 
-本包第一版只做了整理，没有在干净机器上走通过下面的流程；步骤按服务器上实际的做法写出。逐位一致的验证方案见 `VERIFY_PLAN.md`。
+步骤按服务器上实际的做法写出，没有在干净机器上走通过。想先复现一个主结果（共享网络对对称网络，第 10000 次迭代），直接用 `README.md` 第 4、5 节的完整命令与预期数值；本文件给出全部实验的一般步骤。逐位一致的验证方案见 `VERIFY_PLAN.md`。
 
 ## 0 准备
 
-1. 环境：Isaac Sim 5.1.0、Isaac Lab 2.3.2、rsl_rl 2.0.0、PyTorch 2.7.0、Python 3.11（版本来自已有核对记录，本轮未重新导出）。
+1. 环境：Isaac Sim 5.1.0、Isaac Lab 2.3.2、rsl_rl 2.0.0、PyTorch 2.7.0、Python 3.11（完整包列表见 `configs/environment/train_env_packages.txt`）。
 2. 工作区目录布局（脚本按此布局写死，相对工作区根目录）：
 
    ```text
@@ -62,9 +62,21 @@ cd <工作区>
 ## 3 层级 A：从评测输出到表
 
 - 单个模型的开发集读数：`python scripts/cmap/g29_read.py show <模型键>`（读 `results/ca/G1W_<键>_<块>.npz`）。成功的定义在 `g29_read.py` 的 `rob()`。
-- 全部表格与报告：`bash tmp/g35/readout/run_readout.sh`（需要解封标记文件存在）；`--verify` 用种子 1、2 的旧数据核对，`--check` 只做解封前检查。它引用的参照文件 `readout/ref/` 含结果数字，未放入本包。
+- 全部表格与报告：`bash tmp/g35/readout/run_readout.sh`。前置文件在 `configs/readout_inputs/`，按下表放好；`--verify` 用种子 1、2 的旧数据核对，`--check` 只做解封前检查。它引用的参照文件 `readout/ref/` 含结果数字，未放入本包。
 - 精简数据：`python tmp/g35/extract.py old|new|evalq` 把评测 `.npz` 抽成只含判读字段的小文件，并校验"由抽取文件算出的读数与由原文件算出的逐位相同"。发布层级 A 的数据时用它的输出。
-- 作图：`python scripts/plot/make_ch345_figs.py`，数据在同目录 `fig_data.json`（未放入本包）。
+- 作图：`python scripts/plot/make_ch345_figs.py`，数据在同目录 `fig_data.json`。
+
+读数程序的前置文件：
+
+| 本包 `configs/readout_inputs/` | 放到工作区 | 用途 |
+|---|---|---|
+| `RULES_FROZEN.txt` | `tmp/g35/` | 判读规则已冻结、允许读数的标记；没有它 `run_readout.sh` 拒绝运行 |
+| `VALIDITY_LOG.txt` | `tmp/g35/` | 各训练运行的有效性判定记录 |
+| `DRIFT_CHECK.txt` | `tmp/g35/` | 代码偏移核对结论 |
+| `MANUAL_ITEMS.txt` | `tmp/g35/readout/` | 解封前人工确认项 |
+| `P2_FINAL_REPORT.txt`、`M2_REPORT.txt` | `tmp/g35/b4_patch/` | 失效标志评测任务的日志核对结论 |
+
+另需 `configs/train_queue.txt` 放为 `tmp/g35/queue.txt`，积压评测的输出放在 `tmp/g35/evalq/out/`，主评测的输出放在 `results/ca/`。
 
 ## 4 换仿真器
 
@@ -74,8 +86,8 @@ cd <工作区>
 
 | 缺的东西 | 状态 |
 |---|---|
-| 检查点（每个约 12 MB） | 未取；实验结束后按 `configs/eval/checkpoint_registry.tsv` 的 md5 发布 |
-| 评测逐机器人数据或精简抽取数据 | 未取；部分读数仍在封存期 |
-| 机器人资产 | 不放入，获取方式见 `THIRD_PARTY.md` |
-| 训练环境的精确包清单 | 未导出 |
-| 一键入口脚本、路径配置文件 | 第一版未写 |
+| 检查点（每个约 12 MB） | 未放入；`configs/eval/checkpoint_registry.tsv` 登记了 md5 |
+| 评测逐机器人数据或精简抽取数据 | 未放入；读数结果见仓库 `05_experiments/final_results` |
+| 机器人网格与 USD | 未放入（URDF 已在包内），获取方式见 `README.md` 第 4 节 |
+| 训练环境的安装步骤 | 未记录；包与版本列表见 `configs/environment/train_env_packages.txt` |
+| 一键入口脚本、路径配置文件 | 没有；替换占位路径的命令见 `README.md` 第 4 节 |

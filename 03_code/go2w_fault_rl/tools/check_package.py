@@ -7,7 +7,9 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PAT = [r"/data\d", r"/home/[A-Za-z0-9_]", r"(?<![A-Za-z0-9])[A-Za-z]:[\\/](?!/)", r"[A-Za-z0-9._-]+@[A-Za-z0-9-]+\.[a-z]{2,}", r"passw", "密码", r"\bssh\b.*@",
        r"\b(?!127\.0\.0\.1\b)(?!4\.1\.0\.0\b)\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b"]
 # 本包自己的说明与工具里会出现这些词本身（讲的是规则，不是泄露），按文件豁免
-ALLOW = {"docs/SANITIZATION.md": ("密码",), "tools/check_package.py": ("passw", "密码", "/home/"), "README.md": ("密码",)}
+ALLOW = {"docs/SANITIZATION.md": ("密码",), "tools/check_package.py": ("passw", "密码", "/home/"), "README.md": ("密码",),
+         "configs/environment/train_env_packages.txt": ("1,3}",),   # 四段式软件版本号与 IP 同形，已人工核对
+         "scripts/sim2sim/render_video.py": ("A-Za-z]:",)}   # Windows 系统字体目录，不含用户信息
 BIN_EXT = (".pt", ".pth", ".onnx", ".npz", ".npy", ".usd", ".usda", ".usdc", ".stl", ".dae", ".obj", ".mp4", ".png", ".jpg", ".zip", ".tgz", ".gz", ".pkl")
 
 

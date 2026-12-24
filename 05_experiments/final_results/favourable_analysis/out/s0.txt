@@ -1,0 +1,14 @@
+cells 240 bad 0 classes {0: 1, 1: 8, 2: 49, 3: 150, 4: 150}
+LSC 1 R18LSC10000 same fmask True max cmd diff 0.0 n 55100
+LSC 2 R18LSCS210000 same fmask True max cmd diff 0.9219544529914856 n 55100
+LSC 3 R18LSCS310000 same fmask True max cmd diff 0.921958863735199 n 55100
+LSC 4 R18LSCS410000 same fmask True max cmd diff 0.9219591617584229 n 55100
+MSYM 1 R18MSYM10000 same fmask True max cmd diff 0.9219577312469482 n 55100
+MSYM 2 R18MSYMS210000 same fmask True max cmd diff 0.9219564199447632 n 55100
+MSYM 3 R18MSYMS310000 same fmask True max cmd diff 0.9219606518745422 n 55100
+MSYM 4 R18MSYMS410000 same fmask True max cmd diff 0.9219566583633423 n 55100
+PHC 1 R18PHC9999 same fmask True max cmd diff 0.9219544529914856 n 55100
+PHC 2 R18PHCS29999 same fmask True max cmd diff 0.9219604730606079 n 55100
+PHC 4 R18PHCS410000 same fmask True max cmd diff 0.9219588041305542 n 55100
+0+8+10 cmd(0.58,-0.84): block, idx [('main1', 2374)] class rows 100
+mujoco {'LSC': [0.9367, 0.8045, 0.5168, 0.2315], 'MSYM': [0.9061, 0.7365, 0.4264, 0.173], 'PHC': [0.8689, 0.6235, 0.2938, 0.1158]}

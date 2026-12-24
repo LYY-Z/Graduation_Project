@@ -42,6 +42,56 @@ TITLE_EN = 'Research and Implementation of Adaptive Motion Control Methods for R
 PLACEHOLDER = '（待填）'
 AUTHOR = 'author'                                 # docx/PDF 元数据里的作者名
 TABLE_SPLITS = {}                                 # 表序号 -> 续表起始行（由 Word 排版结果回填）
+TABLE_ROWS = {}                                   # 表序号 -> 行数（含表头）
+TABLE_NUMS = {}                                   # 表序号 -> 表号文字
+TABLE_CAPS = {}                                   # 表序号 -> 表题全文
+FIG_USED = []                                     # 正文插图源文件（按出现顺序）
+
+
+def restore_picture_resolution(pdf, first_page=8):
+    """Word 导出 PDF 时把插图降到 200 dpi；按顺序换回源图。宽高比对不上的不换并告警。"""
+    import fitz
+    from PIL import Image
+    done = 0
+    with fitz.open(pdf) as d:
+        slots = []
+        for n in range(first_page, len(d)):
+            infos = d[n].get_image_info(xrefs=True)
+            slots += [(n, i) for i in sorted(infos, key=lambda i: i['bbox'][1])]
+        if len(slots) != len(FIG_USED):
+            log('WARN PDF 插图数 %d 与源图数 %d 不符，未替换' % (len(slots), len(FIG_USED)))
+            return
+        for (n, info), src in zip(slots, FIG_USED):
+            w, h = Image.open(src).size
+            x0, y0, x1, y1 = info['bbox']
+            if abs((x1 - x0) / (y1 - y0) / (w / float(h)) - 1) > 0.02:
+                log('WARN 插图宽高比对不上，未替换: %s' % os.path.basename(src))
+                continue
+            d[n].replace_image(info['xref'], filename=src)
+            done += 1
+        tmp = pdf + '.tmp'
+        d.save(tmp, garbage=3, deflate=True)
+    os.replace(tmp, pdf)
+    log('PDF 插图换回源分辨率 %d 幅' % done)
+
+
+def cont_page(pdf, num_text):
+    """“续表”题注所在的 PDF 页号（找不到为 None）。整表被同页约束带到下一页时它会后移。"""
+    import fitz
+    return text_page(pdf, '续' + num_text)
+
+
+def text_page(pdf, key, first_after=8):
+    """正文中含该文字（忽略空白与连字符差异）的首个 PDF 页号；跳过前置部分。"""
+    import fitz
+    norm = lambda s: re.sub(r'[\s$\\{}]', '', s).replace('\u2011', '-').replace('\u2010', '-')
+    key = norm(key)
+    with fitz.open(pdf) as d:
+        for n, page in enumerate(d):
+            if n >= first_after and key in norm(page.get_text()):
+                return n
+    return None
+ALG_SPLITS = {}                                   # 算法编号 -> 续框起始行（同上）
 
 
 def src_path(name):
@@ -497,7 +547,7 @@ def first_pass(ctx, chapters):
                 ne += 1
                 ctx.disp.append(b[1])
                 if b[2]:
-                    ctx.labels[b[2]] = '式 (%s-%d)' % (num, ne)
+                    ctx.labels[b[2]] = '式（%s-%d）' % (num, ne)
 
 
 def _pandoc_math(exprs, delim):
@@ -613,6 +663,8 @@ def add_text(p, val, cn, size, bold, italic):
     if cn == 'Times New Roman':
         set_run_font(p.add_run(val), cn=cn, size=size, bold=bold, italic=italic)
         return
+    val = re.sub(r'%(?=[\u4e00-\u9fff])', '%\u2009', val)
+    val = re.sub(r'(?<=[\u4e00-\u9fff])(?=[+\u2212±][0-9])', '\u2009', val)
     for k, part in enumerate(re.split(r'([\u2018\u2019\u201c\u201d\u2014\u2026]+)', val)):
         if not part:
             continue
@@ -675,9 +727,7 @@ def tex_runs(latex):
             out.append(({'c': '\u0109', 'A': '\u00c2'}[arg[0][0]], True, vert))
         elif name == 'mathcal':
             arg = []
-            if pos[0] >= len(toks) or not atom(arg, vert, True) or [a[0] for a in arg] != ['F']:
-                return False
-            out.append(('\u2131', False, vert))
+            return False                          # 花体统一用公式对象，避免同一符号两种字形
         elif name in TEX_LETTER:
             out.append((TEX_LETTER[name], True, vert))
         elif name in TEX_UPPER:
@@ -794,7 +844,7 @@ def add_heading(doc, ctx, level, text, numbered_prefix='', page_break=False):
     fmt_par(p, align='center' if level == 1 else 'left', indent_chars=2 if level == 4 else 0,
             keep_next=True, keep_lines=True, page_break_before=page_break)
     if numbered_prefix:          # 编号也用黑体
-        set_run_font(p.add_run(numbered_prefix + ' '), cn='黑体', en='Times New Roman', size=size, bold=True)
+        set_run_font(p.add_run(numbered_prefix + '\u2002'), cn='黑体', en='Times New Roman', size=size, bold=True)
     emit_inline(ctx, p, text, cn='黑体', size=size, bold=True)
     return p
 
@@ -814,11 +864,15 @@ def fix_line_height(p):
         sp.set(qn('w:lineRule'), 'exact')
 
 
+def all_plain(text):
+    return all(tex_runs(m) is not None for m in re.findall(r'\$([^$\n]+)\$', text))
+
+
 def add_body_par(doc, ctx, text, indent=2, keep_next=False):
     keep_next = keep_next or bool(RE_RUNIN.match(text))           # 小标题不单独落在页末
     p = doc.add_paragraph()
     fmt_par(p, align='justify', indent_chars=indent, keep_next=keep_next)
-    emit_inline(ctx, p, text)
+    emit_inline(ctx, p, text, plain=all_plain(text))
     fix_line_height(p)
     return p
 
@@ -834,7 +888,7 @@ def add_note(doc, ctx, text, keep_next=False):
     """图、表下方的“注：……”：五号宋体，不缩进。"""
     p = doc.add_paragraph()
     fmt_par(p, align='justify', indent_chars=0, half_line_space=False, before_pt=0, after_pt=6, keep_next=keep_next)
-    emit_inline(ctx, p, text, size=PT_WU)
+    emit_inline(ctx, p, text, size=PT_WU, plain=all_plain(text))
 
 
 def add_code(doc, lines):
@@ -861,6 +915,7 @@ def add_figure(doc, ctx, caption, path, label, num_text, note_follows=False):
     fmt_par(p, align='center', indent_chars=0, line=1.0, half_line_space=False, before_pt=6, after_pt=0,
             keep_next=True)
     if fp:
+        FIG_USED.append(fp)
         from PIL import Image
         im = Image.open(fp)
         w, h = im.size
@@ -875,9 +930,10 @@ def add_figure(doc, ctx, caption, path, label, num_text, note_follows=False):
         log('WARN 找不到图片: %s' % path)
         set_run_font(p.add_run('【待补：图片 %s】' % os.path.basename(path)), highlight='yellow')
     c = doc.add_paragraph()
-    fmt_par(c, align='center', indent_chars=0, line=1.5, half_line_space=False, before_pt=3, after_pt=6,
+    fmt_par(c, align='center', indent_chars=0, line=1.5, half_line_space=False, before_pt=3,
+            after_pt=1 if note_follows else 6,
             keep_next=note_follows, keep_lines=True)
-    emit_inline(ctx, c, '%s %s' % (num_text, caption), size=PT_WU)
+    emit_inline(ctx, c, '%s\u3000%s' % (num_text, caption), size=PT_WU)
 
 
 def set_cell_border(cell, **kw):
@@ -1033,6 +1089,58 @@ def _build_table(doc, ctx, data, ncol, widths, title, keep_after, margins=None):
     return t
 
 
+RE_GROUP_HEAD = re.compile(r'^(\S+?)\s*\$k\s*=\s*([0-9])\$$')
+
+
+def header_groups(head):
+    """表头为“名称 $k=2$、名称 $k=3$”成对时返回 [(名称, k1, k2), ...]，否则 None。"""
+    m = [RE_GROUP_HEAD.match(c.strip()) for c in head[1:]]
+    if len(m) < 4 or len(m) % 2 or not all(m):
+        return None
+    pairs = list(zip(m[0::2], m[1::2]))
+    if any(a.group(1) != b.group(1) for a, b in pairs):
+        return None
+    return [(a.group(1), a.group(2), b.group(2)) for a, b in pairs]
+
+
+def two_level_header(ctx, t, groups, label):
+    """上层写网络名（跨两列，下加短横线），下层写 k 值。"""
+    first = t.rows[0]._tr
+    second = copy.deepcopy(first)
+    first.addnext(second)
+
+    def put(cell, text):
+        p = cell.paragraphs[0]
+        for el in list(p._p):
+            if el.tag != qn('w:pPr'):
+                p._p.remove(el)
+        p.paragraph_format.keep_with_next = True
+        if text:
+            emit_inline(ctx, p, text, size=PT_WU)
+
+    n = len(t.columns)
+    for ci in range(n):
+        for row, edge in ((1, 'w:top'), (0, 'w:bottom')):     # 复制出的行带着顶线，两层之间不画整行线
+            borders = t.cell(row, ci)._tc.get_or_add_tcPr().find(qn('w:tcBorders'))
+            if borders is not None and borders.find(qn(edge)) is not None:
+                borders.remove(borders.find(qn(edge)))
+        set_cell_border(t.cell(1, ci), bottom=6)
+        put(t.cell(0, ci), '')
+    put(t.cell(1, 0), '')
+    for gi, (name, k1, k2) in enumerate(groups):
+        put(t.cell(1, 1 + 2 * gi), '$k=%s$' % k1)
+        put(t.cell(1, 2 + 2 * gi), '$k=%s$' % k2)
+    for gi, (name, k1, k2) in enumerate(groups):
+        c = t.cell(0, 1 + 2 * gi).merge(t.cell(0, 2 + 2 * gi))
+        for extra in c.paragraphs[1:]:
+            extra._p.getparent().remove(extra._p)
+        put(c, name + '网络')
+        set_cell_border(c, bottom=4)
+    first.tc_lst[0].vMerge = 'restart'
+    put(t.cell(0, 0), label)
+    second.tc_lst[0].vMerge = 'continue'
+
+
 def add_table(doc, ctx, caption, rows, num_text, note_follows=False):
     data = [split_row(r) for r in rows]
     data = [r for r in data if not all(re.match(r'^:?-{2,}:?$', c or '--') for c in r)]
@@ -1045,13 +1153,17 @@ def add_table(doc, ctx, caption, rows, num_text, note_follows=False):
         c = doc.add_paragraph()
         fmt_par(c, align='center', indent_chars=0, line=1.5, half_line_space=False, before_pt=6, after_pt=3,
                 keep_next=True, keep_lines=True)
-        emit_inline(ctx, c, '%s %s' % (num_text, caption), size=PT_WU)
+        emit_inline(ctx, c, '%s\u3000%s' % (num_text, caption), size=PT_WU)
     # 列多时缩小单元格左右边距（默认左右各 108）
     margins = 40 if ncol >= 6 else None
     widths = column_widths(data, ncol, ctx, pad=110 if margins else 240)
     if margins is None and sum(_min_width(data, ci, ctx) + 240 for ci in range(ncol)) > TEXT_WIDTH_TWIPS:
         margins = 40
         widths = column_widths(data, ncol, ctx, pad=110)
+    TABLE_ROWS[idx] = len(data)
+    TABLE_NUMS[idx] = num_text
+    TABLE_CAPS[idx] = None if caption is None else '%s %s' % (num_text, caption)
+    groups = header_groups(data[0])
     cuts = sorted(TABLE_SPLITS.get(idx, []))      # 跨页处（原表行号，0 起）
     starts = [1] + cuts
     ends = cuts + [len(data)]
@@ -1061,8 +1173,10 @@ def add_table(doc, ctx, caption, rows, num_text, note_follows=False):
             fmt_par(c, align='center', indent_chars=0, line=1.5, half_line_space=False, before_pt=0, after_pt=3,
                     keep_next=True, page_break_before=True)
             emit_inline(ctx, c, '续%s' % num_text, size=PT_WU)
-        _build_table(doc, ctx, [data[0]] + data[a:b], ncol, widths,
-                     'data:%d:%d' % (idx, a), note_follows and b == len(data), margins)
+        t = _build_table(doc, ctx, [data[0]] + data[a:b], ncol, widths,
+                         'data:%d:%d' % (idx, a), note_follows and b == len(data), margins)
+        if groups and len(starts) == 1:
+            two_level_header(ctx, t, groups, data[0][0])
     if not note_follows:
         add_gap(doc)
 
@@ -1072,10 +1186,25 @@ def add_gap(doc):
     sp = doc.add_paragraph()
     fmt_par(sp, indent_chars=0, line=1.0, half_line_space=False, before_pt=0, after_pt=0)
     set_run_font(sp.add_run(''), size=2)
+    el = sp._p.pPr.find(qn('w:spacing'))
+    el.set(qn('w:line'), '100'); el.set(qn('w:lineRule'), 'exact')
 
 
 def add_algorithm(doc, ctx, number, title, lines):
-    """算法框：上、下粗线，标题下细线；单倍行距，整框不跨页。行首的 \\quad 个数作缩进层级。"""
+    """算法框：上、下粗线，标题下细线；单倍行距。跨页时拆成两框，续框标题加“（续）”。"""
+    key = re.sub(r'[^0-9A-Z\-.]', '', number)
+    cut = ALG_SPLITS.get(key)
+    if not cut or not 0 < cut < len(lines):
+        _algorithm_box(doc, ctx, number, title, lines, 'alg:' + key)
+        return
+    _algorithm_box(doc, ctx, number, title, lines[:cut], 'alg:' + key)
+    brk = doc.paragraphs[-1]            # 就用框后的空段分页，再加一段会多出空白页
+    brk.paragraph_format.page_break_before = True
+    _algorithm_box(doc, ctx, number, title + '（续）', lines[cut:], 'algc')
+
+
+def _algorithm_box(doc, ctx, number, title, lines, tbl_title):
+    """单个算法框。行首的 \\quad 个数作缩进层级。"""
     t = doc.add_table(rows=2, cols=1)
     _row_flags(t.rows[0], True)
     head = t.cell(0, 0).paragraphs[0]
@@ -1096,7 +1225,7 @@ def add_algorithm(doc, ctx, number, title, lines):
         if level:
             p.paragraph_format.left_indent = Pt(level * 2 * PT_WU)
         emit_inline(ctx, p, ln, size=PT_WU)
-    _tblpr_set(t, [TEXT_WIDTH_TWIPS], title='alg')
+    _tblpr_set(t, [TEXT_WIDTH_TWIPS], title=tbl_title)
     set_cell_border(t.cell(0, 0), top=12, bottom=6)
     set_cell_border(t.cell(1, 0), bottom=12)
     add_gap(doc)
@@ -1179,7 +1308,8 @@ def emit_blocks(doc, ctx, num, blocks, dot_eq=None):
                 continue
             # 公式后的“其中 / 式中”顶格接排
             flush_left = prev == 'eq' and re.match(r'^\s*(其中|式中)', b[1])
-            add_body_par(doc, ctx, b[1], indent=0 if flush_left else 2)
+            add_body_par(doc, ctx, b[1], indent=0 if flush_left else 2,
+                         keep_next=bool(nxt) and nxt[0] == 'eq' and b[1].rstrip().endswith('：'))
         elif kind == 'list':
             for k, it in enumerate(b[2]):
                 add_body_par(doc, ctx, ('（%d）' % (k + 1) if b[1] else '') + it)
@@ -1276,6 +1406,26 @@ def fill_cell(tc, text, proto_r):
             ppr.append(el)
 
 
+def fit_declaration(body, front):
+    """AI 工具使用声明排在一页内：“承诺与责任”之后去掉签名与填写说明之间的空段，行距略收。"""
+    texts = [''.join(t.text or '' for t in k.iter(qn('w:t'))) for k in front]
+    a = next((i for i, t in enumerate(texts) if '承诺与责任' in t), None)
+    b = next((i for i, t in enumerate(texts) if t.startswith('填写说明')), None)
+    if a is None or b is None:
+        log('WARN 声明页结构与预期不符，未做收紧')
+        return
+    for i in range(a, b + 1):
+        k = front[i]
+        if k.tag != qn('w:p'):
+            continue
+        if not texts[i] and i > a and k.find('.//' + qn('w:sectPr')) is None and not k.xpath('.//w:drawing|.//w:pict'):
+            body.remove(k)
+            continue
+        sp = k.find(qn('w:pPr') + '/' + qn('w:spacing'))
+        if sp is not None and sp.get(qn('w:line')) == '288':
+            sp.set(qn('w:line'), '245')
+
+
 def prepare_front(doc):
     body = doc.element.body
     kids = list(body)
@@ -1311,6 +1461,8 @@ def prepare_front(doc):
         for r in list(k.iter(qn('w:r'))):
             if is_note_run(r):
                 r.getparent().remove(r)
+    fit_declaration(body, front)                  # 须在删红字之后：版式范例的红字段此时才为空
+    front = [k for k in body if k.tag != qn('w:sectPr')]
     # 封面、声明页的标题不进目录：去掉标题样式与大纲级别
     for k in front:
         if k.tag != qn('w:p'):
@@ -1486,7 +1638,7 @@ def add_abstracts(doc, ctx, md):
             set_run_font(q.add_run('【Abstract】'), cn='Times New Roman', size=PT_SI, bold=True)
         emit_inline(ctx, q, s, cn='Times New Roman')
     q = doc.add_paragraph()
-    fmt_par(q, align='left', indent_chars=0)
+    fmt_par(q, align='justify', indent_chars=0)
     set_run_font(q.add_run('【Key words】'), cn='Times New Roman', size=PT_SI, bold=True)
     emit_inline(ctx, q, kw, cn='Times New Roman')
 
@@ -1514,8 +1666,10 @@ def add_references(doc, ctx):
     for i, key in enumerate(ctx.cite_order):
         entry = ctx.refs.get(key, '【待补：文献 %s 的著录信息】' % key)
         # 长网址允许在“/”和“_”后换行，避免两端对齐把该行前面的词拉得很开
-        entry = re.sub(r'(https?://[^/\s\u4e00-\u9fff【】\[\]]+)([^\s\u4e00-\u9fff【】\[\]]*)',
-                       lambda m: m.group(1) + re.sub(r'([/_])(?=.)', '\\1\u200b', m.group(2)), entry)
+        entry = re.sub(r'(https?://)([^/\s\u4e00-\u9fff【】\[\]]+)([^\s\u4e00-\u9fff【】\[\]]*)',
+                       lambda m: m.group(1) + '\u200b' + m.group(2)
+                       + re.sub(r'([/_.=?-])(?=[^.])', '\\1\u200b', m.group(3)), entry)
+        entry = entry.replace(']//', ']//\u200b')
         p = doc.add_paragraph()
         fmt_par(p, align='justify', indent_chars=0, half_line_space=False, before_pt=3, after_pt=3)
         emit_inline(ctx, p, '[%d]%s' % (i + 1, entry), cn='楷体', size=PT_WU, tidy=False)
@@ -1673,19 +1827,17 @@ def run_word(out, pdf):
         cut -= 3                       # 给表题 / “续表”行留出位置
         if cut > start:
             splits.setdefault(idx, cut)
+    for m in re.finditer(r'split=alg:([^ ]+) para=(\d+)', text):
+        key, cut = m.group(1), int(m.group(2)) - 1
+        if 0 < cut < ALG_SPLITS.get(key, 10 ** 6):
+            splits[key] = cut
+    for m in re.finditer(r'(?:wordpid|WARN)[^\r\n]*', first + text):
+        log('INFO docx2pdf: %s' % m.group(0))
     for m in re.finditer(r'(float|refs-tight)=([^\r\n]*)', text):
         log('INFO 版面回填 %s: %s' % (m.group(1), m.group(2)))
     m = re.search(r'pages=(\d+)', text)
     log('Word: 共 %s 页' % (m.group(1) if m else '?'))
     return splits
-
-
-def clear_abstract_header(doc):
-    """摘要节（倒数第二节）两页页眉一律留空。范例中文摘要页无页眉线、英文摘要页有，本稿按中文摘要页统一。"""
-    el = doc.sections[-2].header._element
-    for child in list(el):
-        el.remove(child)
-    el.append(OxmlElement('w:p'))
 
 
 def set_kinsoku(doc):
@@ -1704,10 +1856,103 @@ def set_kinsoku(doc):
         anchor.addnext(el)
 
 
+RE_NB_SPACE = re.compile(r'(?<=[0-9]) (?=(?:s|ms|m/s|m|cm|mm|rad/s|rad|kg|N|Hz|dB|GB)(?![A-Za-z]))'
+                         r'|(?<=图) (?=[0-9])|(?<=表) (?=[0-9])|(?<=式) (?=[0-9（(])|(?<=算法) (?=[0-9])'
+                         r'|(?<=第) (?=[0-9])'
+                         r'|(?<=\]) (?=(?:rad|m|s|kg)(?![A-Za-z]))'
+                         r'|(?<=[0-9…],) (?=[0-9…][0-9,… ]{0,12}\})|(?<=\{[0-9],) (?=[0-9…])')
+RE_NB_HYPHEN = re.compile(r'(?:(?<=[图表法]\xa0[0-9])|(?<=[图表法] [0-9])|(?<=[图表法][0-9])|(?<=（[0-9]))-(?=[0-9])|(?<=Go2)-(?=W)')
+RE_NB_GLUE = re.compile(r'(?:(?<=图)|(?<=表)|(?<=算法))(?=[0-9]+-[0-9])|(?<=第)(?=[0-9])')   # Word 自动加的中西文间距处可换行
+
+
+RE_NB_SUB = re.compile(r'(?<=[0-9]-[0-9])(?=（[a-c]）)')
+
+
+def keep_tokens_together(doc):
+    """数值与单位、图表号与“图 / 表”之间用不间断空格；图表号里的连字符用不间断连字符。"""
+    for p in doc.element.body.iter(qn('w:p')):
+        nodes = [t for t in p.iter(qn('w:t'))]
+        text = ''.join(t.text or '' for t in nodes)
+        glue = [m.start() for m in RE_NB_GLUE.finditer(text)]
+        for at in reversed(glue):                  # 在“图 / 表”与编号之间补不间断空格
+            pos = 0
+            for t in nodes:
+                n = len(t.text or '')
+                if pos < at <= pos + n:
+                    t.text = t.text[:at - pos] + '\u00a0' + t.text[at - pos:]
+                    t.set('{http://www.w3.org/XML/1998/namespace}space', 'preserve')
+                    break
+                pos += n
+        for t in nodes:                            # 子图号不与图号分行
+            if t.text and RE_NB_SUB.search(t.text):
+                t.text = RE_NB_SUB.sub('\u2060', t.text)
+        tail = ''                                  # 图号与“（a）”分在几个文本节点时
+        for k, t in enumerate(nodes):
+            rest = ''.join(x.text or '' for x in nodes[k:k + 3])
+            if t.text and re.match(r'（[a-c]）', rest) and re.search(r'[图表]\u00a0?[0-9]+[-\u2011]?[0-9]+$', tail):
+                t.text = '\u2060' + t.text
+            tail = (tail + (t.text or ''))[-8:]
+        text = ''.join(t.text or '' for t in nodes)
+        if not text:
+            continue
+        spaces = {m.start() for m in RE_NB_SPACE.finditer(text)}
+        chars = list(text)
+        for i in spaces:
+            chars[i] = '\u00a0'
+        text = ''.join(chars)
+        hyph = {m.start() for m in RE_NB_HYPHEN.finditer(text)}
+        if not spaces and not hyph:
+            continue
+        pos = 0
+        for t in nodes:
+            n = len(t.text or '')
+            seg = text[pos:pos + n]
+            cuts = sorted(i - pos for i in hyph if pos <= i < pos + n)
+            pos += n
+            if not cuts:
+                if t.text != seg:
+                    t.text = seg
+                    t.set('{http://www.w3.org/XML/1998/namespace}space', 'preserve')
+                continue
+            parts, last = [], 0
+            for c in cuts:
+                parts.append(seg[last:c]); last = c + 1
+            parts.append(seg[last:])
+            t.text = parts[0]
+            t.set('{http://www.w3.org/XML/1998/namespace}space', 'preserve')
+            anchor = t
+            for part in parts[1:]:
+                h = OxmlElement('w:noBreakHyphen')
+                anchor.addnext(h)
+                nt = OxmlElement('w:t')
+                nt.text = part
+                nt.set('{http://www.w3.org/XML/1998/namespace}space', 'preserve')
+                h.addnext(nt)
+                anchor = nt
+
+
+def use_local_fangsong(doc):
+    """范例声明页指定“仿宋_GB2312”，本机没有时 Word 会换成雅黑；改用本机的“仿宋”。"""
+    roots = [doc.element.body, doc.styles.element]
+    for root in roots:
+        for f in root.iter(qn('w:rFonts')):
+            for k, v in list(f.attrib.items()):
+                if v == '仿宋_GB2312':
+                    f.set(k, '仿宋')
+
+
+def keep_picture_resolution(doc):
+    """不让 Word 压缩插图（导出 PDF 时默认降到 200 dpi）。"""
+    root = doc.settings.element
+    if root.find(qn('w:doNotAutoCompressPictures')) is None:
+        root.append(OxmlElement('w:doNotAutoCompressPictures'))
+
+
 def build(args, chapters_in):
     """组装一次 docx。返回 (ctx, chapters, stats, 摘要, 致谢)。"""
     chapters, stats, abs_md, ack_md, app_md = chapters_in
     ctx = Ctx()
+    del FIG_USED[:]
     load_refs(ctx)
     scan_inline(ctx, abs_md)
     del ctx.cite_order[:]            # 摘要不引文献；引用顺序从正文起算
@@ -1741,8 +1986,10 @@ def build(args, chapters_in):
         add_heading(doc, ctx, 1, m.group(2) if m else title, m.group(1) if m else '', page_break=True)
         emit_blocks(doc, ctx, letter, blocks)
     fix_body_footer(doc)
-    clear_abstract_header(doc)
     set_kinsoku(doc)
+    keep_tokens_together(doc)
+    use_local_fangsong(doc)
+    keep_picture_resolution(doc)
     doc.core_properties.author = AUTHOR
     doc.core_properties.last_modified_by = AUTHOR
     doc.core_properties.title = TITLE_CN
@@ -1815,6 +2062,7 @@ def main():
     inputs = (chapters, stats, abs_md, ack_md, app_md)
 
     TABLE_SPLITS.clear()
+    ALG_SPLITS.clear()
     ctx = build(args, inputs)
     word_failed = False
     if args.no_word:
@@ -1824,16 +2072,55 @@ def main():
         try:
             for attempt in range(6):
                 splits = run_word(args.out_path, pdf)
-                new = [(k, v) for k, v in splits.items() if v not in TABLE_SPLITS.get(k, [])]
-                if not new:
+                alg = {k: v for k, v in splits.items() if isinstance(k, str)}
+                new = [(k, v) for k, v in splits.items() if k not in alg and v not in TABLE_SPLITS.get(k, [])]
+                if not new and not alg:
                     break
+                if new:                    # 数据表断开会改变分页，算法框的断点作废、下一轮重新测
+                    alg = {}
+                    ALG_SPLITS.clear()
+                for k, v in alg.items():
+                    ALG_SPLITS[k] = v
+                    log('INFO 算法 %s 跨页，在第 %d 行前断开，续框标题加“（续）”' % (k, v + 1))
                 for k, v in new:
                     TABLE_SPLITS.setdefault(k, []).append(v)
                     log('INFO 第 %d 个数据表一页放不下，在原表第 %d 行处断开并加“续表”' % (k, v))
                 ctx = build(args, inputs)
+            # 续表断点回推：断点是按断开前的版面测的，可能偏早、在前页留下空行。
+            # 从“续表留 2 行”起向前试排，取第一个不使任何框表跨页、续表所在页不后移的断点。
+            for k in sorted(TABLE_SPLITS):
+                if len(TABLE_SPLITS[k]) != 1:
+                    continue
+                # 先试取消断表：整表能放回表题所在页就不加续表
+                cap = TABLE_CAPS.get(k)
+                before = cap and text_page(pdf, cap)
+                if before is not None:
+                    saved_cut = TABLE_SPLITS[k]
+                    TABLE_SPLITS[k] = []
+                    ctx = build(args, inputs)
+                    if not run_word(args.out_path, pdf) and text_page(pdf, cap) == before:
+                        log('INFO 第 %d 个数据表放得下，取消续表' % k)
+                        continue
+                    TABLE_SPLITS[k] = saved_cut
+                    ctx = build(args, inputs)
+                    run_word(args.out_path, pdf)
+                orig, page0 = TABLE_SPLITS[k][0], cont_page(pdf, TABLE_NUMS[k])
+                dirty = False
+                for cut in range(TABLE_ROWS[k] - 2, orig, -1):
+                    TABLE_SPLITS[k][0] = cut
+                    ctx = build(args, inputs)
+                    dirty = bool(run_word(args.out_path, pdf)) or cont_page(pdf, TABLE_NUMS[k]) != page0
+                    if not dirty:
+                        log('INFO 第 %d 个数据表续表断点后移到原表第 %d 行' % (k, cut))
+                        break
+                if dirty:                  # 没有可用的后移位置：退回原断点重排
+                    TABLE_SPLITS[k][0] = orig
+                    ctx = build(args, inputs)
+                    run_word(args.out_path, pdf)
             with zipfile.ZipFile(args.out_path) as z:
                 if '目录将在 Word 更新域后生成' in z.read('word/document.xml').decode('utf-8'):
                     raise RuntimeError('目录域未更新')
+            restore_picture_resolution(pdf)
             log('已导出 %s' % os.path.basename(pdf))
         except Exception as ex:
             word_failed = True

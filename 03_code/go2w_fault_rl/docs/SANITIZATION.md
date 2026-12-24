@@ -21,9 +21,10 @@
 
 ## 2 统计
 
-- 放入本包的服务器文件 213 个、服务器只读命令的输出 30 个，另有本仓库内已有的 7 个文件（换仿真器的本机脚本、作图脚本）。
-- 其中 97 个文件有替换，共 756 处；其余文件与来源逐字节相同。每个文件的替换处数与类型见 `MANIFEST.md` 的"改动"列。
-- 按占位符统计（处数）：`/path/to/ws` 650，`gram_py311_env` 50，`SERVER_USER` 26，`SERVER_HOST` 18，`/path/to/datadisk` 6，`/path/to/home_ws` 5，`/path/to/home` 1（`ws_dir` 0）。
+- 放入本包的服务器文件 227 个、服务器只读命令的输出 39 个，另有本仓库内已有的 13 个文件（换仿真器的本机脚本、作图脚本与数据）。
+- 其中 107 个文件有替换，共 886 处；其余文件与来源逐字节相同，例外是 `scripts/plot/SOURCES.md`（加了整理说明并去掉一处本机路径）。每个文件的替换处数与类型见 `MANIFEST.md` 的"改动"列。
+- 按占位符统计（处数）：`/path/to/ws` 767，`gram_py311_env` 57，`SERVER_USER` 26，`SERVER_HOST` 24，`/path/to/datadisk` 6，`/path/to/home_ws` 5，`/path/to/home` 1（`ws_dir` 0）。
+- `configs/environment/train_env_packages.txt` 中的四段式软件版本号与 IP 地址同形，已逐行核对都是包名与版本，自检程序对该文件豁免 IP 规则。
 - 没有发现邮箱、公网 IP、密码或密钥。扫描命中的 `127.0.0.1`（`w_play.py` 的本机回环地址）和 `4.1.0.0`（上游说明里的 Isaac Sim 版本号）不是敏感信息，保留。
 
 ## 3 替换落在什么地方

@@ -9,8 +9,10 @@
 | `final_readout/run_readout.sh` | `tmp/g35/readout/` | **一条命令出全部表格**；未解封时拒绝运行，`--verify` 只用旧数据核对，`--check` 只做解封前检查 |
 | `final_readout/ro_readout.py`、`ro_lib.py` | 同上 | 读数主程序与公共函数（判读规则按冻结方案实现） |
 | `final_readout/ro_test.py`、`ro_verify.py`、`preunseal_check.py` | 同上 | 读数程序的自测、与已有表格的核对、解封前检查 |
-| `final_readout/indep_h1.py`、`indep_h1_full.py` | 同上 | 主结论的独立复算 |
+| `final_readout/indep_h1.py`、`indep_h1_full.py`、`indep_h2.py` | 同上 | 第 10000 次迭代主结论、第 23499 次迭代长训练结论的独立复算（不调用 `ro_lib.py`） |
 | `final_readout/rerun_watch.py`、`p2_final_watch.py`、`test_out/keys.py` | 同上 | 重跑与收尾核对的辅助脚本 |
+
+读数需要的前置文件（规则冻结标记、有效性记录等）在 `configs/readout_inputs/`，放置位置见 `docs/REPRODUCE.md` 第 3 节。
 
 未放入：`tmp/g35/readout/ref/`（参照表格，含结果数字）、`out_*`（输出）、各种日志。
 
