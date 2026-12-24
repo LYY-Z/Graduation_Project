@@ -1,23 +1,22 @@
 # MANIFEST：本包全部文件的来源与校验值
 
-- 第一次取回：2026-12-22 19:03–19:10（服务器时间）。第二次取回：2026-12-24 12:40 之后（服务器时间），全部训练、评测和读数已结束；更新了核对报告 2.3 节的 8 个过期文件和读点任务行，补入 3.2 节的缺失文件、读数前置文件、环境包列表和机器人 URDF。两次都逐文件核对服务器 md5 与本机所得一致（命令输出类除外）。
-- "来源"一列是服务器工作区（`gram_innov/`）内的相对路径，或毕业设计仓库内的相对路径（来源类型为"本仓库"）；`gen/...` 表示该文件是服务器上只读命令的输出（如 `git diff`、落盘配置的复制、日志开头的截取），服务器上没有同名文件。
+- 第一次取回：2026-12-22 19:03–19:10（服务器时间）。第二次取回：2026-12-24 12:40 之后（服务器时间），全部训练、评测和读数已结束；各文件更新到最终读数时的版本，并放入读数前置文件、环境包列表和机器人 URDF。两次都逐文件核对服务器 md5 与本机所得一致（命令输出类除外）。
+- "来源"一列是服务器工作区（`gram_innov/`）内的相对路径，或毕业设计仓库内的相对路径（来源类型为"毕业设计仓库"）；`gen/...` 表示该文件是服务器上只读命令的输出（如 `git diff`、落盘配置的复制、日志开头的截取），服务器上没有同名文件。
 - "原始 md5"：来源文件脱敏前的 md5。"本机 md5"：本包内文件的 md5。两者相同表示逐字节一致；不同表示做了脱敏替换，"改动"列写明处数与占位符类型，规则见 `docs/SANITIZATION.md`。除"改动"列写明的以外没有其他改动。
 - 用 `tools/desanitize.py --check` 可把脱敏还原并核对"原始 md5"；用 `tools/check_package.py` 核对"本机 md5"与文件清单。
-- 运行验证（`docs/VERIFY_PLAN.md`）：**尚未执行**。
+- 核对范围见 `README.md` 第 9 节。
 
-统计：共 309 个文件（不含本文件），其中服务器文件 227 个、服务器命令输出 39 个、本仓库已有文件 13 个、本包新写 30 个。有脱敏替换的文件 107 个，共 886 处：`/path/to/ws` 767 处，`gram_py311_env` 57 处，`SERVER_USER` 26 处，`SERVER_HOST` 24 处，`/path/to/datadisk` 6 处，`/path/to/home_ws` 5 处，`/path/to/home` 1 处。
+统计：共 307 个文件（不含本文件），其中服务器文件 227 个、服务器命令输出 39 个、毕业设计仓库已有文件 12 个、本包新写 29 个。有脱敏替换的文件 107 个，共 886 处：`/path/to/ws` 767 处，`gram_py311_env` 57 处，`SERVER_USER` 26 处，`SERVER_HOST` 24 处，`/path/to/datadisk` 6 处，`/path/to/home_ws` 5 处，`/path/to/home` 1 处。
 
-体积（字节）：(根目录) 51565，assets 37566，configs 1518617，docs 103250，scripts 692944，src 1791319，tools 5735，upstream 1064544；合计 5265540。
+体积（字节）：(根目录) 43440，assets 37566，configs 1518626，docs 104414，scripts 688277，src 1791319，tools 5963，upstream 1064538；合计 5254143。
 
 | 路径 | 来源 | 来源类型 | 原始 md5 | 本机 md5 | 类别 | 改动 |
 |---|---|---|---|---|---|---|
 | `.gitattributes` | — | 本包新写 | — | 44cff964353dae24d10ff1790e12dadb | 整理时新写的说明、配置或工具 | — |
 | `LICENSE` | — | 本包新写 | — | a6f3b7a456185a40d6568a5f8586d327 | 整理时新写的说明、配置或工具 | — |
-| `README.md` | — | 本包新写 | — | 5481fa83619f9702d1a0f5ab5605616c | 整理时新写的说明、配置或工具 | — |
-| `THIRD_PARTY.md` | — | 本包新写 | — | e9d43bd650719f80c99adaeaac88820a | 整理时新写的说明、配置或工具 | — |
-| `THIRD_PARTY_NOTICES.md` | — | 本包新写 | — | f837b9af456cfbd56b986f05d9b609c7 | 整理时新写的说明、配置或工具 | — |
-| `VERIFY_REPORT_2026-12-23.md` | — | 本包新写 | — | 65e01ec83b9e2479f6258e0c990bb54d | 补齐之前的核对报告，原样保留 | — |
+| `README.md` | — | 本包新写 | — | f024efc79a089f0ccfa8735ddafdc726 | 整理时新写的说明、配置或工具 | — |
+| `THIRD_PARTY.md` | — | 本包新写 | — | c976543a229c02728071c33ce07d1bb6 | 整理时新写的说明、配置或工具 | — |
+| `THIRD_PARTY_NOTICES.md` | — | 本包新写 | — | 14252d7bac1e98f7278d25f5be04bb9e | 整理时新写的说明、配置或工具 | — |
 | `assets/go2w_description/LICENSE.robot_lab` | robot_lab v2.3.2 根目录的 `LICENSE` | 服务器文件 | 502df4552c3fa604cef12536f0615721 | 502df4552c3fa604cef12536f0615721 | 第三方文件（许可证见 THIRD_PARTY_NOTICES.md） | 无（逐字节一致） |
 | `assets/go2w_description/urdf/go2w_description.urdf` | robot_lab v2.3.2 的 `source/robot_lab/data/Robots/unitree/go2w_description/urdf/` | 服务器文件 | 30b2b6733f264b26b954849867742558 | 30b2b6733f264b26b954849867742558 | 第三方文件（许可证见 THIRD_PARTY_NOTICES.md） | 无（逐字节一致） |
 | `configs/asset_urdf_to_usd_config.yaml` | `assets/go2w_usd/config.yaml` | 服务器文件 | 59a9b5155536acca2f9d9b03cec85930 | 2082f1cf1195ad6a8ec5ceab72c4c011 | 配置与运行记录 | 脱敏替换 2 处：`/path/to/ws`×2 |
@@ -29,10 +28,10 @@
 | `configs/eval/cm_models.txt` | `scripts/cmap/cm_models.txt` | 服务器文件 | 03545fd95a5b1983689c7e177157099f | 03545fd95a5b1983689c7e177157099f | 配置与运行记录 | 无（逐字节一致） |
 | `configs/eval/evalq_jobs_snapshot.txt` | `tmp/g35/evalq/jobs.txt` | 服务器文件 | cb403d47fd5f5f20fd9996d66c0d4bf2 | 152bb81fb992d0bdd6e6ce427e224623 | 配置与运行记录 | 脱敏替换 301 处：`/path/to/ws`×301 |
 | `configs/eval/readpoint_jobs_R18_snapshot.txt` | `gen/ca_jobs_d1c.R18_lines.txt` | 服务器只读命令的输出 | 0c264723d6131d784a3494c0720ad074 | 0c264723d6131d784a3494c0720ad074 | 配置与运行记录 | 无（逐字节一致） |
-| `configs/networks/leg_shared.env` | — | 本包新写 | — | 7d7f314e49045263d5374d9d240216a4 | 整理时新写的说明、配置或工具 | — |
-| `configs/networks/mirror.env` | — | 本包新写 | — | e3e22da63ee8746ea822dcba9928c2cd | 整理时新写的说明、配置或工具 | — |
-| `configs/networks/mirror_fair.env` | — | 本包新写 | — | 69d684d18e878e89463cfd068166f66f | 整理时新写的说明、配置或工具 | — |
-| `configs/networks/no_indicator.env` | — | 本包新写 | — | 4be4e53bcbc8b194882c5a6cd1f17d60 | 整理时新写的说明、配置或工具 | — |
+| `configs/networks/leg_shared.env` | — | 本包新写 | — | 3ebcba90361c7a7c8ecf9f14568c9a27 | 整理时新写的说明、配置或工具 | — |
+| `configs/networks/mirror.env` | — | 本包新写 | — | 6f101d7f08a63c2373fea765312e90e6 | 整理时新写的说明、配置或工具 | — |
+| `configs/networks/mirror_fair.env` | — | 本包新写 | — | 60b50cd5bcf2de6fbf4ad63b10ea9b3d | 整理时新写的说明、配置或工具 | — |
+| `configs/networks/no_indicator.env` | — | 本包新写 | — | 293570088157540ab5356071ed1475ca | 整理时新写的说明、配置或工具 | — |
 | `configs/networks/unaligned.env` | — | 本包新写 | — | 02a5d244e96700dbd5d8cf852a9aaf08 | 整理时新写的说明、配置或工具 | — |
 | `configs/networks/whole_body.env` | — | 本包新写 | — | c73a186d2c1c529a2271e1fd25e75f12 | 整理时新写的说明、配置或工具 | — |
 | `configs/readout_inputs/DRIFT_CHECK.txt` | `tmp/g35/DRIFT_CHECK.txt` | 服务器文件 | f7dbd8059cedf4974b561a58d816f6df | f7dbd8059cedf4974b561a58d816f6df | 配置与运行记录 | 无（逐字节一致） |
@@ -75,19 +74,19 @@
 | `configs/run_samples/launch_headers/go2w_r18phc_s5.head.txt` | `gen/loghead/go2w_r18phc_s5.head.txt` | 服务器只读命令的输出 | 0812fb7ca6cdc429cd3fd4bce6760959 | 221b6b40f8bbf00a2e88fde2740e44ea | 配置与运行记录 | 脱敏替换 7 处：`/path/to/ws`×5，`gram_py311_env`×1，`SERVER_HOST`×1 |
 | `configs/train_args.txt` | `tmp/pp_args.txt` | 服务器文件 | da2f91e01abadfb98fd022edab28b061 | da2f91e01abadfb98fd022edab28b061 | 配置与运行记录 | 无（逐字节一致） |
 | `configs/train_queue.txt` | `tmp/g35/queue.txt` | 服务器文件 | 73032fc8a4d98f4252d0e408c727fc61 | 73032fc8a4d98f4252d0e408c727fc61 | 配置与运行记录 | 无（逐字节一致） |
-| `docs/CODE_TREES.md` | — | 本包新写 | — | add902f2c88b9324b7ed6240953656d6 | 整理时新写的说明、配置或工具 | — |
-| `docs/REPRODUCE.md` | — | 本包新写 | — | 5cc5f3e1fba43ae26e120661b3d38fb8 | 整理时新写的说明、配置或工具 | — |
-| `docs/RESULTS_MAP.md` | — | 本包新写 | — | 32bb64f750229ac7706e3ff60eb44cd1 | 整理时新写的说明、配置或工具 | — |
-| `docs/SANITIZATION.md` | — | 本包新写 | — | 1aa40b01213f6e9a557e23cfe70ddc2f | 整理时新写的说明、配置或工具 | — |
-| `docs/SWITCHES.md` | — | 本包新写 | — | 83939562dbb59c7b917631f3efaacc0b | 整理时新写的说明、配置或工具 | — |
-| `docs/VERIFY_PLAN.md` | — | 本包新写 | — | b7fb150dfe39d48901ccd1a611c6eac9 | 整理时新写的说明、配置或工具 | — |
+| `docs/CODE_TREES.md` | — | 本包新写 | — | 7beec2088910159f4c6347270dad247b | 整理时新写的说明、配置或工具 | — |
+| `docs/REPRODUCE.md` | — | 本包新写 | — | 0973906014b0a2d306ac95e4a30b9322 | 整理时新写的说明、配置或工具 | — |
+| `docs/RESULTS_MAP.md` | — | 本包新写 | — | 91dd447d7fe616a1eccfdf1d4baacb17 | 整理时新写的说明、配置或工具 | — |
+| `docs/SANITIZATION.md` | — | 本包新写 | — | ba3a7ecdeba0d1379b38c79c081c9520 | 整理时新写的说明、配置或工具 | — |
+| `docs/SWITCHES.md` | — | 本包新写 | — | 470f11843401767dce5a0fe6b1b6c5a0 | 整理时新写的说明、配置或工具 | — |
+| `docs/VERIFY_PLAN.md` | — | 本包新写 | — | 3cf62e28ecd8f63008a190871c7d027c | 整理时新写的说明、配置或工具 | — |
 | `docs/as_run_notes/A1_HOWTO_LAUNCH.txt` | `tmp/g35/a1/HOWTO_LAUNCH.txt` | 服务器文件 | 37908b4cd803bbc1934665aef381da70 | 750991eb8ec7d579bf150408974ef1c7 | 服务器说明文档 | 脱敏替换 4 处：`/path/to/ws`×4 |
 | `docs/as_run_notes/B4_COPYTREE_PY_MD5.txt` | `tmp/g35/b4_patch/COPYTREE_PY_MD5.txt` | 服务器文件 | 959c89799aa77fe1a1a1deb766c087e0 | 959c89799aa77fe1a1a1deb766c087e0 | 服务器说明文档 | 无（逐字节一致） |
 | `docs/as_run_notes/B4_MD5SUMS.txt` | `tmp/g35/b4_patch/MD5SUMS.txt` | 服务器文件 | 9137df81a58b92b5cb14e5abe3c8227e | 9137df81a58b92b5cb14e5abe3c8227e | 服务器说明文档 | 无（逐字节一致） |
 | `docs/as_run_notes/B4_README_PATCH.md` | `tmp/g35/b4_patch/README_B4_PATCH.md` | 服务器文件 | cd5945f4b1d03d6706e2fa3d9fc01432 | 1541492986e743b4d3ea07a08b6158fc | 服务器说明文档 | 脱敏替换 4 处：`/path/to/ws`×3，`SERVER_USER`×1 |
 | `docs/as_run_notes/PRELAUNCH_g35.txt` | `tmp/g35/PRELAUNCH.txt` | 服务器文件 | f66fb256c9e5ed23c7a9c27764e0d7d8 | 07096ffd0e9cb671b0af84a4d504ec2c | 服务器说明文档 | 脱敏替换 2 处：`/path/to/datadisk`×1，`SERVER_USER`×1 |
-| `docs/detector_facts.md` | — | 本包新写 | — | f6da6142f672bd8552505d01daa3bde4 | 整理时新写的说明、配置或工具 | — |
-| `scripts/evaluate/README.md` | — | 本包新写 | — | fb6123741af15bf49879fcb1998834f5 | 整理时新写的说明、配置或工具 | — |
+| `docs/detector_facts.md` | — | 本包新写 | — | 994701d00f59ca5b058d75deb0bb96c3 | 整理时新写的说明、配置或工具 | — |
+| `scripts/evaluate/README.md` | — | 本包新写 | — | b8ecfd1a812d39c6b1a2db95f1618957 | 整理时新写的说明、配置或工具 | — |
 | `scripts/evaluate/autoadd.py` | `tmp/g35/evalq/autoadd.py` | 服务器文件 | e1d2f435beeb9c48afd4736d5436efc2 | f4a832fad80c1307b283e88ab855c8ed | 脚本 | 脱敏替换 1 处：`/path/to/ws`×1 |
 | `scripts/evaluate/b7_build.sh` | `tmp/g35/b7_build.sh` | 服务器文件 | 11bc650f5bec90c2618a9a4726e664d5 | 647a7aecbd0e32dfd94f6c2a4d9a93d9 | 脚本 | 脱敏替换 3 处：`/path/to/ws`×2，`gram_py311_env`×1 |
 | `scripts/evaluate/b7_build_valid.sh` | `tmp/g35/b7_build_valid.sh` | 服务器文件 | 34b4a8cb6951e99fe5ebf50a3620c955 | 54bea5871b2c43810ec2f528c9efb29a | 脚本 | 脱敏替换 3 处：`/path/to/ws`×2，`gram_py311_env`×1 |
@@ -107,11 +106,10 @@
 | `scripts/evaluate/p0_sets.py` | `scripts/cmap/p0_sets.py` | 服务器文件 | 060786e90ffb9f3f049297f86923474f | 060786e90ffb9f3f049297f86923474f | 脚本 | 无（逐字节一致） |
 | `scripts/evaluate/p1b_jobs.py` | `scripts/cmap/p1b_jobs.py` | 服务器文件 | 8e7e849d90ea23c8d751b315b4793a27 | 8e7e849d90ea23c8d751b315b4793a27 | 脚本 | 无（逐字节一致） |
 | `scripts/evaluate/ut_p0_sets.py` | `scripts/cmap/ut_p0_sets.py` | 服务器文件 | 1282b1ce8b76d855600aca2ae91920e3 | 1282b1ce8b76d855600aca2ae91920e3 | 脚本 | 无（逐字节一致） |
-| `scripts/plot/README.md` | — | 本包新写 | — | bd859d7e25b6295feadd8e513ecb631d | 整理时新写的说明、配置或工具 | — |
-| `scripts/plot/SOURCES.md` | `07_thesis/thesis_draft/figs/SOURCES.md` | 本仓库 | — | 0d970da5dc2bc527726aebce65a97dc1 | 说明 | 文件头加 3 行整理说明，本机路径替换 1 处；原文 md5 26673698ef360b7c437400c97ef169d4（不参与还原核对） |
-| `scripts/plot/fig_data.json` | `07_thesis/thesis_draft/v5_filled_final/figs/fig_data.json` | 本仓库 | 20fc179913d5948c6f1758756e67b08f | 20fc179913d5948c6f1758756e67b08f | 配置与运行记录 | 无（逐字节一致） |
-| `scripts/plot/make_ch345_figs.py` | `07_thesis/thesis_draft/figs/make_ch345_figs.py` | 本仓库 | 77579aeafd650b94685bcdb056e818d1 | 77579aeafd650b94685bcdb056e818d1 | 脚本 | 无（逐字节一致） |
-| `scripts/queue_control/README.md` | — | 本包新写 | — | 7933656e5dd424da49e9d22945745e50 | 整理时新写的说明、配置或工具 | — |
+| `scripts/plot/README.md` | — | 本包新写 | — | bdc999fe4011df10a5e2795102b88a02 | 整理时新写的说明、配置或工具 | — |
+| `scripts/plot/fig_data.json` | `07_thesis/thesis_draft/v5_filled_final/figs/fig_data.json` | 毕业设计仓库 | 20fc179913d5948c6f1758756e67b08f | 20fc179913d5948c6f1758756e67b08f | 配置与运行记录 | 无（逐字节一致） |
+| `scripts/plot/make_ch345_figs.py` | `07_thesis/thesis_draft/figs/make_ch345_figs.py` | 毕业设计仓库 | 90bf6d77d0d848d1bd0c2fb7123fc629 | 90bf6d77d0d848d1bd0c2fb7123fc629 | 脚本 | 无（逐字节一致） |
+| `scripts/queue_control/README.md` | — | 本包新写 | — | 27579c6fb9df333907ddbe6b5e414be9 | 整理时新写的说明、配置或工具 | — |
 | `scripts/queue_control/STATUS_ONEPAGE.sh` | `tmp/g35/STATUS_ONEPAGE.sh` | 服务器文件 | 6216f2d282bf2dcf0f4f02348faa0e9d | 040a33c67df48a7c7fc7d1dab5808403 | 脚本 | 脱敏替换 8 处：`/path/to/ws`×5，`/path/to/datadisk`×1，`SERVER_USER`×1，`gram_py311_env`×1 |
 | `scripts/queue_control/bk30.sh` | `tmp/g35/bk30/bk30.sh` | 服务器文件 | 5b61fc33ff61bcb0dbeb00d7515aa3be | 36c2117bb502aba3d55e8da2ea0bfff9 | 脚本 | 脱敏替换 7 处：`/path/to/ws`×3，`/path/to/home_ws`×2，`/path/to/datadisk`×1，`gram_py311_env`×1 |
 | `scripts/queue_control/bk35.sh` | `tmp/g35/bk35.sh` | 服务器文件 | 07beea387a19d7df632b229a392e15fd | c11bca0fcc75cc4d9cee5295fa6260c2 | 脚本 | 脱敏替换 4 处：`/path/to/ws`×1，`/path/to/home_ws`×2，`/path/to/datadisk`×1 |
@@ -141,37 +139,37 @@
 | `scripts/readout/ut_validity_health.py` | `tmp/g35/validity/ut_validity_health.py` | 服务器文件 | 0190313c3704e73f6a112df8169aa8f3 | c8fbd4b4e1e2a5bdb1292a3ad90d50c0 | 脚本 | 脱敏替换 1 处：`/path/to/ws`×1 |
 | `scripts/readout/validity.py` | `tmp/g35/validity/validity.py` | 服务器文件 | ab42113f68359feb55f785ad8748bb04 | c4cb842373b826f74c3ea84d73c7f323 | 脚本 | 脱敏替换 2 处：`/path/to/ws`×2 |
 | `scripts/readout/vloop.sh` | `tmp/g35/validity/vloop.sh` | 服务器文件 | 2283c1b628fcca56747fb222faf8aa7e | df27ba8b79ef0a724fcabfe5aade5fd3 | 脚本 | 脱敏替换 4 处：`/path/to/ws`×3，`gram_py311_env`×1 |
-| `scripts/sim2sim/README.md` | — | 本包新写 | — | c194919825305cc26535cd46f2c667c1 | 整理时新写的说明、配置或工具 | — |
+| `scripts/sim2sim/README.md` | — | 本包新写 | — | f02e10c2e430c59698a1c69c4da60de9 | 整理时新写的说明、配置或工具 | — |
 | `scripts/sim2sim/analyze.py` | `sim2sim/code/analyze.py` | 服务器文件 | ab0ac00afb5333b417becca2bc430534 | ab0ac00afb5333b417becca2bc430534 | 脚本 | 无（逐字节一致） |
-| `scripts/sim2sim/build_model.py` | `05_experiments/sim2sim_mujoco_2026-12-22/build_model.py` | 本仓库 | e87e4de2335e7ccc0e25143befb6a71e | e87e4de2335e7ccc0e25143befb6a71e | 脚本 | 无（逐字节一致） |
+| `scripts/sim2sim/build_model.py` | `05_experiments/sim2sim_mujoco_2026-12-22/build_model.py` | 毕业设计仓库 | e87e4de2335e7ccc0e25143befb6a71e | e87e4de2335e7ccc0e25143befb6a71e | 脚本 | 无（逐字节一致） |
 | `scripts/sim2sim/check_blind.py` | `sim2sim/code/check_blind.py` | 服务器文件 | 54a45930b0aeda0d513ae818dd3c4f38 | 54a45930b0aeda0d513ae818dd3c4f38 | 脚本 | 无（逐字节一致） |
 | `scripts/sim2sim/check_interface.py` | `sim2sim/code/check_interface.py` | 服务器文件 | 4496ed774d1498d00763dfe1e686847a | 4496ed774d1498d00763dfe1e686847a | 脚本 | 无（逐字节一致） |
 | `scripts/sim2sim/check_policy.py` | `sim2sim/code/check_policy.py` | 服务器文件 | 7939d551d3d0a15408cd26e6cc62dbe2 | 7939d551d3d0a15408cd26e6cc62dbe2 | 脚本 | 无（逐字节一致） |
 | `scripts/sim2sim/check_prerun.py` | `sim2sim/code/check_prerun.py` | 服务器文件 | f370c737a0f4d2ef97fd08efe99927bf | f370c737a0f4d2ef97fd08efe99927bf | 脚本 | 无（逐字节一致） |
 | `scripts/sim2sim/dev_classes.txt` | `sim2sim/code/dev_classes.txt` | 服务器文件 | 1b0b5ae210de657128e59e06ef075d26 | 1b0b5ae210de657128e59e06ef075d26 | 脚本 | 无（逐字节一致） |
-| `scripts/sim2sim/isaac_h1.json` | `05_experiments/sim2sim_mujoco_2026-12-22/isaac_h1.json` | 本仓库 | a2003f725a1de0c3aad400a9e8484235 | a2003f725a1de0c3aad400a9e8484235 | 配置与运行记录 | 无（逐字节一致） |
+| `scripts/sim2sim/isaac_h1.json` | `05_experiments/sim2sim_mujoco_2026-12-22/isaac_h1.json` | 毕业设计仓库 | a2003f725a1de0c3aad400a9e8484235 | a2003f725a1de0c3aad400a9e8484235 | 配置与运行记录 | 无（逐字节一致） |
 | `scripts/sim2sim/model/go2w_train.xml` | `sim2sim/code/model/go2w_train.xml` | 服务器文件 | ef47e057dda0a46c722d5073ffe26cf1 | ef47e057dda0a46c722d5073ffe26cf1 | 脚本 | 无（逐字节一致） |
 | `scripts/sim2sim/models.json` | `sim2sim/code/models.json` | 服务器文件 | 6a03072ced711bd254422d9e5081242e | 6a03072ced711bd254422d9e5081242e | 脚本 | 无（逐字节一致） |
 | `scripts/sim2sim/policy.py` | `sim2sim/code/policy.py` | 服务器文件 | e12213ec469d1464a4ae041a3a418bee | e12213ec469d1464a4ae041a3a418bee | 脚本 | 无（逐字节一致） |
-| `scripts/sim2sim/record_episode.py` | `05_experiments/sim2sim_mujoco_2026-12-22/record_episode.py` | 本仓库 | 1aa4cc3d8dcd5b7a9133a18999a46097 | 1aa4cc3d8dcd5b7a9133a18999a46097 | 脚本 | 无（逐字节一致） |
-| `scripts/sim2sim/render.py` | `05_experiments/sim2sim_mujoco_2026-12-22/render.py` | 本仓库 | 9cf42c572f9f866199457d354c65be67 | 9cf42c572f9f866199457d354c65be67 | 脚本 | 无（逐字节一致） |
-| `scripts/sim2sim/render_video.py` | `05_experiments/sim2sim_mujoco_2026-12-22/render_video.py` | 本仓库 | 10603fa8f2531aa872e8b9ff6322e287 | 10603fa8f2531aa872e8b9ff6322e287 | 脚本 | 无（逐字节一致） |
+| `scripts/sim2sim/record_episode.py` | `05_experiments/sim2sim_mujoco_2026-12-22/record_episode.py` | 毕业设计仓库 | 1aa4cc3d8dcd5b7a9133a18999a46097 | 1aa4cc3d8dcd5b7a9133a18999a46097 | 脚本 | 无（逐字节一致） |
+| `scripts/sim2sim/render.py` | `05_experiments/sim2sim_mujoco_2026-12-22/render.py` | 毕业设计仓库 | 9cf42c572f9f866199457d354c65be67 | 9cf42c572f9f866199457d354c65be67 | 脚本 | 无（逐字节一致） |
+| `scripts/sim2sim/render_video.py` | `05_experiments/sim2sim_mujoco_2026-12-22/render_video.py` | 毕业设计仓库 | 10603fa8f2531aa872e8b9ff6322e287 | 10603fa8f2531aa872e8b9ff6322e287 | 脚本 | 无（逐字节一致） |
 | `scripts/sim2sim/run_eval.py` | `sim2sim/code/run_eval.py` | 服务器文件 | b3013b2f4cb6b8a03e592a7aea8629cb | b3013b2f4cb6b8a03e592a7aea8629cb | 脚本 | 无（逐字节一致） |
 | `scripts/sim2sim/run_formal.py` | `sim2sim/code/run_formal.py` | 服务器文件 | 3d4d0fe54d7bd6eecec12da1ed2802f8 | 3d4d0fe54d7bd6eecec12da1ed2802f8 | 脚本 | 无（逐字节一致） |
-| `scripts/sim2sim/run_healthy.sh` | `05_experiments/sim2sim_mujoco_2026-12-22/run_healthy.sh` | 本仓库 | 848dbf8b743d059b82ec2e22f4433d21 | 848dbf8b743d059b82ec2e22f4433d21 | 脚本 | 无（逐字节一致） |
+| `scripts/sim2sim/run_healthy.sh` | `05_experiments/sim2sim_mujoco_2026-12-22/run_healthy.sh` | 毕业设计仓库 | 848dbf8b743d059b82ec2e22f4433d21 | 848dbf8b743d059b82ec2e22f4433d21 | 脚本 | 无（逐字节一致） |
 | `scripts/sim2sim/server/ckspeed.sh` | `sim2sim/ckspeed.sh` | 服务器文件 | 7a4815ec26b5ca16a22b4676a0be0895 | d83748f372578a70d5d1ab0ab73f8028 | 脚本 | 脱敏替换 1 处：`/path/to/ws`×1 |
-| `scripts/sim2sim/server/dump_usd.py` | `05_experiments/sim2sim_mujoco_2026-12-22/server/dump_usd.py` | 本仓库 | 82323af7c4a6a72a93eb2be115265097 | 82323af7c4a6a72a93eb2be115265097 | 脚本 | 无（逐字节一致） |
-| `scripts/sim2sim/server/export_ref.py` | `05_experiments/sim2sim_mujoco_2026-12-22/server/export_ref.py` | 本仓库 | 04e10408d17f6c631503704a7dba2908 | 04e10408d17f6c631503704a7dba2908 | 脚本 | 无（逐字节一致） |
-| `scripts/sim2sim/server/isaac_healthy.py` | `05_experiments/sim2sim_mujoco_2026-12-22/server/isaac_healthy.py` | 本仓库 | 8aae775590c06e24fad590b0bcdafe66 | 8aae775590c06e24fad590b0bcdafe66 | 脚本 | 无（逐字节一致） |
+| `scripts/sim2sim/server/dump_usd.py` | `05_experiments/sim2sim_mujoco_2026-12-22/server/dump_usd.py` | 毕业设计仓库 | 82323af7c4a6a72a93eb2be115265097 | 82323af7c4a6a72a93eb2be115265097 | 脚本 | 无（逐字节一致） |
+| `scripts/sim2sim/server/export_ref.py` | `05_experiments/sim2sim_mujoco_2026-12-22/server/export_ref.py` | 毕业设计仓库 | 04e10408d17f6c631503704a7dba2908 | 04e10408d17f6c631503704a7dba2908 | 脚本 | 无（逐字节一致） |
+| `scripts/sim2sim/server/isaac_healthy.py` | `05_experiments/sim2sim_mujoco_2026-12-22/server/isaac_healthy.py` | 毕业设计仓库 | 8aae775590c06e24fad590b0bcdafe66 | 8aae775590c06e24fad590b0bcdafe66 | 脚本 | 无（逐字节一致） |
 | `scripts/sim2sim/server/server_start.sh` | `sim2sim/code/server/server_start.sh` | 服务器文件 | 2b9a2fc48227087bfb1b7c215d013e16 | 2b9a2fc48227087bfb1b7c215d013e16 | 脚本 | 无（逐字节一致） |
 | `scripts/sim2sim/server/server_status.sh` | `sim2sim/code/server/server_status.sh` | 服务器文件 | 3f903a32cdfa0f6339db836103255d69 | 3f903a32cdfa0f6339db836103255d69 | 脚本 | 无（逐字节一致） |
 | `scripts/sim2sim/server/server_stop.sh` | `sim2sim/code/server/server_stop.sh` | 服务器文件 | afce8703642fd8ad571c72555928556c | afce8703642fd8ad571c72555928556c | 脚本 | 无（逐字节一致） |
 | `scripts/sim2sim/server/server_watch.sh` | `sim2sim/code/server/server_watch.sh` | 服务器文件 | c5d7f9809d51076e8b59736a9f410a61 | c5d7f9809d51076e8b59736a9f410a61 | 脚本 | 无（逐字节一致） |
 | `scripts/sim2sim/server/spd.sh` | `sim2sim/spd.sh` | 服务器文件 | 3c5a023da50d4e64486587936ef5d3e8 | 1c03549f6238178bd288ec8ad2442e7d | 脚本 | 脱敏替换 1 处：`/path/to/ws`×1 |
 | `scripts/sim2sim/sim.py` | `sim2sim/code/sim.py` | 服务器文件 | 112e6f478c59cf25fe735b2265ac28d0 | 112e6f478c59cf25fe735b2265ac28d0 | 脚本 | 无（逐字节一致） |
-| `scripts/sim2sim/summarize.py` | `05_experiments/sim2sim_mujoco_2026-12-22/summarize.py` | 本仓库 | 89e7c171c2151c2dd1d925a13c6bbd75 | 89e7c171c2151c2dd1d925a13c6bbd75 | 脚本 | 无（逐字节一致） |
+| `scripts/sim2sim/summarize.py` | `05_experiments/sim2sim_mujoco_2026-12-22/summarize.py` | 毕业设计仓库 | 89e7c171c2151c2dd1d925a13c6bbd75 | 89e7c171c2151c2dd1d925a13c6bbd75 | 脚本 | 无（逐字节一致） |
 | `scripts/sim2sim/test_analyze.py` | `sim2sim/code/test_analyze.py` | 服务器文件 | f4ce4d55775d2d4150bf9eed6b925569 | f4ce4d55775d2d4150bf9eed6b925569 | 脚本 | 无（逐字节一致） |
-| `scripts/tests/README.md` | — | 本包新写 | — | 7abcd33da94c7e71dafdb6ca8e9b5845 | 整理时新写的说明、配置或工具 | — |
+| `scripts/tests/README.md` | — | 本包新写 | — | 557f05791c6d5df2170b4e04ed588393 | 整理时新写的说明、配置或工具 | — |
 | `scripts/tests/a1_fair_control/apply_a1.py` | `tmp/g35/a1/apply_a1.py` | 服务器文件 | 6ec0a0cbd4bb7945de4a87149107a2e4 | 6ec0a0cbd4bb7945de4a87149107a2e4 | 脚本 | 无（逐字节一致） |
 | `scripts/tests/a1_fair_control/canary.sh` | `tmp/g35/a1/canary.sh` | 服务器文件 | 7a0f7e5f676f904e2a24e413998e6c94 | 23ec52e9c2eda5ba6e1beb0384fafe9c | 脚本 | 脱敏替换 3 处：`/path/to/ws`×2，`gram_py311_env`×1 |
 | `scripts/tests/a1_fair_control/chain1.sh` | `tmp/g35/a1/chain1.sh` | 服务器文件 | 8008b1941ca06382ee314c25b254256c | b641ff699686222f95bc5e66b7f6289d | 脚本 | 脱敏替换 2 处：`/path/to/ws`×1，`SERVER_USER`×1 |
@@ -202,7 +200,7 @@
 | `scripts/tests/b4_flag_error/patch_b4flags.py` | `tmp/g35/b4_patch/patch_b4flags.py` | 服务器文件 | 3915e740efdabe9cb347fbc868e7a708 | 3915e740efdabe9cb347fbc868e7a708 | 脚本 | 无（逐字节一致） |
 | `scripts/tests/b4_flag_error/ut_b4flags.py` | `tmp/g35/b4_patch/ut_b4flags.py` | 服务器文件 | 1a390cf73dbac9e80dd10e4f53e4e7d8 | c0bb82ccda491ef38a2842f74bfb8ef6 | 脚本 | 脱敏替换 2 处：`/path/to/ws`×2 |
 | `scripts/tests/ut_mavgdep.py` | `scripts/cmap/ut_mavgdep.py` | 服务器文件 | e9ee50dbd08822036a1d2d67419cee07 | e9ee50dbd08822036a1d2d67419cee07 | 脚本 | 无（逐字节一致） |
-| `scripts/train/README.md` | — | 本包新写 | — | e97d1ec68b729cf88fdfa84ef2fb6657 | 整理时新写的说明、配置或工具 | — |
+| `scripts/train/README.md` | — | 本包新写 | — | bc1ff1fc3b0cef390df4eb855b6f612a | 整理时新写的说明、配置或工具 | — |
 | `scripts/train/drift_cmp.py` | `tmp/g35/drift_cmp.py` | 服务器文件 | f4cfc0eb4db5b710fcc730fce7ae6d9f | f6e6f6c2321956396a97caa5da79f39b | 脚本 | 脱敏替换 1 处：`/path/to/ws`×1 |
 | `scripts/train/drift_launch.sh` | `tmp/g35/drift_launch.sh` | 服务器文件 | 23fa36b8fb8a3a53662e006cd7956cb1 | 6e9b0354eca75a63dee1ab9cd3cf6bd5 | 脚本 | 脱敏替换 1 处：`/path/to/ws`×1 |
 | `scripts/train/run_wfam.sh` | `scripts/run_wfam.sh` | 服务器文件 | 66fef5e688e0a04f6b96bf9f03683789 | 57ef77bf3b8405c014b3161ba74996aa | 脚本 | 脱敏替换 4 处：`/path/to/ws`×3，`gram_py311_env`×1 |
@@ -304,9 +302,9 @@
 | `src/variants/b4_flag_error_eval/source/flag_edit.py` | `code/gram_w_b4p/source/flag_edit.py` | 服务器文件 | 6c32b3b725c7ad2ebb456e60a3519a44 | 6c32b3b725c7ad2ebb456e60a3519a44 | 副本树差异文件 | 无（逐字节一致） |
 | `src/variants/video_eval/source/ca_eval.py` | `tmp/g35/video/gram_w_vid/source/ca_eval.py` | 服务器文件 | ade0a5769d010f0e4abeb6c35faf4497 | 1b0c1e93a5ac9b0cc3fc8a53684e5893 | 副本树差异文件 | 脱敏替换 1 处：`/path/to/ws`×1 |
 | `src/variants/video_eval/source/vid_hooks.py` | `tmp/g35/video/gram_w_vid/source/vid_hooks.py` | 服务器文件 | 07cb2a1ad6813629b8c80c2116de5e17 | 07cb2a1ad6813629b8c80c2116de5e17 | 副本树差异文件 | 无（逐字节一致） |
-| `tools/check_package.py` | — | 本包新写 | — | 330c6fa23bf28ba65f80cfbce5ff511b | 整理时新写的说明、配置或工具 | — |
+| `tools/check_package.py` | — | 本包新写 | — | 8b9d7230d5b3f27917869d22c17d435e | 整理时新写的说明、配置或工具 | — |
 | `tools/desanitize.py` | — | 本包新写 | — | 47d4b49e59ec28da8b3f1cf64b25a690 | 整理时新写的说明、配置或工具 | — |
-| `upstream/UPSTREAM.md` | — | 本包新写 | — | b3c978689318557b9a0b55fcb4409f8c | 整理时新写的说明、配置或工具 | — |
+| `upstream/UPSTREAM.md` | — | 本包新写 | — | 4737bd694543f9205a18938ca1fd2884 | 整理时新写的说明、配置或工具 | — |
 | `upstream/original_meta/CONTRIBUTING.upstream.md` | `code/gram_w/CONTRIBUTING.md` | 服务器文件 | 4e056feba9153b193036d9743f872c90 | 4e056feba9153b193036d9743f872c90 | 上游元数据与补丁 | 无（逐字节一致） |
 | `upstream/original_meta/LICENSE.md` | `code/gram_w/LICENSE.md` | 服务器文件 | 3eb0667dcc3172875e1343ffb1fb531e | 3eb0667dcc3172875e1343ffb1fb531e | 上游元数据与补丁 | 无（逐字节一致） |
 | `upstream/original_meta/LICENSES/BSD-3-Clause.md` | `code/gram_w/LICENSES/BSD-3-Clause.md` | 服务器文件 | a17f07c705250ecf65e32e197bba1b04 | a17f07c705250ecf65e32e197bba1b04 | 上游元数据与补丁 | 无（逐字节一致） |

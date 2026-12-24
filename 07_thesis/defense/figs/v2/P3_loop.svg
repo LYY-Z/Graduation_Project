@@ -6,7 +6,7 @@
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
-    <dc:date>2026-12-24T04:57:13.556129</dc:date>
+    <dc:date>2026-12-24T13:26:26.623135</dc:date>
     <dc:format>image/svg+xml</dc:format>
     <dc:creator>
      <cc:Agent>
@@ -30,22 +30,22 @@ z
   </g>
   <g id="axes_1">
    <g id="line2d_1">
-    <path d="M 144 116.220472 
-L 147.401575 116.220472 
-L 147.401575 157.322835 
-L 144 157.322835 
-" clip-path="url(#pbf58602d13)" style="fill: none; stroke: #1a1a1a; stroke-width: 1.5; stroke-linecap: round"/>
+    <path d="M 144 117.637795 
+L 147.401575 117.637795 
+L 147.401575 158.740157 
+L 144 158.740157 
+" clip-path="url(#p2f4f2b5d66)" style="fill: none; stroke: #1a1a1a; stroke-width: 1.5; stroke-linecap: round"/>
    </g>
    <g id="line2d_2">
     <path d="M 416.409449 119.055118 
 L 416.409449 191.338583 
-" clip-path="url(#pbf58602d13)" style="fill: none; stroke: #b03a2e; stroke-linecap: round"/>
+" clip-path="url(#p2f4f2b5d66)" style="fill: none; stroke: #b03a2e; stroke-linecap: round"/>
    </g>
    <g id="line2d_3">
     <path d="M 480.472441 150.23622 
 L 480.472441 246.614173 
 L 73.700787 246.614173 
-" clip-path="url(#pbf58602d13)" style="fill: none; stroke: #1a1a1a; stroke-width: 1.5; stroke-linecap: round"/>
+" clip-path="url(#p2f4f2b5d66)" style="fill: none; stroke: #1a1a1a; stroke-width: 1.5; stroke-linecap: round"/>
    </g>
    <g id="patch_2">
     <path d="M 171.496063 167.244094 
@@ -58,7 +58,7 @@ Q 167.244094 42.519685 167.244094 46.771654
 L 167.244094 162.992126 
 Q 167.244094 167.244094 171.496063 167.244094 
 z
-" clip-path="url(#pbf58602d13)" style="fill: #f3f4f6; stroke: #1a1a1a; stroke-width: 2; stroke-linejoin: miter"/>
+" clip-path="url(#p2f4f2b5d66)" style="fill: #f3f4f6; stroke: #1a1a1a; stroke-width: 2; stroke-linejoin: miter"/>
    </g>
    <g id="patch_3">
     <path d="M 304.724409 150.23622 
@@ -71,7 +71,7 @@ Q 300.472441 59.527559 300.472441 63.779528
 L 300.472441 145.984252 
 Q 300.472441 150.23622 304.724409 150.23622 
 z
-" clip-path="url(#pbf58602d13)" style="fill: #ffffff; stroke: #1a1a1a; stroke-width: 1.5; stroke-linejoin: miter"/>
+" clip-path="url(#p2f4f2b5d66)" style="fill: #ffffff; stroke: #1a1a1a; stroke-width: 1.5; stroke-linejoin: miter"/>
    </g>
    <g id="patch_4">
     <path d="M 432.283465 150.23622 
@@ -84,62 +84,65 @@ Q 428.031496 59.527559 428.031496 63.779528
 L 428.031496 145.984252 
 Q 428.031496 150.23622 432.283465 150.23622 
 z
-" clip-path="url(#pbf58602d13)" style="fill: #ffffff; stroke: #1a1a1a; stroke-width: 1.5; stroke-linejoin: miter"/>
+" clip-path="url(#p2f4f2b5d66)" style="fill: #ffffff; stroke: #1a1a1a; stroke-width: 1.5; stroke-linejoin: miter"/>
    </g>
    <g id="text_1">
-    <text style="fill: #b03a2e; font: 16px 'Microsoft YaHei'; text-anchor: end" x="141.732283" y="65.351132" transform="rotate(-0, 141.732283, 65.351132)">失效标志（16 位）</text>
+    <text style="fill: #b03a2e; font: 16px 'Microsoft YaHei'; text-anchor: end" x="147.968504" y="54.579478" transform="rotate(-0, 147.968504, 54.579478)">失效标志（16 位）</text>
    </g>
    <g id="text_2">
-    <text style="fill: #1a1a1a; font: 16px 'Microsoft YaHei'; text-anchor: end" x="141.732283" y="93.697589" transform="rotate(-0, 141.732283, 93.697589)">速度指令</text>
+    <text style="fill: #b03a2e; font: 16px 'Microsoft YaHei'; text-anchor: end" x="141.732283" y="73.28814" transform="rotate(-0, 141.732283, 73.28814)">哪几个电机失效</text>
    </g>
    <g id="text_3">
-    <text style="fill: #1a1a1a; font: 16px 'Microsoft YaHei'; text-anchor: end" x="141.732283" y="130.547982" transform="rotate(-0, 141.732283, 130.547982)">机身姿态与角速度</text>
+    <text style="fill: #1a1a1a; font: 16px 'Microsoft YaHei'; text-anchor: end" x="141.732283" y="97.949557" transform="rotate(-0, 141.732283, 97.949557)">速度指令</text>
    </g>
    <g id="text_4">
-    <text style="fill: #1a1a1a; font: 16px 'Microsoft YaHei'; text-anchor: end" x="141.732283" y="151.807825" transform="rotate(-0, 141.732283, 151.807825)">关节位置与速度</text>
+    <text style="fill: #1a1a1a; font: 16px 'Microsoft YaHei'; text-anchor: end" x="141.732283" y="131.965305" transform="rotate(-0, 141.732283, 131.965305)">机身姿态与角速度</text>
    </g>
    <g id="text_5">
-    <text style="fill: #1a1a1a; font: 14px 'Microsoft YaHei'; text-anchor: middle" x="276.377953" y="94.56413" transform="rotate(-0, 276.377953, 94.56413)">目标值</text>
+    <text style="fill: #1a1a1a; font: 16px 'Microsoft YaHei'; text-anchor: end" x="141.732283" y="153.225148" transform="rotate(-0, 141.732283, 153.225148)">关节位置与速度</text>
    </g>
    <g id="text_6">
-    <text style="fill: #1a1a1a; font: 14px 'Microsoft YaHei'; text-anchor: middle" x="394.015748" y="94.56413" transform="rotate(-0, 394.015748, 94.56413)">力矩</text>
+    <text style="fill: #1a1a1a; font: 14px 'Microsoft YaHei'; text-anchor: middle" x="276.377953" y="94.56413" transform="rotate(-0, 276.377953, 94.56413)">目标值</text>
    </g>
    <g id="text_7">
-    <text style="fill: #b03a2e; font: 16px 'Microsoft YaHei'; text-anchor: end" x="426.614173" y="208.500738" transform="rotate(-0, 426.614173, 208.500738)">失效：所选电机的力矩为零</text>
+    <text style="fill: #1a1a1a; font: 14px 'Microsoft YaHei'; text-anchor: middle" x="394.015748" y="94.56413" transform="rotate(-0, 394.015748, 94.56413)">力矩</text>
    </g>
    <g id="text_8">
+    <text style="fill: #b03a2e; font: 16px 'Microsoft YaHei'; text-anchor: end" x="426.614173" y="208.500738" transform="rotate(-0, 426.614173, 208.500738)">失效：所选电机的力矩为零</text>
+   </g>
+   <g id="text_9">
     <text style="fill: #1a1a1a; font: 16px 'Microsoft YaHei'; text-anchor: middle" x="277.086614" y="238.264518" transform="rotate(-0, 277.086614, 238.264518)">状态</text>
    </g>
    <g id="patch_5">
-    <path d="M 147.401575 60.944882 
-Q 157.322835 60.944882 165.590958 60.944882 
+    <path d="M 147.401575 59.527559 
+Q 157.322835 59.527559 165.590958 59.527559 
 " style="fill: none; stroke: #b03a2e; stroke-width: 1.5; stroke-linecap: round"/>
-    <path d="M 160.090958 58.144882 
-L 165.590958 60.944882 
-L 160.090958 63.744882 
-L 160.090958 58.144882 
+    <path d="M 160.090958 56.727559 
+L 165.590958 59.527559 
+L 160.090958 62.327559 
+L 160.090958 56.727559 
 z
 " style="fill: #b03a2e; stroke: #b03a2e; stroke-width: 1.5; stroke-linecap: round"/>
    </g>
    <g id="patch_6">
-    <path d="M 147.401575 89.291339 
-Q 157.322835 89.291339 165.590958 89.291339 
+    <path d="M 147.401575 93.543307 
+Q 157.322835 93.543307 165.590958 93.543307 
 " style="fill: none; stroke: #1a1a1a; stroke-width: 1.5; stroke-linecap: round"/>
-    <path d="M 160.090958 86.491339 
-L 165.590958 89.291339 
-L 160.090958 92.091339 
-L 160.090958 86.491339 
+    <path d="M 160.090958 90.743307 
+L 165.590958 93.543307 
+L 160.090958 96.343307 
+L 160.090958 90.743307 
 z
 " style="fill: #1a1a1a; stroke: #1a1a1a; stroke-width: 1.5; stroke-linecap: round"/>
    </g>
    <g id="patch_7">
-    <path d="M 147.401575 136.771654 
-Q 157.322835 136.771654 165.590958 136.771654 
+    <path d="M 147.401575 138.188976 
+Q 157.322835 138.188976 165.590958 138.188976 
 " style="fill: none; stroke: #1a1a1a; stroke-width: 1.5; stroke-linecap: round"/>
-    <path d="M 160.090958 133.971654 
-L 165.590958 136.771654 
-L 160.090958 139.571654 
-L 160.090958 133.971654 
+    <path d="M 160.090958 135.388976 
+L 165.590958 138.188976 
+L 160.090958 140.988976 
+L 160.090958 135.388976 
 z
 " style="fill: #1a1a1a; stroke: #1a1a1a; stroke-width: 1.5; stroke-linecap: round"/>
    </g>
@@ -167,47 +170,47 @@ z
    </g>
    <g id="patch_10">
     <path d="M 73.700787 246.614173 
-Q 73.700787 204.094488 73.700787 163.22794 
+Q 73.700787 204.80315 73.700787 164.645262 
 " style="fill: none; stroke: #1a1a1a; stroke-width: 1.5; stroke-linecap: round"/>
-    <path d="M 70.900787 168.72794 
-L 73.700787 163.22794 
-L 76.500787 168.72794 
-L 70.900787 168.72794 
+    <path d="M 70.900787 170.145262 
+L 73.700787 164.645262 
+L 76.500787 170.145262 
+L 70.900787 170.145262 
 z
 " style="fill: #1a1a1a; stroke: #1a1a1a; stroke-width: 1.5; stroke-linecap: round"/>
    </g>
-   <g id="text_9">
+   <g id="text_10">
     <text style="fill: #1a1a1a; font: 16px 'Microsoft YaHei'; text-anchor: middle" x="209.76378" y="96.532234" transform="rotate(-0, 209.76378, 96.532234)">策略网络</text>
    </g>
-   <g id="text_10">
+   <g id="text_11">
     <text style="fill: #5c6570; font: 14px 'Microsoft YaHei'; text-anchor: middle" x="209.76378" y="124.32791" transform="rotate(-0, 209.76378, 124.32791)">50 Hz</text>
    </g>
-   <g id="text_11">
+   <g id="text_12">
     <text style="fill: #1a1a1a; font: 16px 'Microsoft YaHei'; text-anchor: middle" x="338.740157" y="96.532234" transform="rotate(-0, 338.740157, 96.532234)">PD 控制</text>
    </g>
-   <g id="text_12">
+   <g id="text_13">
     <text style="fill: #5c6570; font: 14px 'Microsoft YaHei'; text-anchor: middle" x="338.740157" y="124.32791" transform="rotate(-0, 338.740157, 124.32791)">200 Hz</text>
    </g>
-   <g id="text_13">
+   <g id="text_14">
     <text style="fill: #1a1a1a; font: 16px 'Microsoft YaHei'; text-anchor: middle" x="480.472441" y="96.532234" transform="rotate(-0, 480.472441, 96.532234)">Go2-W</text>
    </g>
-   <g id="text_14">
+   <g id="text_15">
     <text style="fill: #5c6570; font: 14px 'Microsoft YaHei'; text-anchor: middle" x="480.472441" y="124.32791" transform="rotate(-0, 480.472441, 124.32791)">Isaac Lab 仿真</text>
    </g>
    <g id="line2d_4">
     <path d="M 406.771654 116.220472 
 L 418.110236 93.543307 
-" clip-path="url(#pbf58602d13)" style="fill: none; stroke: #b03a2e; stroke-width: 2.5; stroke-linecap: round"/>
+" clip-path="url(#p2f4f2b5d66)" style="fill: none; stroke: #b03a2e; stroke-width: 2.5; stroke-linecap: round"/>
    </g>
    <g id="line2d_5">
     <path d="M 414.708661 116.220472 
 L 426.047244 93.543307 
-" clip-path="url(#pbf58602d13)" style="fill: none; stroke: #b03a2e; stroke-width: 2.5; stroke-linecap: round"/>
+" clip-path="url(#p2f4f2b5d66)" style="fill: none; stroke: #b03a2e; stroke-width: 2.5; stroke-linecap: round"/>
    </g>
   </g>
  </g>
  <defs>
-  <clipPath id="pbf58602d13">
+  <clipPath id="p2f4f2b5d66">
    <rect x="0" y="0" width="535.748031" height="280.629921"/>
   </clipPath>
  </defs>

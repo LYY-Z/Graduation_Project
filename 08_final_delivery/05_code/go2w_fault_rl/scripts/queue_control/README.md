@@ -2,7 +2,7 @@
 
 | 文件 | 服务器原位置 | 作用 |
 |---|---|---|
-| `qctl.sh` | `tmp/g35/qctl.sh` | 训练队列控制器：读 `queue.txt`（本包 `configs/train_queue.txt`），按网络设置开关（`setnet()`）、启动训练、健康检查、到读点时追加评测任务行。取回的是装入公平对照支持后的版本（与 `scripts/tests/a1_fair_control/qctl_a1.sh` 逐字节相同；相对装入前的差异见 `upstream/patches/variants/a1_qctl.diff`） |
+| `qctl.sh` | `tmp/g35/qctl.sh` | 训练队列控制器：读 `queue.txt`（本包 `configs/train_queue.txt`），按网络设置开关（`setnet()`）、启动训练、健康检查、到读点时追加评测任务行。取回的是装入统一输入对称网络支持后的版本（与 `scripts/tests/a1_fair_control/qctl_a1.sh` 逐字节相同；相对装入前的差异见 `upstream/patches/variants/a1_qctl.diff`） |
 | `watchdog.py`、`watchdog_test.sh` | `tmp/g35/` | 看守进程：磁盘、进程存活、训练崩溃后同种子重跑一次 |
 | `subst.py`、`subst_test.sh` | `tmp/g35/` | 表现性无效的运行按固定表自动追加替补 |
 | `swcheck.py`、`swcheck_test.sh` | `tmp/g35/` | 训练启动时核对日志开头的开关与期望一致 |

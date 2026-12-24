@@ -2,7 +2,7 @@
 
 **更新：2026-12-24。** 文档索引见 [DOCS_INDEX.CN.md](DOCS_INDEX.CN.md)，长期目标见[研究目标与标准](04_research/00_goals_and_standards.CN.md)。12-22 重写前的全文见归档：[STATUS](99_archive/status_history/STATUS_until_2026-12-22.CN.md)、[待办清单](99_archive/status_history/MY_TODO_until_2026-12-22.CN.md)。
 
-术语：共享网络（四腿共用）、对称网络（左右对称整机）、整机网络、公平对照网络。
+术语：共享网络（四腿共用）、对称网络（左右对称整机）、整机网络、统一输入对称网络（旧称公平对照网络）。
 
 ## 1. 当前阶段
 
@@ -38,11 +38,11 @@
 | 训练与评测 | 完成（12-23） | [收尾方案](04_research/method_design/thesis_closing_experiments_2026-12-21.CN.md)、[冻结记录](04_research/method_design/closing_plan_reviews/FREEZE_RECORD_2026-12-21.md) |
 | 读数 | 完成；H1、H2 做过独立重算，其余表未做 | [结果摘要](05_experiments/final_results/RESULTS_DIGEST.CN.md)、[总表](05_experiments/final_results/readout_2026-12-23d/H_summary.md) |
 | 最终交付物汇总 | 全部定稿产物的副本集中在 [08_final_delivery](08_final_delivery/README.md) |
-| 论文 | 第 5 版经多轮独立审查（终审内容 89 分、版式 9.0 分）；参考文献已联网核对并修订（49 条）；定稿 v5n 已合稿（48 页，正文 41 页；产物在 `07_thesis/thesis_draft/build/out/`，不入库）；只剩作者填写封面、声明与致谢。[变更记录](07_thesis/thesis_draft/v5_staging/CHANGELOG_v5.md)、[文献核对](07_thesis/thesis_draft/v5_staging/REFS_VERIFY_2026-12-24.md)、[作者待办](07_thesis/thesis_draft/v5_staging/TODO_FOR_AUTHOR.md) |
-| 答辩 PPT 与讲稿 | 定版 v3.8（10 页正式页、25 页备用页，另有 9 页版与 PDF）；讲稿 782 字，估算 4 分 25 秒；第 6 页与备用页 B15d 的视频已嵌入，未经放映验证 | [构建说明](07_thesis/defense/BUILD_NOTES.md)、[独立审查](07_thesis/defense/REVIEW_v3.0.md)、[讲稿](07_thesis/defense/讲稿.md) |
-| 答辩备答材料 | 完成：题库 75 题、关键数字、术语、流程指南、三分钟与一分钟版、本人贡献说明 | `07_thesis/defense/prep/`（已加入 `.gitignore`，不公开） |
-| 视频与图片 | 展示视频 v1.3（161 s）；三网络对比示例 V1（失效 3 个）、V6（4 个）、V7（2 个）、V8（3 个）及关键帧；MuJoCo 对照短片已修正标红并重新渲染。[说明](07_thesis/media/README.md) |
-| 代码包 | 已补齐评测、读数、视频、换仿真器脚本与 MIT 许可证；README 结果摘要与论文口径一致；自检 310 个文件 0 问题；未用包内代码重新运行 | [说明](03_code/go2w_fault_rl/README.md)、[第三方声明](03_code/go2w_fault_rl/THIRD_PARTY_NOTICES.md)、[核对报告](03_code/go2w_fault_rl/VERIFY_REPORT_2026-12-23.md) |
+| 论文 | 定稿 v5r（48 页，正文 41 页，参考文献 53 条，其中中文 7 条）。12-24 夜间经四轮独立审查（冷读、数字重算、格式实测、五位评委模拟、文献联网核对），主线程逐页看完全部 48 页；产物在 `07_thesis/thesis_draft/build/out/`，不入库，定稿副本在 `08_final_delivery/01_thesis/`；只剩作者填写封面、声明与致谢。[变更记录](07_thesis/thesis_draft/v5_staging/CHANGELOG_v5.md)、[文献核对](07_thesis/thesis_draft/v5_staging/REFS_VERIFY_2026-12-24.md)、[作者待办](07_thesis/thesis_draft/v5_staging/TODO_FOR_AUTHOR.md) |
+| 答辩 PPT 与讲稿 | 定版 v4.1（10 页正式页、25 页备用页，另有 9 页版与 PDF）；讲稿 826 字，估算 4 分 36 秒；第 6 页与备用页 B15d 的视频已嵌入，未经放映验证 | [构建说明](07_thesis/defense/BUILD_NOTES.md)、[讲稿](07_thesis/defense/讲稿.md) |
+| 答辩备答材料 | 完成：必练 15 题、题库 92 题（追问写到第三层）、关键数字、术语、流程指南、三分钟与一分钟版、本人贡献说明 | `07_thesis/defense/prep/`（本地目录）；副本在 `08_final_delivery/03_defense_prep/` |
+| 视频与图片 | 展示视频 v1.5（136 s，方法画面的结构图与 PPT 第 4 页一致）；三网络对比短片 V7（失效 2 个）、V1 与 V8（3 个）、V6（4 个）和 MuJoCo 对照短片均有带标注版。[说明](07_thesis/media/README.md) |
+| 代码包 | 已补齐评测、读数、视频、换仿真器脚本与 MIT 许可证；说明文档与论文 v5r 的表号、用语一致；包内绘图脚本为论文最终版；自检 308 个文件 0 问题；训练与评测未用包内代码重新运行 | [说明](03_code/go2w_fault_rl/README.md)、[第三方声明](03_code/go2w_fault_rl/THIRD_PARTY_NOTICES.md) |
 | 服务器迁移 | 工作区已拷贝到新位置；全量校验和一致，环境、评测、训练、读数、换仿真器在新拷贝上重跑与原结果一致；旧位置未删除 | [迁移报告](05_experiments/server_migration_2026-12-24/VERIFY_REPORT.CN.md) |
 | 仓库整理 | 阶段 0、1 已做；后续清理等作者决定 | [整理方案](REPO_CLEANUP_PLAN.CN.md) |
 
@@ -84,11 +84,13 @@
 - 2026-12-24：服务器工作区已迁到新数据盘，旧盘已更换；写死旧路径的脚本通过进程私有的挂载视图运行。[迁移核对](05_experiments/server_migration_2026-12-24/VERIFY_REPORT.CN.md)
 - 2026-12-24：新增的示例回合按评测结果挑选，放映时标明“示例回合”；V2、V3 不再展示。原因：示例用于展示优势明显的情形，平均水平以总体成功率为准。[选片说明](07_thesis/media/SELECTION_RULE_examples_v2.md)
 - 2026-12-24（作者决定）：代码包可以公开。原因：许可证与第三方声明已补齐。[许可证与第三方声明](03_code/go2w_fault_rl/THIRD_PARTY_NOTICES.md)
+- 2026-12-24 夜：按作者"最终产物零返工"的要求，对全部产物做四轮独立审查与主线程逐页复看后定稿：论文 v5r、PPT v4.1、成片 v1.5、题库 92 题；交付目录同步刷新。第四轮的主要改动：论文不再写各项设计"均有贡献"，改为只报数值与方向（按 3.5 节的判别规则，失效 2 个时各项差值未过阈值）；摘要把训练效率归于共享网络整体；测试集不再写"一次"评测（实际读了第 10000 与 23499 次两个点，判定只用前者）；表 1-1 中 Fu 等一行按原文改为 3 个关节。审稿报告与裁定在 `07_thesis/_night_review/`（本地，不入库）。
+- 2026-12-24 夜：代码包 README 如实写明注释与运行记录中的 `coordinator`、`agent` 等是使用人工智能编程工具时的分工称呼；人工智能工具使用声明的登记范围应包括代码开发，由作者与指导教师确定。
 - 2026-12-24：因原数据盘要更换，服务器工作区整体拷贝到新位置，旧位置保留，是否删除由作者决定。换盘后用符号链接或私有挂载视图方式使用。[迁移报告](05_experiments/server_migration_2026-12-24/VERIFY_REPORT.CN.md)
 
 ## 4. 下一步
 
-1. 作者在论文 v5n 预览版副本上填写个人信息页并导出 PDF；在答辩用机上试放 PPT 内嵌视频。
+1. 作者在 `08_final_delivery/01_thesis/` 的待填 docx 副本上填写个人信息页并导出 PDF；在答辩用机上试放 PPT 内嵌视频。
 2. 作者办理 [MY_TODO.CN.md](MY_TODO.CN.md)。
 3. 推送须由作者提出；推送前决定 [讲稿.md](07_thesis/defense/讲稿.md) 中的备注与 pptx 备注是否公开。
 4. 服务器换盘后建立链接并做一次冒烟检查。

@@ -7,7 +7,7 @@
 | 用途 | 服务器代码树 | 入口 | 启动脚本 | 本包位置 |
 |---|---|---|---|---|
 | 训练：整机、对称、共享网络及两个消融 | `code/gram_wfam` | `python -m source.train` | `scripts/run_wfam.sh` | `src/train_tree` |
-| 训练：公平对照（a1） | `code/gram_wfam_c` | 同上 | `scripts/run_wfam_c.sh` | `src/train_tree` + `src/variants/a1_fair_control_train` |
+| 训练：统一输入对称网络（a1，旧称公平对照） | `code/gram_wfam_c` | 同上 | `scripts/run_wfam_c.sh` | `src/train_tree` + `src/variants/a1_fair_control_train` |
 | 评测：全部网络的读点评测、镜像核对（B3）、敏感性（B5）、延迟与误报、检测器闭环（整机与共享网络） | `code/gram_w` | `python -m source.ca_eval` | `scripts/cmap/d1_worker.sh`、`tmp/g35/evalq/evq_one.sh` | `src/eval_tree` |
 | 评测：失效标志漏报与错位，对称网络的延迟、误报、检测器闭环（B4 第二阶段） | `code/gram_w_b4p` | 同上 | `evq_one.sh`，任务行带 `EVQ_CODE=<副本树>` | `src/eval_tree` + `src/variants/b4_flag_error_eval` |
 | 录像 | `tmp/g35/video/gram_w_vid` | 同上 | `tmp/g35/video/run_all.sh` | `src/eval_tree` + `src/variants/video_eval` |
@@ -21,14 +21,14 @@
 | 代码树 | 分支 | HEAD | 未提交状态（不计 `.bak*` 备份文件） |
 |---|---|---|---|
 | `code/gram_wfam` | wfam | `686fa7a` | 7 个已跟踪文件有改动，15 个未跟踪新文件 |
-| `code/gram_wfam_c` | — | `686fa7a` | 同上，另有 `gram_actor_critic.py` 的公平对照补丁 |
+| `code/gram_wfam_c` | — | `686fa7a` | 同上，另有 `gram_actor_critic.py` 的统一输入对照补丁 |
 | `code/gram_w` | w | `01eba67` | 3 个已跟踪文件有改动，10 个未跟踪新文件（另有 1 个备份文件 `ca_eval_vid.py.v1_eqtested`，未取） |
 | `code/gram_w_c` | — | `01eba67` | 与 `code/gram_w` 的 `source/` 完全相同 |
 | `code/gram_w_b4p` | — | `01eba67` | 相对 `code/gram_w`：`ca_eval.py` 不同，多一个 `flag_edit.py` |
 
 `upstream/patches/*.git_state.txt` 是取回时 `git status --porcelain` 的原样输出。其余代码树（`gram`、`gram_dec`、`gram_go2w`、`gram_group`、`gram_trust`）属于早期探索，论文实验不使用，未取回。
 
-提交历史（提交说明原文，亲自查看）：
+提交历史（提交说明原文，取自服务器 git 记录）：
 
 ```text
 训练树 wfam:
@@ -54,7 +54,7 @@ c28361f go2w: Go2-W articulation and override helper (new file)
 - 只在训练树（14）：`algs/gram/` 下的 `c1c_sched.py clipfix.py d1_train.py flag_delay.py grad_meas.py m736.py noise_reset.py pan.py sym_probe.py teach_pert.py vrho.py yu_assist.py`，`envs/fault_family.py`、`envs/plr_sampler.py`。
 - 只在评测树（13）：`ca_eval.py ca_eval_moe.py ca_eval_orig1211.py ca_eval_vid.py collect_enc.py collect_hist.py collect_trans.py det_rule.py p0_eval.py screen_eval_v2.py w_eval.py w_play.py wrench_util.py`。
 
-含义：**评测时网络的前向计算用的是评测树自己的 `gram_actor_critic.py` 和 `legshare.py`**，不是训练树的。`legshare.py` 两边相同；`gram_actor_critic.py` 两边不同（训练树 40443 字节，评测树 47610 字节）。两边对同一检查点给出相同动作这一点，服务器上的记录是用单元测试和小块评测核对的（`docs/as_run_notes/A1_HOWTO_LAUNCH.txt`、`scripts/tests/`），本轮没有重做。
+含义：**评测时网络的前向计算用的是评测树自己的 `gram_actor_critic.py` 和 `legshare.py`**，不是训练树的。`legshare.py` 两边相同；`gram_actor_critic.py` 两边不同（训练树 40443 字节，评测树 47610 字节）。两边对同一检查点给出相同动作这一点，在服务器上用单元测试和小块评测核对过（`docs/as_run_notes/A1_HOWTO_LAUNCH.txt`、`scripts/tests/`）。
 
 ## 4 入口的导入范围
 
@@ -64,11 +64,11 @@ c28361f go2w: Go2-W articulation and override helper (new file)
 - 评测入口 `source.ca_eval`（评测树 40 个文件）：导入 27 个；不在范围内的 13 个是 `ca_eval_moe.py`、`ca_eval_orig1211.py`、`ca_eval_vid.py`、`collect_enc.py`、`collect_hist.py`、`collect_trans.py`、`eval.py`、`screen_eval.py`、`screen_eval_v2.py`、`train.py`、`w_eval.py`、`w_play.py`、`compat/io.py`。
 - `ca_eval.py` 还有一处运行时导入：开 `W_DIAG` 时从 `W_CMAP_DIR` 目录导入 `dead_diag.py`（本包 `scripts/evaluate/dead_diag.py`）。论文评测的任务行不带 `W_DIAG`。
 
-范围内的条件导入里有很多只在探索阶段开关打开时才执行（如 `pan.py`、`yu_assist.py`、`m736.py`、`plr_sampler.py`）；发布版开关组合下实际执行到的新文件是 `fault_family.py`、`d1_train.py`、`flag_delay.py`（由 `GRAM_DEP_TRAIN` 触发导入）、`clipfix.py`、`legshare.py`（共享网络）。这一句由读代码得出，没有用运行时跟踪核对。
+范围内的条件导入里有很多只在探索阶段开关打开时才执行（如 `pan.py`、`yu_assist.py`、`m736.py`、`plr_sampler.py`）；发布版开关组合下实际执行到的新文件是 `fault_family.py`、`d1_train.py`、`flag_delay.py`（由 `GRAM_DEP_TRAIN` 触发导入）、`clipfix.py`、`legshare.py`（共享网络）。这一句由读代码得出。
 
 ## 5 三处副本树的补丁
 
-**公平对照训练补丁（A1）**。`code/gram_wfam_c` 只有 `source/algs/gram/gram_actor_critic.py` 与训练树不同（md5 `11756a0b…`，训练树 `52435b80…`）。新增两个默认关闭的开关 `GRAM_ACT_RAW30`、`GRAM_SIGMA_TYPE`。同一段补丁也装进了评测树的 `gram_actor_critic.py`（md5 `7430f411…`，12-21 替换，替换前的版本在服务器上留有 `.bak_20261221b`），所以公平对照的评测直接在 `code/gram_w` 里跑。补丁文本：`upstream/patches/variants/a1_fair_control.DIFF.patch`；说明：`docs/as_run_notes/A1_HOWTO_LAUNCH.txt`；测试脚本：`scripts/tests/a1_fair_control/`。
+**统一输入对照训练补丁（A1）**。`code/gram_wfam_c` 只有 `source/algs/gram/gram_actor_critic.py` 与训练树不同（md5 `11756a0b…`，训练树 `52435b80…`）。新增两个默认关闭的开关 `GRAM_ACT_RAW30`、`GRAM_SIGMA_TYPE`。同一段补丁也装进了评测树的 `gram_actor_critic.py`（md5 `7430f411…`，12-21 替换，替换前的版本在服务器上留有 `.bak_20261221b`），所以统一输入对称网络的评测直接在 `code/gram_w` 里跑。补丁文本：`upstream/patches/variants/a1_fair_control.DIFF.patch`；说明：`docs/as_run_notes/A1_HOWTO_LAUNCH.txt`；测试脚本：`scripts/tests/a1_fair_control/`。
 
 **失效标志出错评测补丁（B4 第二阶段）**。`code/gram_w_b4p` 相对评测树：`source/ca_eval.py`（md5 `babed5bc…`，评测树 `c2db88e0…`）加一个新文件 `source/flag_edit.py`（md5 `6c32b3b7…`）。新增开关 `W_FLAG_DROP`、`W_FLAG_SWAP`，并允许对称网络在 `det`、`deto`、`fa` 模式下读部署条件向量。只在副本树里运行，评测树没有替换。这三个 md5 与 `FREEZE_RECORD_2026-12-21.md` 登记的开头一致。补丁文本：`upstream/patches/variants/b4_flag_error.DIFF.patch`；说明：`docs/as_run_notes/B4_README_PATCH.md`。
 
@@ -90,4 +90,4 @@ c28361f go2w: Go2-W articulation and override helper (new file)
 | 录像 | `tmp/g35/video/` | `scripts/video/` |
 | 换仿真器 | `sim2sim/code/` | `scripts/sim2sim/` |
 | 测试集任务行生成与放行 | `tmp/g35/b7_build_valid.sh`、`d3a_auto.sh` | `scripts/evaluate/` |
-| 作图 | 不在服务器，在本仓库 `07_thesis/thesis_draft/figs/make_ch345_figs.py` | `scripts/plot/` |
+| 作图 | 不在服务器，在毕业设计仓库 `07_thesis/thesis_draft/figs/make_ch345_figs.py` | `scripts/plot/` |

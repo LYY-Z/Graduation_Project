@@ -87,7 +87,7 @@ try {
             $newH = $bottom - $tail.Information(6) - 24 - $extra
             # 表注行数估不准，按估计值起逐步再缩，直到放进前页或到 88% 下限
             $newH = [Math]::Min($newH, $h - 4)
-            while ($newH -ge 0.89 * $h) {
+            while ($newH -ge 0.88 * $h) {
                 $pic = $b[1].InlineShapes.Item(1)      # 重排后重新取对象
                 $pic.Height = [single]$newH; $pic.Width = [single]($w * $newH / $h)
                 $doc.Repaginate()
@@ -97,7 +97,7 @@ try {
                 }
                 $pic = $b[1].InlineShapes.Item(1)
                 $pic.Height = [single]$h; $pic.Width = [single]$w
-                $newH -= 6
+                $newH -= 2
             }
         }
 

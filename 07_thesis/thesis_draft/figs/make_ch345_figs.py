@@ -90,8 +90,8 @@ def box(ax, x, y, w, h, text="", fc="white", ec=INK, lw=LW, tc=INK, fs=FS, ls="-
     return p
 
 
-def arrow(ax, p1, p2, color=INK, lw=LW, ls="-", z=3):
-    ax.add_patch(FancyArrowPatch(p1, p2, arrowstyle="-|>", mutation_scale=8, color=color, lw=lw, ls=ls, zorder=z,
+def arrow(ax, p1, p2, color=INK, lw=LW, ls="-", z=3, head=8):
+    ax.add_patch(FancyArrowPatch(p1, p2, arrowstyle="-|>", mutation_scale=head, color=color, lw=lw, ls=ls, zorder=z,
                                  shrinkA=0, shrinkB=0))
 
 
@@ -187,28 +187,29 @@ def robot_side(ax, x, y, s=1.0, bad=(), label_joints=False):
 
 # ------------------------------------------------------------------ 1-1 技术路线图
 def fig1_1():
-    h = 3.34
-    fig, ax = canvas(h)
     rows = [
         ("问题", ["轮足机器人行驶中 1 至 4 个电机突然失效"]),
         ("建模与评测", ["失效与被动阻力建模", "组合枚举与镜像归类", "评测集划分与判定标准"]),
         ("策略设计", ["整机网络", "对称网络", "共享网络（观测对齐）"]),
         ("训练", ["Isaac Lab 并行仿真 + PPO（失效标志作为策略输入）"]),
-        ("实验分析", ["分层比较与测试集验证", "公平对照与结构消融", "稳健性与跨仿真器验证"]),
+        ("实验分析", ["分层比较与测试集验证", "统一输入对照与结构消融", "鲁棒性与跨仿真器验证"]),
     ]
-    x0, w0, x1, w1 = 0.1, 2.2, 2.75, 11.0
+    x0, w0, x1, w1 = 0.1, 2.05, 2.5, 11.25
+    bh, gap, pad = 0.56, 0.52, 0.05           # 行高、行距、外框比内框多出的边
+    h = len(rows) * bh + (len(rows) - 1) * gap + 0.2
+    fig, ax = canvas(h)
+    cols = (3.4, 3.95, 3.4)                   # 三列宽度（中列文字最长）
     y = h - 0.1
-    bh, gap = 0.52, 0.14
     for i, (stage, items) in enumerate(rows):
         y -= bh
         box(ax, x0, y, w0, bh, stage, fc=NAVY, ec=NAVY, tc="white", fs=FS_B)
-        n = len(items)
-        iw = (w1 - 0.25 * (n - 1)) / n
-        box(ax, x1 - 0.1, y - 0.04, w1 + 0.2, bh + 0.08, ec="#8A8F94", lw=0.8, z=1)
-        for j, it in enumerate(items):
-            box(ax, x1 + j * (iw + 0.25), y + 0.02, iw, bh - 0.04, it, fc=TINT if n == 1 else "white")
+        box(ax, x1 - 0.1, y - pad, w1 + 0.2, bh + 2 * pad, ec="#8A8F94", lw=0.8, z=1)
+        x = x1
+        for it, iw in zip(items, cols if len(items) > 1 else (w1,)):
+            box(ax, x, y + 0.02, iw, bh - 0.04, it, fc=TINT if len(items) == 1 else "white")
+            x += iw + 0.25
         if i < len(rows) - 1:
-            arrow(ax, (x1 + w1 / 2, y - 0.04), (x1 + w1 / 2, y - gap + 0.04))
+            arrow(ax, (x1 + w1 / 2, y - pad - 0.05), (x1 + w1 / 2, y - gap + pad), lw=1.8, head=15)
         y -= gap
     save(fig, "fig1-1_roadmap")
 
@@ -279,7 +280,7 @@ def fig3_2():
     for key, lab, col, tc in parts:
         vals = d[key]
         ax.barh(y, vals, left=left, color=col, edgecolor="#555555", lw=0.5, height=0.66,
-                label=("其余镜像类（%d 类，含另行评测的 216 类）" if key == "idle" else lab + "（%d 类）") % sum(vals), zorder=2)
+                label=("其余镜像类（%d 类，含留出集 216 类）" if key == "idle" else lab + "（%d 类）") % sum(vals), zorder=2)
         for i, v in enumerate(vals):
             if v >= 55:
                 ax.text(left[i] + v / 2, i, str(v), ha="center", va="center", color=tc, zorder=3)
@@ -366,7 +367,7 @@ def fig3_5():
 
 # ------------------------------------------------------------------ 4-1 三种策略网络结构
 def fig4_1():
-    fig, ax = canvas(13.35); ax.set_ylim(-0.15, 13.2)
+    fig, ax = canvas(14.1); ax.set_ylim(-0.9, 13.2)
     W = WIDTH_CM
 
     def title(y, t):
@@ -400,31 +401,35 @@ def fig4_1():
     box(ax, 10.75, 7.9, 1.55, 0.95, "取平均\n½(·+·)")
     line(ax, [(7.9, 9.0), (11.52, 9.0)]); arrow(ax, (11.52, 9.0), (11.52, 8.85))
     line(ax, [(10.25, 7.67), (11.52, 7.67)]); arrow(ax, (11.52, 7.67), (11.52, 7.9))
-    box(ax, 12.5, 7.88, 1.48, 1.0, "$\\mu_t$\n（16 维）", fc=TINT)
-    arrow(ax, (12.3, 8.38), (12.5, 8.38))
+    box(ax, 12.47, 7.88, 1.45, 1.0, "$\\mu_t$\n（16 维）", fc=TINT)
+    arrow(ax, (12.3, 8.38), (12.47, 8.38))
 
     # (c)：总线加直角分支
     line(ax, [(0.15, 6.9), (W - 0.15, 6.9)], color=GRID)
     title(6.57, "（c）%s（观测对齐）" % NAME["leg"])
     box(ax, 2.0, 5.6, 10.0, 0.65, "观测 $o_t$（53 维） + 部署条件向量 $\\hat{c}$（30 维，不经编码器）", fc=TINT)
     names = [("FL", "$I$"), ("FR", "$M$"), ("RL", "$P$"), ("RR", "$PM$")]
-    cx = [0.06 + i * 3.5 + 1.67 for i in range(4)]
-    line(ax, [(7.0, 5.6), (7.0, 5.32)]); line(ax, [(cx[0], 5.32), (cx[-1], 5.32)])
-    line(ax, [(cx[0], 1.17), (cx[-1], 1.17)]); arrow(ax, (7.0, 1.17), (7.0, 0.95))
+    bw, step, xl = 3.2, 3.38, 0.32
+    cx = [xl + i * step + bw / 2 for i in range(4)]
+    mid = (cx[0] + cx[-1]) / 2
+    line(ax, [(mid, 5.6), (mid, 5.32)]); line(ax, [(cx[0], 5.32), (cx[-1], 5.32)])
+    line(ax, [(cx[0], 0.42), (cx[-1], 0.42)]); arrow(ax, (mid, 0.42), (mid, 0.2))
+    # 四个腿网络框外的虚线框：四次调用用的是同一个网络
+    box(ax, xl - 0.2, 1.52, 3 * step + bw + 0.4, 1.95, ec=C["leg"], lw=1.3, ls="--", z=1)
+    ax.text(mid, 3.2, "同一组权重 $\\theta$", ha="center", va="center", color="#A8530B", fontsize=FS_B)
     for i, (nm, tr) in enumerate(names):
-        x = 0.06 + i * 3.5
-        cxx = cx[i]
+        x, cxx = xl + i * step, cx[i]
         arrow(ax, (cxx, 5.32), (cxx, 5.07))
-        box(ax, x, 3.97, 3.35, 1.1, "%s 视角: %s\n前后腿标志位 $b_i$ = %d" % (nm, tr, i // 2))
-        arrow(ax, (cxx, 3.97), (cxx, 3.5))
-        ax.text(cxx + 0.12, 3.73, "84 维", va="center")
-        box(ax, x, 2.45, 3.35, 1.05, "$\\ell_\\theta$: MLP\n84-512-256-128-4", ec=C["leg"], lw=2)
-        arrow(ax, (cxx, 2.45), (cxx, 2.03))
-        ax.text(cxx + 0.12, 2.24, "4 维", va="center")
-        box(ax, x, 1.38, 3.35, 0.65, "放回原位 $R_i^{-1}$")
-        line(ax, [(cxx, 1.38), (cxx, 1.17)])
-    box(ax, 3.2, 0.35, 7.6, 0.6, "动作均值 $\\mu_t$（16 维）", fc=TINT)
-    ax.text(7.0, -0.01, "四次调用使用同一组权重 $\\theta$（208260 个参数）", ha="center")
+        box(ax, x, 3.97, bw, 1.1, "%s 视角：%s\n前后腿标志位 $b_i$ = %d" % (nm, tr, i // 2))
+        arrow(ax, (cxx, 3.97), (cxx, 2.75))
+        ax.text(cxx + 0.12, 3.72, "84 维", va="center")
+        box(ax, x, 1.7, bw, 1.05, "$\\ell_\\theta$: MLP\n84-512-256-128-4", ec=C["leg"], lw=2)
+        arrow(ax, (cxx, 1.7), (cxx, 1.08))
+        ax.text(cxx + 0.12, 1.3, "4 维", va="center")
+        box(ax, x, 0.6, bw, 0.48, "放回原位 $R_i^{-1}$")
+        line(ax, [(cxx, 0.6), (cxx, 0.42)])
+    box(ax, 3.2, -0.4, 7.6, 0.6, "动作均值 $\\mu_t$（16 维）", fc=TINT)
+    ax.text(mid, -0.76, "四次调用使用同一组权重 $\\theta$（208260 个参数）", ha="center")
     save(fig, "fig4-1_three_policies")
 
 
@@ -462,27 +467,43 @@ def fig4_2():
 
 # ------------------------------------------------------------------ 4-3 系统总体框图
 def fig4_3():
-    fig, ax = canvas(6.8); ax.set_ylim(0.2, 7.8)      # 纵向略压缩，使图能排进 4.7 节标题页
-    box(ax, 0.2, 5.8, 3.4, 1.4, "失效注入\n电机强度置零\n（加被动阻力）", ec=RED, lw=1.6)
-    box(ax, 5.0, 5.5, 5.4, 2.0, "Isaac Lab 仿真\nGo2-W 模型与地面\n物理步长 5 ms（200 Hz）", fc=TINT)
-    box(ax, 11.2, 5.8, 2.6, 1.4, "PD 控制\n关节位置、\n轮速度")
-    box(ax, 0.1, 2.9, 3.62, 1.6, "部署条件向量 $\\hat{c}$\n失效标志 $m$，\n其余取标称值", fc=TINT)
-    box(ax, 5.0, 3, 5.4, 1.4, "策略网络 $\\pi_\\theta$（50 Hz）\n整机网络 / 对称网络 / 共享网络", ec=C["leg"], lw=2)
-    box(ax, 0.2, 0.3, 3.4, 1.4, "真实上下文 $c$\n（仅训练时使用）", fc=TINT, ls="--")
-    box(ax, 5.0, 0.3, 3.4, 1.4, "价值网络 $V_\\varphi$", ls="--")
-    box(ax, 10.0, 0.3, 3.8, 1.4, "PPO 更新\n（奖励、优势估计）", ls="--")
-    arrow(ax, (3.6, 6.5), (5.0, 6.5), color=RED)
-    arrow(ax, (11.2, 6.5), (10.4, 6.5)); ax.text(10.8, 6.7, "力矩", ha="center")
-    arrow(ax, (1.9, 5.8), (1.9, 4.4), color=RED); ax.text(2.05, 5.35, "失效标志", va="center")
-    arrow(ax, (7.7, 5.5), (7.7, 4.4)); ax.text(7.85, 5.2, "观测 $o_t$（53 维）", va="center")
-    arrow(ax, (3.6, 3.7), (5.0, 3.7))
-    line(ax, [(10.4, 3.7), (12.5, 3.7)]); arrow(ax, (12.5, 3.7), (12.5, 5.8))
-    ax.text(12.2, 5.0, "动作 $a_t$\n（16 维）", ha="right", va="center")
-    arrow(ax, (3.6, 1), (5.0, 1), ls="--")
-    arrow(ax, (8.4, 1), (10.0, 1), ls="--")
-    line(ax, [(11.9, 1.7), (11.9, 1.95), (9.4, 1.95)], ls="--"); arrow(ax, (9.4, 1.95), (9.4, 3), ls="--")
-    ax.text(10.65, 2.15, "更新 $\\theta$", ha="center")
-    arrow(ax, (6.0, 2.45), (6.0, 1.7), ls="--"); ax.text(6.0, 2.62, "观测 $o_t$", ha="center", va="center")
+    fig, ax = canvas(10.0)
+    ts = "--"                                     # 虚线：仅训练时使用
+    # 第一行：失效注入 → 机器人与执行器模型 ⇄ 仿真环境
+    box(ax, 0.1, 8.3, 3.3, 1.6, "失效注入模块\n电机强度置零\n（加被动阻力）", ec=RED, lw=1.6)
+    box(ax, 4.9, 8.3, 4.3, 1.6, "机器人与执行器模型\nGo2-W，腿关节 PD 控制，\n轮电机速度控制")
+    box(ax, 10.5, 8.3, 3.35, 1.6, "仿真环境\nIsaac Lab，物理\n步长 5 ms（200 Hz）", fc=TINT)
+    arrow(ax, (3.4, 9.1), (4.9, 9.1), color=RED)
+    arrow(ax, (9.2, 9.35), (10.5, 9.35)); ax.text(9.85, 9.5, "力矩", ha="center")
+    arrow(ax, (10.5, 8.8), (9.2, 8.8)); ax.text(9.85, 8.38, "状态", ha="center")
+    # 第二、三行：策略与价值网络（共用一个编码器框）
+    box(ax, 3.95, 2.6, 8.8, 4.7, ec="#8A8F94", lw=0.9, z=1)
+    ax.text(4.15, 6.95, "策略与价值网络", va="center", fontsize=FS_B, color=NAVY)
+    box(ax, 0.1, 4.35, 3.3, 1.95, "部署条件向量 $\\hat{c}$\n（30 维）\n失效标志 $m$，\n其余取标称值", fc=TINT)
+    box(ax, 0.1, 2.75, 3.3, 1.15, "真实上下文 $c$\n（仅训练时使用）", fc=TINT, ls=ts)
+    box(ax, 4.5, 2.8, 1.9, 2.55, "上下文\n编码器\nenc")
+    box(ax, 7.3, 4.35, 5.2, 2.75, ec=C["leg"], lw=2)
+    ax.text(9.9, 6.75, "策略网络 $\\pi_\\theta$（50 Hz）", ha="center", va="center", zorder=4)
+    box(ax, 7.55, 5.5, 4.7, 0.82, "共享网络")
+    box(ax, 7.55, 4.52, 4.7, 0.82, "整机网络、对称网络")
+    box(ax, 7.3, 2.8, 5.2, 1.05, "价值网络 $V_\\varphi$", ls=ts)
+    arrow(ax, (1.75, 8.3), (1.75, 6.3), color=RED); ax.text(1.9, 7.3, "失效标志", va="center")
+    arrow(ax, (3.4, 5.91), (7.55, 5.91)); ax.text(5.45, 6.05, "直接读取", ha="center")
+    arrow(ax, (3.4, 4.93), (4.5, 4.93))
+    arrow(ax, (6.4, 4.93), (7.55, 4.93)); ax.text(6.85, 5.07, "$z$", ha="center")
+    arrow(ax, (3.4, 3.32), (4.5, 3.32), ls=ts)
+    arrow(ax, (6.4, 3.32), (7.3, 3.32), ls=ts); ax.text(6.85, 3.46, "$z$", ha="center")
+    arrow(ax, (7.9, 7.1), (7.9, 8.3)); ax.text(8.05, 7.72, "动作 $a_t$（16 维）", va="center")
+    arrow(ax, (11.1, 8.3), (11.1, 7.1)); ax.text(11.22, 7.72, "观测 $o_t$\n（53 维）", va="center")
+    # 第四行：PPO 训练循环 → 检查点 → 评测程序
+    box(ax, 7.3, 0.15, 5.2, 1.5, "PPO 训练循环\n计算优势估计，更新策略、\n价值网络与编码器", ls=ts)
+    box(ax, 0.1, 0.15, 5.3, 1.5, "评测程序\n加载检查点，按失效类分组\n并行仿真，统计行驶成功率", ec=NAVY, lw=1.6)
+    arrow(ax, (7.3, 0.9), (5.4, 0.9)); ax.text(6.35, 1.04, "检查点", ha="center")
+    arrow(ax, (8.5, 2.8), (8.5, 1.65), ls=ts); ax.text(8.65, 2.12, "价值估计", va="center")
+    arrow(ax, (10.8, 1.65), (10.8, 2.6), ls=ts); ax.text(10.95, 2.12, "更新参数", va="center")
+    line(ax, [(13.2, 8.3), (13.2, 0.9)], ls=ts); arrow(ax, (13.2, 0.9), (12.5, 0.9), ls=ts)
+    arrow(ax, (13.2, 3.32), (12.5, 3.32), ls=ts)
+    ax.text(13.55, 5.2, "观测、奖励（训练时）", ha="center", va="center", rotation=90)
     save(fig, "fig4-3_system")
 
 
@@ -620,18 +641,26 @@ def fig5_7():
 def fig5_8():
     d = DATA["fig5_8_delay"]
     t = d["delay_s"]
-    fig = data_fig(4.8)
-    hi = max(v for k in ("k2", "k3") for s in d[k].values() for v in s)
+    fig = data_fig(7.4)
     axs = []
     for i, (k, ttl) in enumerate((("k2", "（a）$k$ = 2"), ("k3", "（b）$k$ = 3"))):
-        ax = fig.add_axes([0.095 + i * 0.475, 0.215, 0.41, 0.49])
+        ax = fig.add_axes([0.095 + i * 0.475, 0.14, 0.42, 0.67])
+        vals = [v for n in ORDER for v in d[k][n]]
+        lo = int(min(vals) * 10) / 10.0           # 两图各取下界，跨度同为 0.4，便于比较差值
+        assert max(vals) < lo + 0.38
         for net in ("plain", "sym", "leg"):
             ax.plot(t, d[k][net], color=C[net], marker=MARK[net], ms=4.5, lw=1.4, label=NAME[net], zorder=3)
+            for x, v in zip(t, d[k][net]):
+                ax.annotate("%.3f" % v, (x, v), xytext=(0, 5.5), textcoords="offset points", ha="center", va="bottom",
+                            color="#5F5F5F" if net == "plain" else C[net], zorder=2.5, bbox=dict(fc="white", ec="none", pad=0.3))
         ax.set_title(ttl, pad=3)
         ax.set_xticks(t)
         ax.set_xticklabels(["0" if x == 0 else "%.2f" % x for x in t])
         ax.set_xlabel("失效标志延迟（s）")
-        ax.set_ylim(0, int(hi * 10 + 1) / 10.0)
+        ax.set_xlim(-0.018, 0.218)
+        ax.set_ylim(lo, lo + 0.4)
+        ax.set_yticks([lo + 0.1 * j for j in range(5)])
+        ax.set_yticklabels(["%.1f" % (lo + 0.1 * j) for j in range(5)])
         clean(ax)
         axs.append(ax)
     axs[0].set_ylabel("行驶成功率")
@@ -744,11 +773,20 @@ def fig5_6():
 MEDIA = os.path.join(HERE, "..", "..", "media", "isaac", "showcase", "paper_keyframes")
 BEHAV_NETS = (("leg", "lsc"), ("sym", "msym"), ("plain", "phc"))      # 论文网络代号 -> 录像文件里的代号
 BEHAV_FRAMES = (("04.0", "$t$ = 4 s"), ("08.0", "$t$ = 8 s"), ("15.0", "$t$ = 15 s"))
-BEHAV_CROP_W, BEHAV_CROP_H = 1180, 536          # 1920x1080 原始帧上的裁剪尺寸（宽幅）
+BEHAV_CROP_W, BEHAV_CROP_H = 780, 530           # 1920x1080 原始帧上的裁剪尺寸（九格相同，机器人大小可比）
 # 各帧机器人中心（像素），裁剪框以此居中
-BEHAV_CENTER = {("phc", "04.0"): (943, 558), ("phc", "08.0"): (950, 580), ("phc", "15.0"): (845, 580),
-                ("msym", "04.0"): (965, 573), ("msym", "08.0"): (950, 592), ("msym", "15.0"): (897, 600),
-                ("lsc", "04.0"): (962, 528), ("lsc", "08.0"): (965, 566), ("lsc", "15.0"): (873, 585)}
+BEHAV_CENTER = {("phc", "04.0"): (943, 558), ("phc", "08.0"): (930, 580), ("phc", "15.0"): (946, 580),
+                ("msym", "04.0"): (965, 573), ("msym", "08.0"): (950, 592), ("msym", "15.0"): (964, 600),
+                ("lsc", "04.0"): (962, 528), ("lsc", "08.0"): (965, 566), ("lsc", "15.0"): (993, 562)}
+
+
+def behav_tone(im):
+    """统一的明度曲线（九格相同）：压暗浅灰地面、保留白色机身，色相不变。只改显示对比度，不改画面内容。"""
+    import numpy as np
+    a = np.asarray(im.convert("RGB"), dtype=float) / 255.0
+    lum = a @ np.array([0.299, 0.587, 0.114])
+    new = np.interp(lum, [0, 0.35, 0.60, 0.80, 0.86, 0.93, 1.0], [0, 0.36, 0.52, 0.64, 0.75, 0.94, 1.0])
+    return np.clip(a * (new / np.maximum(lum, 1e-6))[..., None], 0, 1)
 
 
 def fig5_9():
@@ -757,7 +795,7 @@ def fig5_9():
     with open(os.path.join(MEDIA, "V1_k3main_steps.csv"), encoding="utf-8-sig", newline="") as f:
         rows = list(csv.DictReader(f))
     t = [float(r["time_s"]) for r in rows]
-    H, WF = 10.4, 13.2                      # 略窄、略矮，便于与正文同页
+    H, WF = 13.6, WIDTH_CM                   # 图宽用满版心
     fig = data_fig(H, WF)
     x0, gap, head = 0.6, 0.08, 0.4
     w = (WF - x0 - 2 * gap - 0.02) / 3
@@ -770,7 +808,7 @@ def fig5_9():
             im = Image.open(os.path.join(MEDIA, "V1_%s_t%ss_1920x1080.png" % (tag, frame)))
             cx, cy = BEHAV_CENTER[(tag, frame)]
             box4 = (cx - BEHAV_CROP_W // 2, cy - BEHAV_CROP_H // 2, cx + BEHAV_CROP_W // 2, cy + BEHAV_CROP_H // 2)
-            ax.imshow(im.convert("RGB").crop(box4), interpolation="lanczos", aspect="auto")
+            ax.imshow(behav_tone(im.crop(box4)), interpolation="lanczos", aspect="auto")
             ax.set_xticks([])
             ax.set_yticks([])
             for sp in ax.spines.values():
@@ -782,7 +820,7 @@ def fig5_9():
     cmd = float(rows[0]["cmd_speed_mps"])
     sty = {"leg": dict(color=C["leg"], lw=1.0, marker="^", ms=4.5, mfc="white", mew=0.9, zorder=5),
            "sym": dict(color=C["sym"], lw=1.6, zorder=4),
-           "plain": dict(color="#A6A6A6", lw=0.8, zorder=3)}
+           "plain": dict(color=C["plain"], lw=1.5, zorder=3)}
     every = max(1, int(round(1.0 / (t[1] - t[0]))))          # 共享网络每隔 1 s 一个三角标记
     for net, tag in BEHAV_NETS:
         ax.plot(t, [float(r["v_along_cmd_%s_mps" % tag]) for r in rows], label=NAME[net],

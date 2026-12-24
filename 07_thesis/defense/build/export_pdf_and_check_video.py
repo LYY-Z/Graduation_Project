@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
 """导出 PDF 兜底版，并在本机 PowerPoint 的窗口放映中检查示例回合页的视频能否播放。
-用法：DECK_VER=v3.8 VIDEO_SLIDE=6 python export_pdf_and_check_video.py [--no-pdf | --pdf-only]    需要 pywin32；检查前应没有打开的 PowerPoint。"""
+用法：DECK_VER=v4.1 VIDEO_SLIDE=6 python export_pdf_and_check_video.py [--no-pdf | --pdf-only]    需要 pywin32；检查前应没有打开的 PowerPoint。"""
 import os, sys, time
 import pywintypes, win32com.client
 HERE = os.path.dirname(os.path.abspath(__file__))
-VER, N = os.environ.get("DECK_VER", "v3.8"), int(os.environ.get("VIDEO_SLIDE", "6"))
+VER, N = os.environ.get("DECK_VER", "v4.1"), int(os.environ.get("VIDEO_SLIDE", "6"))
 P = os.path.normpath(os.path.join(HERE, "..", u"答辩PPT_%s.pptx" % VER))
 
 

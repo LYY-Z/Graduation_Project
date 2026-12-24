@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""发布包自检（只读）：MANIFEST 与实际文件一一对应、本机 md5 一致、敏感字样为零、无大文件与权重、.py 可编译。
+"""发布包自检（只读）：MANIFEST 与实际文件一一对应、本机 md5 一致、敏感字样为零、无大文件与权重、无缓存与空目录、.py 可编译。
 用法: python tools/check_package.py [--pattern-file <每行一个额外敏感正则>]     退出码 0 = 全部通过"""
 import hashlib, os, py_compile, re, sys, tempfile
 
@@ -10,7 +10,7 @@ PAT = [r"/data\d", r"/home/[A-Za-z0-9_]", r"(?<![A-Za-z0-9])[A-Za-z]:[\\/](?!/)"
 ALLOW = {"docs/SANITIZATION.md": ("密码",), "tools/check_package.py": ("passw", "密码", "/home/"), "README.md": ("密码",),
          "configs/environment/train_env_packages.txt": ("1,3}",),   # 四段式软件版本号与 IP 同形，已人工核对
          "scripts/sim2sim/render_video.py": ("A-Za-z]:",)}   # Windows 系统字体目录，不含用户信息
-BIN_EXT = (".pt", ".pth", ".onnx", ".npz", ".npy", ".usd", ".usda", ".usdc", ".stl", ".dae", ".obj", ".mp4", ".png", ".jpg", ".zip", ".tgz", ".gz", ".pkl")
+BIN_EXT = (".pt", ".pth", ".onnx", ".npz", ".npy", ".usd", ".usda", ".usdc", ".stl", ".dae", ".obj", ".mp4", ".png", ".jpg", ".zip", ".tgz", ".gz", ".pkl", ".pyc")
 
 
 def main():
@@ -21,12 +21,15 @@ def main():
         c = [x.strip() for x in l.split("|")]
         if len(c) > 6 and c[1].startswith("`"):
             rows[c[1].strip("`")] = c[5]
-    files = []
+    files, err = [], 0
     for dp, dn, fs in os.walk(HERE):
-        dn[:] = [d for d in dn if d != "__pycache__"]
+        rel = os.path.relpath(dp, HERE).replace("\\", "/")
+        if "__pycache__" in dn:
+            err += 1; dn.remove("__pycache__"); print("CACHE", rel + "/__pycache__")
+        elif not dn and not fs:
+            err += 1; print("EMPTY DIR", rel)
         for f in fs:
             files.append(os.path.relpath(os.path.join(dp, f), HERE).replace("\\", "/"))
-    err = 0
     for f in sorted(set(files) - set(rows) - {"MANIFEST.md"}):
         err += 1; print("NOT IN MANIFEST", f)
     for f in sorted(set(rows) - set(files)):

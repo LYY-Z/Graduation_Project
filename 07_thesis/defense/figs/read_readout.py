@@ -578,6 +578,47 @@ D["efficiency"] = eff
 chk("效率 同批", [eff["common"][k]["at5000"] for k in ("k1", "k2", "k3", "k4")], [[18100, "3.6"], [17000, "3.4"], [17300, "3.5"], [19300, "3.9"]])
 chk("效率 全部", [eff["all"][k]["at5000"] for k in ("k1", "k2", "k3", "k4")], [[18800, "3.8"], [18100, "3.6"], [18400, "3.7"], [20000, "4.0"]])
 chk("效率 第 10000 次水平 同批", [eff["common"][k]["at10000"][0] for k in ("k1", "k2", "k3", "k4")], [22600, 23400, 22500, 23500])
+# ---- 第 3.9 版：三项补充分析（由读数表、逐类整数计数重算，再与 favourable_analysis/night_2026-12-24/out 核对）
+NOUT = os.path.join(ROOT, "05_experiments", "final_results", "favourable_analysis", "night_2026-12-24", "out")
+ntxt = lambda n: io.open(os.path.join(NOUT, n), encoding="utf-8").read()
+n12, n4t, n3t, n5t = ntxt("n1_n2.txt"), ntxt("n4.txt"), ntxt("n3.txt"), ntxt("n5.txt")
+# (1) 失效 1 个电机：髋（类 0、2，即左前髋、左后髋）与其余 6 类
+rate1 = OrderedDict((n, OrderedDict((c, v[n + "_ok"] / float(v[n + "_n"])) for c, v in CC.items() if v["k"] == 1)) for n in ("leg", "sym", "plain"))
+hip = OrderedDict((n, (rate1[n]["0"] + rate1[n]["2"]) / 2) for n in rate1)
+rest = OrderedDict((n, [v for c, v in rate1[n].items() if c not in ("0", "2")]) for n in rate1)
+h_ = re.search(r"^10000 髋 ([\d.]+) ([\d.]+) ([\d.]+) ", n4t, re.M).groups()
+chk("髋电机两类均值与 n4 一致", all(abs(a - float(b)) < 1e-4 for a, b in zip(hip.values(), h_)), True)
+D["hip"] = OrderedDict([("rate", OrderedDict((n, s3(v + 1e-9)) for n, v in hip.items())), ("rest_min", min(rest["leg"] + rest["sym"]))])
+chk("髋电机两类均值", list(D["hip"]["rate"].values()), ["0.886", "0.736", "0.712"])
+chk("其余 6 类共享与对称均不低于 0.94", (len(rest["leg"]), D["hip"]["rest_min"] >= 0.94), (6, True))
+# (2) 共享网络第 10000 次，对称网络第 19000、23499 次（各自全部有效训练，不插值）
+t03v = lambda net, it_, k: [float(r[k]) for r in t03 if r["网络"] == ZN[net] and r["读点"] == str(it_) and r["种子"].isdigit()]
+D["early"] = OrderedDict()
+for i in (1, 2, 3, 4):
+    k = "k%d" % i
+    a, b, c = t03v("leg", 10000, k), t03v("sym", 19000, k), t03v("sym", 23499, k)
+    av = lambda v: sum(v) / len(v)
+    D["early"][k] = OrderedDict(leg10000=s3(av(a)), sym19000=s3(av(b)), sym23499=s3(av(c)), d19000=sd(av(a) - av(b)), d23499=sd(av(a) - av(c)),
+                                pairs19000="%d/%d" % (sum(x > y for x in a for y in b), len(a) * len(b)))
+    sec = n12.split("共享@10000 对 对称@%s" % 23499)[1]
+    g = re.search(r"  k %d ([\d.]+) vs ([\d.]+)" % i, sec).groups()
+    chk("n1_n2 第 23499 次 " + k, abs(av(a) - float(g[0])) < 1e-4 and abs(av(c) - float(g[1])) < 1e-4, True)
+    g = re.search(r"  k %d ([\d.]+) vs ([\d.]+) 差 \S+ 配对 (\S+)；" % i, n12.split("共享@10000 对 对称@19000")[1]).groups()
+    chk("n1_n2 第 19000 次 " + k, (abs(av(b) - float(g[1])) < 1e-4, g[2]), (True, D["early"][k]["pairs19000"]))
+    chk("第 10000 次与对称第 23499 次相差不超过 0.008 " + k, abs(av(a) - av(c)) <= 0.008, True)
+chk("第 10000 次减对称第 19000 次", [(D["early"][k]["d19000"], D["early"][k]["pairs19000"]) for k in ("k2", "k3", "k4")], [("+0.034", "12/12"), ("+0.039", "12/12"), ("+0.033", "12/12")])
+# (3) 只写进备注的几个数
+g = re.search(r"^合计 357 共享全高 (\d+) 对称全高 (\d+)", n12, re.M).groups()
+D["separated"] = [int(x) for x in g]; chk("四次训练全部更高的类数", D["separated"], [108, 1])
+both = [(int(a), int(b)) for a, b in re.findall(r"两仿真器都是共享高 (\d+) 都是对称高 (\d+)", n3t)]
+D["both_sims"] = [sum(x[0] for x in both), sum(x[1] for x in both)]; chk("两个仿真器逐类方向一致", (len(both), D["both_sims"]), (4, [258, 35]))
+D["travel"] = OrderedDict()
+for i in (3, 4):
+    g = re.search(r"^距离 surv0 10000 k %d \{'共享': ([\d.]+), '对称': ([\d.]+), '整机': ([\d.]+)\}" % i, n4t, re.M).groups()
+    D["travel"]["k%d" % i] = ["%.2f" % float(x) for x in g]
+chk("平均行程", list(D["travel"].values()), [["5.44", "4.45", "3.29"], ["2.60", "1.73", "1.15"]])
+nk2 = [c["leg_n"] // 4 for c in CC.values() if c["k"] == 2]
+D["k2_episodes"] = [nk2.count(100), nk2.count(1500), nk2.count(4100)]; chk("失效 2 个各类回合数", (len(nk2), D["k2_episodes"]), (49, [44, 3, 2]))
 D["n_checks"] = N_CHECK[0]
 json.dump(D, io.open(JS, "w", encoding="utf-8", newline="\n"), ensure_ascii=False, indent=1)
-print("v3.8 断言核对通过：%d 项" % N_CHECK[0], "| 消融均值", json.dumps(abl["nets"]["fix"]["mean"]), "| 测试集类数", tot[3])
+print("v3.9 断言核对通过：%d 项" % N_CHECK[0], "| 消融均值", json.dumps(abl["nets"]["fix"]["mean"]), "| 测试集类数", tot[3])

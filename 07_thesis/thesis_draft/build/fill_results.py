@@ -21,6 +21,7 @@ import re
 import shutil
 import subprocess
 import sys
+from decimal import Decimal, ROUND_HALF_UP
 
 import numpy as np
 
@@ -110,16 +111,26 @@ class Data(object):
         return {s: sorted(v) for s, v in out.items()}
 
 
+def f3(x, sign=False):
+    """全表统一的舍入：四舍五入到三位小数（先取 6 位消去浮点误差，0.5425 -> 0.543）。"""
+    d = Decimal(repr(round(float(x), 6))).quantize(Decimal('0.001'), rounding=ROUND_HALF_UP)
+    return ('%+.3f' if sign else '%.3f') % d
+
+
+def pm(vals):
+    return '%s±%s' % (f3(np.mean(vals)), f3(np.std(vals, ddof=1))) if len(vals) > 1 else f3(vals[0])
+
+
 def resolve(data, source, fmt):
     parts = source.split('|')
     fn = parts[0]
-    if fn == 'sim':
+    if fn in ('sim', 'simpm'):       # simpm：均值±标准差，取 report.json 的逐种子值
         _, _, net, k, who = parts
         if not data.sim:
             raise Missing('未给换仿真器结果 json')
         for row in data.sim['table']:
             if row['net'] == net and int(row['k']) == int(k) and who in row:
-                return '%.3f' % row[who]
+                return pm(list(row[who + '_seeds'].values())) if fn == 'simpm' else f3(row[who])
         raise Missing('换仿真器结果中没有 %s k=%s %s' % (net, k, who))
     if fn == 'ref_at_time':          # 判无效时所用的参照均值，记录在表的说明文字里
         table, seed = parts[1], parts[2].split('=', 1)[1]
@@ -130,7 +141,7 @@ def resolve(data, source, fmt):
             m = re.search(r'_s%s key=\S+ none_class=[\d.]+ \(n=\d+\) ref_plain_mean=([\d.]+)' % seed, f.read())
         if not m:
             raise Missing('没有种子 %s 的参照记录' % seed)
-        return '%.3f' % float(m.group(1))
+        return f3(m.group(1))
     table, filt, col = parts[1], parts[2], parts[3]
     if fn in ('iters', 'maxiter'):
         ck = data.checkpoints(filt)
@@ -156,18 +167,18 @@ def resolve(data, source, fmt):
         if fmt == 'cat':
             return CAT[v] if v in CAT else v
         x = float(v) * (-1 if fn == 'neg' else 1)
-        return ('%+.3f' if fmt == 'sf3' else '%.3f') % x
+        return f3(x, fmt == 'sf3')
     vals = data.seeds(table, filt, col)
     if fn == 'nseed':
         return {'cn': CN, 'en': EN}[fmt][len(vals)] if fmt in ('cn', 'en') else str(len(vals))
     if fn == 'mean':
-        return '%.3f' % np.mean(vals)
+        return f3(np.mean(vals))
     if fn == 'meanpm':
-        return '%.3f±%.3f' % (np.mean(vals), np.std(vals, ddof=1)) if len(vals) > 1 else '%.3f' % vals[0]
+        return pm(vals)
     if fn == 'range':
-        return '%.3f–%.3f' % (min(vals), max(vals))
+        return '%s–%s' % (f3(min(vals)), f3(max(vals)))
     if fn in ('max', 'min'):
-        return '%.3f' % {'max': max, 'min': min}[fn](vals)
+        return f3({'max': max, 'min': min}[fn](vals))
     raise KeyError('未知取数函数 ' + fn)
 
 
@@ -469,7 +480,7 @@ def consistency(reg, values, figd):
             continue
         n += 1
         fv = float(np.mean([r[cols.index(parts[3])] for r in figd['fig5_1_capability'][net]]))
-        if '%.3f' % fv != '%.3f' % num(v):
+        if f3(fv) != '%.3f' % num(v):
             bad.append('图 5-1 与 %s 不一致：图 %.3f，表/文 %s' % (k, fv, v))
     return n, bad
 

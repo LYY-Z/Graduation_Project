@@ -73,7 +73,7 @@ D 文件头第 236–242 行的注释给出同样的定义："m_t = healthy-mode
 
 1. 起点：`ctx_hat = ctx.clone()`（真实上下文）；若 `W_P0_DEPDET=1`，改为 `ctx_hat = deploy_context(env, ctx, nact)`，即质量、摩擦、关节零偏三类取标称值（C 第 1059–1061 行）。`W_P0_DEPDET` 默认 0，任务行为 1。
 2. 把最后 16 维（电机强度项）整体替换为检测器的输出：`ctx_hat[:, -nact:] = dets[0].context_entries()`（C 第 1066–1067 行）。
-3. `context_entries()`（D 第 334–336 行）：被置标志的电机取 **−5.0**，其余取 **0.0**。按训练配置的强度范围 [0.8, 1.2] 做归一化（−1 + 2·(x − 0.8)/0.4）时，0.0 对应标称强度 1.0，−5.0 对应强度 0；这与 `dep` 模式下 `deploy_context` 给健康电机和失效电机的值相同（P 第 160–162 行的算式代入同一范围所得；范围取自 `FACT_CHECK_CODE.md` B13，本轮未另行核对落盘配置中的归一化参数）。
+3. `context_entries()`（D 第 334–336 行）：被置标志的电机取 **−5.0**，其余取 **0.0**。按训练配置的强度范围 [0.8, 1.2] 做归一化（−1 + 2·(x − 0.8)/0.4）时，0.0 对应标称强度 1.0，−5.0 对应强度 0；这与 `dep` 模式下 `deploy_context` 给健康电机和失效电机的值相同（P 第 160–162 行的算式代入同一范围所得；范围取自 `FACT_CHECK_CODE.md` B13，未另行核对落盘配置中的归一化参数）。
 4. 交给网络：
    - 整机网络：`z = ac.encode_context(ctx_hat)`，经上下文编码器后进入策略（C 第 1074 行）。
    - 共享网络：`ac._ls_ctx = ctx_hat`，直接读 30 维向量（C 第 1133–1135 行；条件 `_xcls` 包含 `det` 族模式和 `dep`）。
@@ -95,8 +95,8 @@ D 文件头第 236–242 行的注释给出同样的定义："m_t = healthy-mode
 
 副本树另有两个开关只作用于 `deto`、`deto:D` 的输出（`src/variants/b4_flag_error_eval/source/ca_eval.py` 第 157–163、1082 行；规则在同目录 `flag_edit.py` 文件头）：`W_FLAG_DROP=1` 去掉编号最小的那个标志（漏报），`W_FLAG_SWAP=leg|mirror` 把它移到同腿或镜像腿的电机上（错位）。默认都关。任务行快照 `configs/eval/b4_phase2_jobs.txt` 中这三种各 42 行，模式均为 `deto:0`。
 
-## 4 没有核对的地方
+## 4 本文件的依据
 
-- 没有运行代码，以上全部由读源码和任务行得出。
-- 归一化范围 [0.8, 1.2] 引自已有核对表，本轮没有重新读落盘配置里的上下文缩放参数。
-- "论文各表用哪种模式"由任务行文件推出；每张表具体对应哪些任务行见 `docs/RESULTS_MAP.md`，其中表号一栏尚待论文定稿后填写。
+- 以上全部由读源码和任务行得出。
+- 归一化范围 [0.8, 1.2] 取自 `src/train_tree/source/envs/unitree_go2_cfg.py` 的 `motor_strength_mult_context_scale_min`、`motor_strength_mult_context_scale_max`。
+- "论文各表用哪种模式"由任务行文件推出；每张表具体对应哪些任务行见 `docs/RESULTS_MAP.md`。

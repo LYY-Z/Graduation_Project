@@ -83,8 +83,24 @@
 - INFO 文献表中未被正文引用（不输出）的条目 1 条: jiang2021plr
 - INFO 版面回填 float: shrink gap=210pt para=scale 0.88
 - INFO 版面回填 float: shrink gap=397pt para=scale 0.97
+- INFO 版面回填 float: shrink gap=291pt para=scale 0.91
 - INFO 版面回填 float: fig gap=349pt para=在共享网络上添加两个已有的训练组件——任务归一化
-- Word: 共 50 页
+- Word: 共 49 页
+- INFO 第 6 个数据表一页放不下，在原表第 6 行处断开并加“续表”
+- INFO 文献表中未被正文引用（不输出）的条目 1 条: jiang2021plr
+- INFO 版面回填 float: shrink gap=210pt para=scale 0.88
+- INFO 版面回填 float: shrink gap=397pt para=scale 0.97
+- INFO 版面回填 float: shrink gap=291pt para=scale 0.91
+- INFO 版面回填 float: fig gap=349pt para=在共享网络上添加两个已有的训练组件——任务归一化
+- Word: 共 49 页
+- INFO 第 7 个数据表一页放不下，在原表第 5 行处断开并加“续表”
+- INFO 文献表中未被正文引用（不输出）的条目 1 条: jiang2021plr
+- INFO 版面回填 float: shrink gap=210pt para=scale 0.88
+- INFO 版面回填 float: shrink gap=397pt para=scale 0.97
+- INFO 版面回填 float: shrink gap=291pt para=scale 0.91
+- INFO 版面回填 float: shrink gap=233pt para=scale 0.92
+- INFO 版面回填 float: fig gap=349pt para=在共享网络上添加两个已有的训练组件——任务归一化
+- Word: 共 49 页
 - 已导出 thesis_draft_v5c.pdf
 - 已生成 thesis_draft_v5c.docx
 - INFO ack.md 不在源稿目录，使用 thesis_draft/ 下的版本

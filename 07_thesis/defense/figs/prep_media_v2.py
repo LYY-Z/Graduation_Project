@@ -55,6 +55,7 @@ def main():
         (u"髋", INK, (1345, 395), "mb", (1345, 405), (1345, 520)),
         (u"大腿", INK, (1640, 455), "lm", (1630, 462), (1462, 578)),
         (u"小腿（失效）", RED, (1650, 745), "lm", (1640, 750), (1512, 750)),
+        (u"小腿（失效）", RED, (1450, 1090), "lm", (1440, 1085), (1300, 905)),   # 左前小腿
         (u"轮", INK, (1720, 890), "lm", (1710, 895), (1612, 895)),
     ]
     for t, col, (tx, ty), anc, a, b in labels:
@@ -70,9 +71,15 @@ def main():
 
     # 三联帧（2960 x 640）：V1（r2 版）末帧作第 6 页的视频封面，V6 末帧作 B15d 的视频封面，V4 末帧放备用页
     import cv2
-    for src, dst in (("V1_k3main_r2_lastframe.png", "V1_poster.jpg"), ("V4_k2_lastframe.png", "V4_last.jpg"),
-                     ("V6_k4_example_lastframe.png", "V6_last.jpg")):
+    for src, dst in (("V1_k3main_r2_lastframe.png", "V1_poster.jpg"), ("V4_k2_lastframe.png", "V4_last.jpg")):
         save(op(src).resize((2590, 560), Image.LANCZOS), dst)
+    # B15d：带网络名称的新版短片（2960 x 816，第 3.9 版起），取末帧作封面
+    cap = cv2.VideoCapture(os.path.join(SRC, "V6_k4_example_labeled.mp4")); fr = None
+    cap.set(cv2.CAP_PROP_POS_FRAMES, int(cap.get(cv2.CAP_PROP_FRAME_COUNT)) - 5)
+    ok, fr = cap.read(); cap.release()
+    if not ok or fr.shape[:2] != (816, 2960):
+        raise RuntimeError("读不到 V6 新版短片")
+    save(Image.fromarray(fr[:, :, ::-1]).resize((2590, 714), Image.LANCZOS), "V6_last.jpg")
     # B15e：失效 2 个、3 个电机的示例，三种网络不带字的末帧裁成 3:2 后拼成三联
     for v, dst in (("V7_k2_example", "V7_last.jpg"), ("V8_k3_example", "V8_last.jpg")):
         tri = Image.new("RGB", (2960, 640), "white")

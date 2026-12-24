@@ -352,7 +352,8 @@ def parse_blocks(md):
             para.append(st); continue
         m = RE_IMG.match(st)
         if m:
-            flush(); blocks.append(('img', m.group(1), m.group(2), m.group(4))); i += 1; continue
+            flush(); ms = re.search(r'scale=([0-9.]+)', st)
+            blocks.append(('img', m.group(1), m.group(2), m.group(4), float(ms.group(1)) if ms else 1.0)); i += 1; continue
         m = RE_TBLCAP.match(st)
         if m:
             flush()
@@ -547,7 +548,7 @@ def first_pass(ctx, chapters):
                 ne += 1
                 ctx.disp.append(b[1])
                 if b[2]:
-                    ctx.labels[b[2]] = '式（%s-%d）' % (num, ne)
+                    ctx.labels[b[2]] = '式 (%s-%d)' % (num, ne)
 
 
 def _pandoc_math(exprs, delim):
@@ -564,7 +565,9 @@ def _pandoc_math(exprs, delim):
     out = os.path.join(tmp, 'm.docx')
     with io.open(src, 'w', encoding='utf-8') as f:
         for m in uniq:
-            f.write('%s%s%s\n\n' % (delim, re.sub(r'\s+', ' ', m), delim))
+            t = re.sub(r'\s+', ' ', m)                      # 数集、区间的逗号后加窄空格
+            t = re.sub(r'(?<=[0-9]),(?=[0-9])|(?<=[0-9]),(?=\\dots)|(?<=\\dots),(?=[0-9])|(?<=\\pi),(?=\\pi)', r',\\,', t)
+            f.write('%s%s%s\n\n' % (delim, t, delim))
     try:
         subprocess.check_call(['pandoc', '-f', 'markdown', '-t', 'docx', '-o', out, src])
     except Exception as ex:
@@ -627,6 +630,17 @@ def sized_math(om, size):
     return om
 
 
+def no_break(om):
+    """短公式（如 k=4）放进不可断行的 m:box，避免在等号处换行。"""
+    text = ''.join(t.text or '' for t in om.iter(_m('t')))
+    if len(text) <= 18 and re.search('[=<>≤≥∈]', text):
+        box = parse_xml('<m:box xmlns:m="%s"><m:boxPr><m:noBreak m:val="1"/></m:boxPr><m:e/></m:box>' % M_NS)
+        for el in list(om):
+            box[1].append(el)
+        om.append(box)
+    return om
+
+
 def compress_nums(nums):
     nums = sorted(set(nums))
     parts = []
@@ -658,12 +672,16 @@ def fix_quotes(text):
     return ''.join(out)
 
 
+RE_PM_TIMES = re.compile(r'(?<=[0-9A-Za-z\u4e00-\u9fff])[ \u00a0]*([±×])[ \u00a0]*(?=[0-9])')
+
+
 def add_text(p, val, cn, size, bold, italic):
     """中文段落里的引号、破折号、省略号单独成 run，用中文字体渲染。"""
     if cn == 'Times New Roman':
         set_run_font(p.add_run(val), cn=cn, size=size, bold=bold, italic=italic)
         return
     val = re.sub(r'%(?=[\u4e00-\u9fff])', '%\u2009', val)
+    val = RE_PM_TIMES.sub('\u2009\\1\u2009', val)                  # 表内、表注、正文的 ± × 两侧同为窄空格
     val = re.sub(r'(?<=[\u4e00-\u9fff])(?=[+\u2212±][0-9])', '\u2009', val)
     for k, part in enumerate(re.split(r'([\u2018\u2019\u201c\u201d\u2014\u2026]+)', val)):
         if not part:
@@ -764,15 +782,22 @@ def tex_runs(latex):
     return res
 
 
-def emit_inline(ctx, p, text, cn='宋体', size=PT_XIAOSI, bold=None, italic=None, tidy=True, plain=True):
+def emit_inline(ctx, p, text, cn='宋体', size=PT_XIAOSI, bold=None, italic=None, tidy=True, plain=False):
     text = fix_quotes(text)
     if tidy:
         text = tidy_spaces(text)
     toks = tokenize_inline(text)
     for ti, (kind, val) in enumerate(toks):
         if kind == 'text':
+            if ti and toks[ti - 1][0] == 'math':
+                op = toks[ti - 1][1].strip() in ('\\times', '\\pm')
+                val = val.lstrip(' ') if op else re.sub(r'^ (?=[A-Za-z])', '\u2009', val)   # 公式后 Word 另加间距
+            if ti + 1 < len(toks) and toks[ti + 1][0] == 'math' and toks[ti + 1][1].strip() in ('\\times', '\\pm'):
+                val = val.rstrip(' ')
             if val:
                 add_text(p, val, cn, size, bold, italic)
+        elif kind == 'math' and val.strip() in ('\\times', '\\pm'):       # 单独的运算符：普通文字，两侧各一个窄空格
+            set_run_font(p.add_run('\u2009%s\u2009' % ('×' if 'times' in val else '±')), cn=cn, size=size)
         elif kind == 'math':
             om = ctx.omml.get(val)
             runs = tex_runs(val) if plain else None
@@ -793,7 +818,7 @@ def emit_inline(ctx, p, text, cn='宋体', size=PT_XIAOSI, bold=None, italic=Non
                 after = toks[ti + 1][1][:1] if ti + 1 < len(toks) and toks[ti + 1][0] == 'text' else ''
                 if HAN.match(before):
                     set_run_font(p.add_run('\u2009'), cn=cn, size=size)
-                p._p.append(sized_math(om, size))
+                p._p.append(no_break(sized_math(om, size)))
                 if HAN.match(after):
                     set_run_font(p.add_run('\u2009'), cn=cn, size=size)
             else:
@@ -844,8 +869,17 @@ def add_heading(doc, ctx, level, text, numbered_prefix='', page_break=False):
     fmt_par(p, align='center' if level == 1 else 'left', indent_chars=2 if level == 4 else 0,
             keep_next=True, keep_lines=True, page_break_before=page_break)
     if numbered_prefix:          # 编号也用黑体
-        set_run_font(p.add_run(numbered_prefix + '\u2002'), cn='黑体', en='Times New Roman', size=size, bold=True)
+        set_run_font(p.add_run(numbered_prefix + '\u2002'), cn='黑体', en='黑体', size=size, bold=True)
     emit_inline(ctx, p, text, cn='黑体', size=size, bold=True)
+    if style:                    # 标题内的西文与编号同用黑体；写在样式里，目录条目才不会继承
+        srpr = doc.styles[style].element.get_or_add_rPr()
+        for el in srpr.findall(qn('w:rFonts')):
+            srpr.remove(el)
+        srpr.insert(0, parse_xml('<w:rFonts %s w:ascii="黑体" w:hAnsi="黑体" w:eastAsia="黑体" w:cs="黑体"/>'
+                                 % nsdecls('w')))
+        for rpr in list(p._p.iter(qn('w:rPr'))):
+            for el in rpr.findall(qn('w:rFonts')):
+                rpr.remove(el)
     return p
 
 
@@ -855,7 +889,13 @@ RE_RUNIN = re.compile(r'^\s*\*\*[^*]{1,30}\*\*\s*[。：]?\s*$')     # 独占一
 BODY_PITCH = 468          # 正文一行的实测高度（23.4 磅），单位缇
 
 
-def fix_line_height(p):
+RE_TALL = re.compile(r'\\hat|\\mathcal|\\tilde|\\dot|_\{?(?:j|p\b|f\b|\\varphi|\\theta)|\\mathrm\{cmd\}|\\kappa')
+
+
+def fix_line_height(p, text):
+    """正文一律 1.5 倍行距；只有含帽号、下伸下标等会撑高行距的公式的段落改用等高的固定值。"""
+    if not any(RE_TALL.search(m) for m in re.findall(r'\$([^$\n]+)\$', text)):
+        return
     om = p._p.findall(_m('oMath'))
     if om and not any(e for o in om for t in ('f', 'nary', 'eqArr', 'm', 'limLow', 'limUpp', 'rad')
                       for e in [next(o.iter(_m(t)), None)] if e is not None):
@@ -872,8 +912,8 @@ def add_body_par(doc, ctx, text, indent=2, keep_next=False):
     keep_next = keep_next or bool(RE_RUNIN.match(text))           # 小标题不单独落在页末
     p = doc.add_paragraph()
     fmt_par(p, align='justify', indent_chars=indent, keep_next=keep_next)
-    emit_inline(ctx, p, text, plain=all_plain(text))
-    fix_line_height(p)
+    emit_inline(ctx, p, text)
+    fix_line_height(p, text)
     return p
 
 
@@ -888,7 +928,7 @@ def add_note(doc, ctx, text, keep_next=False):
     """图、表下方的“注：……”：五号宋体，不缩进。"""
     p = doc.add_paragraph()
     fmt_par(p, align='justify', indent_chars=0, half_line_space=False, before_pt=0, after_pt=6, keep_next=keep_next)
-    emit_inline(ctx, p, text, size=PT_WU, plain=all_plain(text))
+    emit_inline(ctx, p, text, size=PT_WU)
 
 
 def add_code(doc, lines):
@@ -909,7 +949,7 @@ def find_fig(path):
     return None
 
 
-def add_figure(doc, ctx, caption, path, label, num_text, note_follows=False):
+def add_figure(doc, ctx, caption, path, label, num_text, note_follows=False, scale=1.0):
     fp = find_fig(path)
     p = doc.add_paragraph()
     fmt_par(p, align='center', indent_chars=0, line=1.0, half_line_space=False, before_pt=6, after_pt=0,
@@ -925,6 +965,7 @@ def add_figure(doc, ctx, caption, path, label, num_text, note_follows=False):
         width = min(max_w, w / float(dpi) * 2.54) if dpi and dpi > 150 else max_w
         if h / float(w) * width > max_h:
             width = max_h * w / float(h)
+        width *= scale
         p.add_run().add_picture(fp, width=Cm(width))
     else:
         log('WARN 找不到图片: %s' % path)
@@ -984,7 +1025,8 @@ def _disp(text, ctx):
 
 def _width(s):
     """五号字下的宽度（twips）：汉字与全角 210，西文约 115。"""
-    return sum(210 if ord(c) > 0x2E7F or c in '“”‘’—…' else 115 for c in s)
+    s = RE_PM_TIMES.sub('\u2009\\1\u2009', s)
+    return sum(210 if ord(c) > 0x2E7F or c in '“”‘’—…' else 40 if c == '\u2009' else 115 for c in s)
 
 
 def _min_width(data, ci, ctx):
@@ -1066,10 +1108,7 @@ def _row_flags(row, header):
 
 def _build_table(doc, ctx, data, ncol, widths, title, keep_after, margins=None):
     t = doc.add_table(rows=len(data), cols=ncol)
-    # 一列里只要有一个公式必须用公式对象，整列都用，避免同列两种字形
-    plain = [all(tex_runs(m) is not None for r in data[1:] if ci < len(r)
-                 for m in re.findall(r'\$([^$]+)\$', r[ci])) for ci in range(ncol)]
-    long = len(data) >= 11                        # 长表可跨页（首尾各几行不拆开），跨页后生成续表
+    long = len(data) >= 18                        # 长表可跨页（首尾各几行不拆开），跨页后生成续表
     for ri, row in enumerate(data):
         _row_flags(t.rows[ri], ri == 0)
         for ci in range(ncol):
@@ -1080,7 +1119,7 @@ def _build_table(doc, ctx, data, ncol, widths, title, keep_after, margins=None):
                     keep_next=(ri < len(data) - 1 and (not long or ri < 5 or ri >= len(data) - 4))
                     or (ri == len(data) - 1 and keep_after))
             # 占位键在表内缩小字号，避免撑高表格
-            emit_inline(ctx, p, txt, size=6 if '【待填:' in txt else PT_WU, plain=ri == 0 or plain[ci])
+            emit_inline(ctx, p, txt, size=6 if '【待填:' in txt else PT_WU)
             cell.vertical_alignment = docx.enum.table.WD_CELL_VERTICAL_ALIGNMENT.CENTER
     _tblpr_set(t, widths, title=title, margins=margins)
     for ci in range(ncol):                        # 三线表：顶、底 1.5 磅，表头下 0.75 磅
@@ -1220,8 +1259,8 @@ def _algorithm_box(doc, ctx, number, title, lines, tbl_title):
             level = m.group(1).count('quad')
             ln = ln[m.end():]
         p = cell.paragraphs[0] if k == 0 else cell.add_paragraph()
-        fmt_par(p, align='left', indent_chars=0, line=1.0, half_line_space=False, before_pt=0, after_pt=1,
-                keep_next=False)
+        fmt_par(p, align='left', indent_chars=0, line=1.0, half_line_space=False, before_pt=1, after_pt=2,
+                keep_next=k < len(lines) - 1)      # 整框同页
         if level:
             p.paragraph_format.left_indent = Pt(level * 2 * PT_WU)
         emit_inline(ctx, p, ln, size=PT_WU)
@@ -1250,7 +1289,7 @@ def add_equation(doc, ctx, latex, num_text):
         p._p.append(para)
     else:
         set_run_font(p.add_run(latex), italic=True)
-    set_run_font(t.cell(0, 2).paragraphs[0].add_run(num_text))
+    set_run_font(t.cell(0, 2).paragraphs[0].add_run(num_text), size=PT_WU)      # 编号五号，同学校范例
     _tblpr_set(t, widths, title='eq', margins=0)
 
 
@@ -1317,7 +1356,7 @@ def emit_blocks(doc, ctx, num, blocks, dot_eq=None):
             add_code(doc, b[1])
         elif kind == 'img':
             nf += 1
-            add_figure(doc, ctx, b[1], b[2], b[3], '图 %s-%d' % (num, nf), note_follows=is_note(nxt))
+            add_figure(doc, ctx, b[1], b[2], b[3], '图 %s-%d' % (num, nf), note_follows=is_note(nxt), scale=b[4])
         elif kind == 'tbl':
             if b[1] is not None:
                 nt += 1
@@ -1325,6 +1364,9 @@ def emit_blocks(doc, ctx, num, blocks, dot_eq=None):
                 log('WARN %s 章有无表题的表格' % num)
             add_table(doc, ctx, b[1], b[3], '表 %s-%d' % (num, nt), note_follows=is_note(nxt))
         elif kind == 'alg':
+            if prev == 'tbl':                      # 紧接在表后时与表的底线拉开
+                add_gap(doc)
+                doc.paragraphs[-1]._p.pPr.find(qn('w:spacing')).set(qn('w:line'), '180')
             add_algorithm(doc, ctx, b[1], b[2], b[3])
         elif kind == 'eq':
             ne += 1
@@ -1527,6 +1569,18 @@ def prepare_front(doc):
         tcs = tr.findall(qn('w:tc'))
         lab = ptext(tcs[0]).replace(' ', '').replace('\u3000', '')
         fill_cell(tcs[1], PLACEHOLDER, proto)
+        for p in tcs[1].findall(qn('w:p')):        # 各栏行距、段落标记字号一致：删掉占位再输入时仍为三号
+            ppr = p.find(qn('w:pPr'))
+            sp = ppr.find(qn('w:spacing'))
+            sp.set(qn('w:line'), '600')
+            sp.set(qn('w:lineRule'), 'exact')
+            mark = ppr.find(qn('w:rPr'))
+            for tag in ('w:sz', 'w:szCs'):
+                for el in mark.findall(qn(tag)):
+                    if tag == 'w:sz':
+                        el.set(qn('w:val'), '32')
+                    else:
+                        mark.remove(el)
     # AI 声明基本信息表
     info = tables[1]
     for tr in info.findall(qn('w:tr')):
@@ -1558,9 +1612,9 @@ def style_toc(doc):
                              % (nsdecls('w'), TEXT_WIDTH_TWIPS)))
         # 不贴文档网格：行距仍为 1.5 倍，但按字体行高计算，否则两页多的目录会多出一页零几行
         ppr.append(parse_xml('<w:snapToGrid %s w:val="0"/>' % nsdecls('w')))
-        ppr.append(parse_xml('<w:spacing %s w:before="0" w:after="0" w:line="360" w:lineRule="auto"/>' % nsdecls('w')))
-        ppr.append(parse_xml('<w:ind %s w:leftChars="%d" w:left="%d" w:firstLineChars="0" w:firstLine="0"/>'
-                             % (nsdecls('w'), left * 100, left * 280)))
+        ppr.append(parse_xml('<w:spacing %s w:before="40" w:after="40" w:line="360" w:lineRule="auto"/>' % nsdecls('w')))
+        ppr.append(parse_xml('<w:ind %s w:left="%d" w:firstLineChars="0" w:firstLine="0"/>'
+                             % (nsdecls('w'), left * 280)))
         ppr.append(parse_xml('<w:jc %s w:val="distribute"/>' % nsdecls('w')))
         rpr = st.element.get_or_add_rPr()
         for el in list(rpr):
@@ -1661,18 +1715,32 @@ def keep_dates(p):
             last = nt
 
 
+def url_breaks(head, url):
+    """按 Times New Roman 五号估算：网址接在 head 后面是否超出本行。"""
+    from PIL import ImageFont
+    font = ImageFont.truetype('times.ttf', 210)                  # 放大 20 倍，宽度单位即缇
+    line, room = 0.0, TEXT_WIDTH_TWIPS
+    space = font.getlength(' ')
+    for w in head.split(' '):
+        n = sum(210 if ord(c) > 0x2E7F else font.getlength(c) for c in w)
+        line = n if line and line + space + n > room else line + (space if line else 0) + n
+    return line + space + font.getlength(url) > room
+
+
 def add_references(doc, ctx):
     add_heading(doc, ctx, 1, '参考文献', page_break=True)
     for i, key in enumerate(ctx.cite_order):
         entry = ctx.refs.get(key, '【待补：文献 %s 的著录信息】' % key)
-        # 长网址允许在“/”和“_”后换行，避免两端对齐把该行前面的词拉得很开
-        entry = re.sub(r'(https?://)([^/\s\u4e00-\u9fff【】\[\]]+)([^\s\u4e00-\u9fff【】\[\]]*)',
-                       lambda m: m.group(1) + '\u200b' + m.group(2)
-                       + re.sub(r'([/_.=?-])(?=[^.])', '\\1\u200b', m.group(3)), entry)
-        entry = entry.replace(']//', ']//\u200b')
         p = doc.add_paragraph()
         fmt_par(p, align='justify', indent_chars=0, half_line_space=False, before_pt=3, after_pt=3)
-        emit_inline(ctx, p, '[%d]%s' % (i + 1, entry), cn='楷体', size=PT_WU, tidy=False)
+        entry = '[%d]%s' % (i + 1, entry)
+        m = re.search(r'\s(?=https?://)', entry)
+        if m and url_breaks(entry[:m.start()], entry[m.end():]):   # 网址在本行放不下：只允许在路径的“/”后换行
+            url = re.sub(r'(?<=[^/:]/)(?=[^/])', '\u200b', entry[m.end():])
+            if url_breaks('', entry[m.end():]):                    # 比整行还长的网址：“https://”后也可换行，避免前一行被拉开
+                url = url.replace('://', '://\u200b', 1)
+            entry = entry[:m.end()] + url
+        emit_inline(ctx, p, entry, cn='楷体', size=PT_WU, tidy=False)
         keep_dates(p)
     unused = [k for k in ctx.refs if k not in ctx.cite_order]
     if unused:
@@ -1746,6 +1814,19 @@ def scrub_metadata(path):
             elif info.filename == 'docProps/app.xml':
                 t = data.decode('utf-8')
                 t = re.sub(r'<(Company|Manager)>.*?</\1>', r'<\1></\1>', t, flags=re.S)
+                data = t.encode('utf-8')
+            elif info.filename == 'docProps/custom.xml':      # 范例模板带来的 WPS 用户号、设备号
+                t = data.decode('utf-8')
+                t = re.sub(r'<property\b[^>]*name="(?:KSO|ICV)[^"]*".*?</property>', '', t, flags=re.S)
+                data = t.encode('utf-8')
+            elif info.filename == 'word/settings.xml':
+                t = data.decode('utf-8')
+                t = re.sub(r'<w:docVars>.*?</w:docVars>|<w:docVars\s*/>', '', t, flags=re.S)
+                data = t.encode('utf-8')
+            elif re.match(r'word/(document|header\d*|footer\d*)\.xml$', info.filename):
+                t = data.decode('utf-8')
+                t = re.sub(r'<w:tblCaption\b[^>]*/>', '', t)          # 供 Word 步骤识别表格的标记
+                t = re.sub(r'\sdescr="[^"]*[:\\][^"]*"', ' descr=""', t)   # 本机路径
                 data = t.encode('utf-8')
             z.writestr(info, data)
 
@@ -1861,8 +1942,8 @@ RE_NB_SPACE = re.compile(r'(?<=[0-9]) (?=(?:s|ms|m/s|m|cm|mm|rad/s|rad|kg|N|Hz|d
                          r'|(?<=第) (?=[0-9])'
                          r'|(?<=\]) (?=(?:rad|m|s|kg)(?![A-Za-z]))'
                          r'|(?<=[0-9…],) (?=[0-9…][0-9,… ]{0,12}\})|(?<=\{[0-9],) (?=[0-9…])')
-RE_NB_HYPHEN = re.compile(r'(?:(?<=[图表法]\xa0[0-9])|(?<=[图表法] [0-9])|(?<=[图表法][0-9])|(?<=（[0-9]))-(?=[0-9])|(?<=Go2)-(?=W)')
-RE_NB_GLUE = re.compile(r'(?:(?<=图)|(?<=表)|(?<=算法))(?=[0-9]+-[0-9])|(?<=第)(?=[0-9])')   # Word 自动加的中西文间距处可换行
+RE_NB_HYPHEN = re.compile(r'(?:(?<=[图表法]\xa0[0-9])|(?<=[图表法] [0-9])|(?<=[图表法][0-9])|(?<=[（(][0-9]))-(?=[0-9])|(?<=Go2)-(?=W)')
+RE_NB_GLUE = re.compile(r'(?:(?<=图)|(?<=表)|(?<=算法))(?=[0-9]+-[0-9])|(?<=第)(?=[0-9])|(?<=式)(?=\([0-9]-)')   # Word 自动加的中西文间距处可换行
 
 
 RE_NB_SUB = re.compile(r'(?<=[0-9]-[0-9])(?=（[a-c]）)')

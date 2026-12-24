@@ -1,71 +1,53 @@
-# 论文插图
+# 论文插图（对应 v5p 正文）
 
 ## 重画
 
-    python make_ch345_figs.py            # 全部
-    python make_ch345_figs.py fig5 fig4-1   # 按文件名前缀挑选
+    python make_ch345_figs.py                # 全部
+    python make_ch345_figs.py fig5 fig4-1    # 按文件名前缀挑选
 
-需要 matplotlib ≥ 3.6（中西文字体逐字回退），Windows 字体宋体与 Times New Roman。
+需要 matplotlib ≥ 3.6（中西文字体逐字回退，本机用 conda 环境 py39），Windows 字体宋体与 Times New Roman。
 画布宽 13.97 cm（版心内），合稿时按 1:1 插入，图内最小字号 9 磅（小五号）。输出 600 dpi PNG。
 脚本运行时检查文字是否超出框或画布、是否小于 9 磅，有问题打印 WARN。
 
-网络名称在脚本的 `NAME` 字典里（当前：整机网络 / 对称网络 / 共享网络，取自 `v4_staging/STYLE_NOTES.md`；“失效”“迭代”“部署条件向量”“前后腿标志位”“附加评测集”“判别阈值”等术语同此）；示意图中少数框内文字直接写在各函数里，改名时一并搜索。
+第 5 章的数据图不在本目录直接重画：`build/fill_results.py` 从读数目录取数，写到 `v5_filled/figs/fig_data.json`，并把图画到 `v5_filled/figs/`。合稿时优先取该目录的同名图，本目录里的同名文件是旧版或副本。单独重画时用环境变量指定数据：
 
-## 数据来源
+    set FIG_DATA=<thesis_draft>\v5_filled\figs\fig_data.json
+    set FIG_OUT=<thesis_draft>\v5_filled\figs
 
-数据图的数字全部在 `fig_data.json`，换数据只改该文件。各数字在仓库记录中的出处见 `SOURCES.md` 同名小节。
+网络名称在脚本的 `NAME` 字典里（整机网络 / 对称网络 / 共享网络 / 无前后换位的共享网络），术语以 `v5_staging/STYLE_NOTES.md` 为准；示意图中少数框内文字直接写在各函数里，改名时一并搜索。
 
-| 图文件 | 类型 | 数据 / 依据 |
-|---|---|---|
-| fig1-1_roadmap | 新增，技术路线图 | 论文章节结构，无实验数据 |
-| fig2-2_ppo_loop | 新增，PPO 训练流程 | 第 2 章公式、第 4 章 PPO 超参数表 |
-| fig3-1_robot_motors | 重画 | `fig3_1_fault_example`；编号规则见第 3 章 |
-| fig3-2_dataset_split | 数据图 | `fig3_2_split` |
-| fig3-3_eval_timeline | 重画 | 第 3 章评测流程 |
-| fig3-4_fault_scene | 新增，失效场景示意 | 第 3 章失效模型；机器人侧视为自绘简图，非比例 |
-| fig3-5_train_eval_flow | 新增，训练与评测流程 | 第 3、4 章 |
-| fig4-1_three_policies | 重画 | 第 4 章各网络公式与参数量表 |
-| fig4-2_leg_views | 重画 | 第 4 章视角变换 |
-| fig4-3_system | 新增，系统总体框图 | 第 3 章控制接口、第 4 章训练设置 |
-| fig5-1_capability_map | 数据图 | `fig5_1_capability` |
-| fig5-2_bars10000 | 数据图 | `fig5_2_bars` |
-| fig5-3_longrun | 数据图（两分图同一刻度，纵轴从 0.2 起） | `fig5_3_longrun` |
-| fig5-4_probe_design | 示意 | 试探设计（数字写在脚本内） |
-| fig5-5_probe_result | 数据图 | `fig5_5_probe` |
-| fig5-6_aligned_vs_fixed | 数据图 | `fig5_6_align` |
+## 正文引用的图（13 幅）
 
-其余 fig1_elements、fig2_networks、fig3_funnel、fig4_map、fig5_coverage、fig6–fig9、go2w_joint_map 是论文不引用的旧图，未重画。
+图号由合稿脚本按出现顺序给出；文件名里的序号只是文件名，与图号不一定相同。
 
-数据图的原始记录文件（相对仓库根目录；逐格行号见 `SOURCES.md`）：
+| 图号 | 文件 | 图题 | 类型 | 数据 / 依据 |
+|---|---|---|---|---|
+| 1-1 | fig1-1_roadmap | 技术路线 | 示意 | 论文章节结构，无实验数据 |
+| 3-1 | fig3-1_robot_motors | Go2-W 的 16 个电机编号与失效组合示例 | 示意 | `fig_data.json` 的 `fig3_1_fault_example`；编号规则见第 3 章 |
+| 3-2 | fig3-4_fault_scene | 电机失效场景示意 | 示意 | 第 3 章失效模型；机器人侧视为自绘简图，非比例 |
+| 3-3 | fig3-2_dataset_split | 失效镜像类在各评测集合中的分布 | 数据图（计数） | `fig_data.json` 的 `fig3_2_split`；“其余镜像类”675 类 = 留出集 216 类 + 未使用 459 类 |
+| 3-4 | fig3-3_eval_timeline | 单个评测回合的时间线 | 示意 | 第 3 章评测流程 |
+| 4-1 | fig4-1_three_policies | 三种策略网络结构示意 | 示意 | 第 4 章各网络公式与参数量 |
+| 4-2 | fig4-2_leg_views | 观测对齐的视角重排与无前后换位对照 | 示意 | 第 4 章视角变换 |
+| 4-3 | fig4-3_system | 系统总体框图 | 示意 | 第 3 章控制接口、第 4 章网络与系统实现 |
+| 5-1 | fig5-1_capability_map | 三种网络在开发集上按失效电机数分层的行驶成功率 | 数据图 | 读数 `T01_main10000_values.csv` |
+| 5-2 | fig5-7_survival | 存活率与行驶成功率的分解 | 数据图 | 读数 `T05_b1_values.csv` |
+| 5-3 | fig5-9_behavior | 失效前后三种网络的行为对比 | 仿真画面与曲线 | `07_thesis/media/isaac/showcase/paper_keyframes/`（t = 4、8、15 s 帧，`V1_k3main_steps.csv`） |
+| 5-4 | fig5-3_longrun | 行驶成功率随训练迭代次数的变化 | 数据图 | 读数 `T03_long_values.csv` |
+| 5-5 | fig5-8_flag_delay | 失效标志延迟下的行驶成功率变化 | 数据图 | 读数 `T12_b4_values.csv`，种子 1、2 的均值 |
 
-| 图 | 原始记录 |
-|---|---|
-| 3-2 | `05_experiments/capability_map/cause_analysis_2026-12-07.CN.md` §7.51.1 |
-| 5-1、5-2、5-3 | 同上文件的能力地图、双种子与长训练读数表 |
-| 5-5、5-6 | `05_experiments/capability_map/p34_results_2026-12-18/p34_read_batch1.txt`、`p34_read_batch2.txt`；`04_research/method_design/probe_unseen_combos_2026-12-18.CN.md` §9 |
+读数目录：`05_experiments/final_results/readout_2026-12-23d/`。逐图出处见 `SOURCES.md`。
 
-## 从图内移出的说明（需要写进源稿的图题下“注：”行）
+v5o、v5p 两轮的改动：v5o 重画图 1-1、4-1、4-3、5-3、5-5（尺寸与内容变化见 `07_thesis/_night_review/W2_figs_changelog.md`）；v5p 重画图 3-3，图例“含另行评测的 216 类”改为“含留出集 216 类”，数据与尺寸不变。v5r 重画图 4-1，图内“视角:”改为全角冒号，其余不变。旧图在 `_bak_v5n/`、`_bak_v5o/`、`_bak_v5q/`。
 
-图内不再放说明性长句。合稿脚本把图后紧接的 `注：……` 段落排成五号宋体。建议写法：
+## 脚本能画、正文不引用的图
 
-| 图 | 建议的注 |
-|---|---|
-| 3-2 | 注：各集合以左右镜像等价类为单位划分，每类只评测一个固定的代表组合；集合在实验开始前用固定随机种子一次抽定。 |
-| 3-3 | 注：评测中速度指令在回合内不重采样。 |
-| 3-4 | 注：机器人侧视图为示意，未按比例；只画出两条腿。 |
-| 4-2 | 注：槽位指各类关节量内部的腿顺序；上下文中的 12 个关节零偏和 16 个失效标志同步重排；着色格为本腿所在槽位。 |
-| 5-1 | 注：开发集（357 类），第 10000 次迭代（整机网络取第 9999 次迭代）；各点为该失效电机数下各类行驶成功率的平均；失效电机加被动阻力（η = 0.2 N·m·s/rad，F = 0.5 N·m）。 |
-| 5-2 | 注：柱高为两个种子的均值，圆点为单个种子；开发集，第 10000 次迭代（整机网络取第 9999 次迭代）。 |
-| 5-3 | 注：每条曲线为一次训练；共享网络种子 1 只训练到 14500 次迭代（末点为第 14499 次迭代）；两分图刻度相同，纵轴不从 0 开始。 |
-| 5-5 | 注：每组柱为一次训练（种子 1，10000 次迭代）；“留出乙”表示训练时不给乙折。 |
-| 5-6 | 注：（a）每个组合取训练时未见它的模型的行驶成功率后在集合内平均；（b）浅灰带为 ±0.05。 |
+fig2-2_ppo_loop、fig3-5_train_eval_flow、fig5-2_bars10000、fig5-4_probe_design、fig5-5_probe_result、fig5-6_aligned_vs_fixed。
 
-## 插入新增图的写法
+fig1_elements、fig2_networks、fig3_funnel、fig4_map、fig5_coverage、fig6–fig9（无连字符的旧文件名）、go2w_joint_map 是更早的旧图，本脚本不生成。
 
-    ![技术路线](figs/fig1-1_roadmap.png){#fig:c1-roadmap}
-    ![PPO 训练流程](figs/fig2-2_ppo_loop.png){#fig:c2-ppo}
-    ![电机失效场景示意](figs/fig3-4_fault_scene.png){#fig:c3-scene}
-    ![训练与评测流程](figs/fig3-5_train_eval_flow.png){#fig:c3-flow}
-    ![系统总体框图](figs/fig4-3_system.png){#fig:c4-system}
+## 图注
 
-编号由脚本按出现顺序自动给出，文件名里的序号只是文件名。
+图内不放说明性长句。合稿脚本把图后紧接的 `注：……` 段落排成五号宋体。v5p 中图 4-2、5-1、5-2、5-3、5-4、5-5 有图注，文字以 `v5_staging/ch4.md`、`ch5.md` 为准；图 1-1、3-1 至 3-4、4-1、4-3 无图注。
+
+插入写法：`![图题](figs/文件名.png){#fig:标签}`，标签见 `v5_staging/FIGURE_TABLE_LIST.md`。

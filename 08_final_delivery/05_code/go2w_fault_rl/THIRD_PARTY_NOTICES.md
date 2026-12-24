@@ -12,6 +12,8 @@
 | robot_lab 的 Go2-W 参考设置 | 同上 | Apache-2.0 | 同上 | `src/*/source/envs/go2w_assets.py` 为本项目新写，关节初值、执行器分组等设置参照 robot_lab |
 | 辅助力课程（探索阶段对照，论文不使用） | 参照 VincentYu68/SymmetryCurriculumLocomotion 的做法编写 | 未随附许可证文件，使用前请查阅上游仓库 | — | `src/train_tree/source/algs/gram/yu_assist.py` |
 | 优先级采样 PLR（探索阶段对照，论文不使用） | 参照 Prioritized Level Replay（ICML 2021）论文及其官方 `level_sampler.py` 的公式编写 | 未随附许可证文件，使用前请查阅上游仓库 | — | `src/train_tree/source/envs/plr_sampler.py` |
+| 按任务的优势归一化与价值网络层归一化（探索阶段，论文主结果不使用） | 参照论文 TOPPO（Li 等，arXiv 2605.11473）实现 | 参照论文实现，许可证以上游仓库为准 | — | `src/train_tree/source/algs/gram/pan.py` |
+| 随机关节遮蔽（探索阶段对照，论文不使用） | 参照论文 Learning Quadrupedal Locomotion with Impaired Joints Using Random Joint Masking（Kim、Shin、Kim，ICRA 2024）实现 | 参照论文实现，许可证以上游仓库为准 | — | `src/train_tree/source/algs/gram/rjf.py`、`src/eval_tree/source/algs/gram/rjf.py` |
 
 带第三方版权头的文件，文件头均原样保留。
 

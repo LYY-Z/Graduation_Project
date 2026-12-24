@@ -2,7 +2,7 @@
 
 代码的全部可选行为由环境变量控制，默认都关。本文件分四层：发布版训练开关（逐个对着代码查过位置和默认值）、各网络的组合、评测侧开关、全部开关的机器清单。
 
-核对深度说明：第 1 节每个开关都在代码里找到了读取语句并核对了默认值（"位置"列）；"含义"一列，标 ★ 的两项本轮逐行读了实现，其余的含义取自读取语句处的代码注释和整理方案，没有逐行重读实现。
+核对方式：第 1 节每个开关都在代码里找到了读取语句并核对了默认值（"位置"列）；"含义"一列，标 ★ 的两项逐行读了实现，其余的含义取自读取语句处的代码注释和整理方案。
 
 路径缩写：**W** = `src/train_tree/source`，**E** = `src/eval_tree/source`，**A1** = `src/variants/a1_fair_control_train/source`。
 
@@ -15,33 +15,33 @@
 | `GRAM_FF_KP` | 未设置（用默认）；消融 `lsckp` 用 `0.25,0.20,0.20,0.10,0.25` | `0.30,0.25,0.25,0.10,0.10` | W/envs/fault_family.py:147 | 失效电机数为 0–4 的概率 |
 | `GRAM_FF_WHOLELEG` | 未设置（用默认） | `0.05` | W/envs/fault_family.py:149 | 以该概率改为整条腿失效 |
 | `GRAM_HEAD_PEN` | 1 | 0 | W/envs/unitree_go2_custom_env.py:341 | 头部触地计入不期望接触惩罚（仅训练） |
-| `GRAM_DEP_TRAIN` | 1 | 0 | W/algs/gram/gram_on_policy_runner.py:538–543 | 行动网络读部署条件向量（`d1_train.deploy_context`） |
+| `GRAM_DEP_TRAIN` | 1 | 0 | W/algs/gram/gram_on_policy_runner.py:538–543 | 策略网络读部署条件向量（`d1_train.deploy_context`） |
 | `GRAM_PASSIVE_RAND` | `0.2,0.5` | 空（关） | W/envs/fault_family.py:289–297 | 失效关节的被动阻力：每回合抽黏性系数 c~U[0, 0.2] N·m·s/rad、摩擦力矩 F~U[0, 0.5] N·m，从失效时刻起写入 PhysX 关节摩擦 |
 | `GRAM_PASSIVE_CORNER` ★ | `0.30` | `0` | W/envs/fault_family.py:293；W/algs/gram/d1_train.py:51–69 | 见下 |
 | `GRAM_NORM_RESUME_COUNT` ★ | 1 | 0 | W/algs/gram/gram_on_policy_runner.py:323–328 | 见下 |
 | `GRAM_CLIP_FIX` | 1 | 0 | W/algs/gram/gram_ppo.py:565；W/algs/gram/clipfix.py | 修正梯度裁剪只在进程首个小批量生效的问题：每个小批量、每组参数都裁剪 |
 | `GRAM_GRADNORM_LOG` | 1 | 0 | W/algs/gram/gram_ppo.py:567 | 只记录裁剪前的梯度范数，不改变训练 |
 | `GRAM_SAVE_EVERY` | 500（早期 10000 次迭代的运行为 2500） | 配置里的 `save_interval` | W/algs/gram/gram_on_policy_runner.py:58 | 存档间隔 |
-| `GRAM_MIRROR_AVG` | 1（对称网络、公平对照） | 0 | W/algs/gram/gram_actor_critic.py:115 | 动作均值取原输入与镜像输入两次前向的平均 |
+| `GRAM_MIRROR_AVG` | 1（对称网络、统一输入对称网络） | 0 | W/algs/gram/gram_actor_critic.py:115 | 动作均值取原输入与镜像输入两次前向的平均 |
 | `GRAM_SIGMA_TIE` | 1（对称网络） | 0 | W/algs/gram/gram_actor_critic.py:159 | 左右镜像的电机共用探索噪声参数（8 个） |
 | `GRAM_LEGSHARE` | 1（共享网络及其消融） | 0 | W/algs/gram/gram_actor_critic.py:106；W/algs/gram/legshare.py | 四条腿共用一个网络 |
 | `GRAM_LS_FIXED` | 1（消融：无前后换位） | 0 | W/algs/gram/legshare.py:80 | 只取消后腿输入（观测与条件向量）的前后换位；左右镜像、前后腿标志位、输出映射和归一化统计不变 |
-| `GRAM_LS_NOBIT` | 1（消融：无前后标志） | 0 | W/algs/gram/legshare.py:90 | 前后腿标志位对四条腿都置 0 |
-| `GRAM_ACT_RAW30` | 1（公平对照） | 0 | A1/algs/gram/gram_actor_critic.py；E/algs/gram/gram_actor_critic.py:97–101 | 行动网络直接读 [53 维观测, 30 维部署条件向量]；要求同时开 `GRAM_MIRROR_AVG`。**训练代码树 W 里没有这个开关** |
-| `GRAM_SIGMA_TYPE` | 1（公平对照） | 0 | A1 同上；E/algs/gram/gram_actor_critic.py:170–173 | 探索噪声按关节类型取 4 个参数；与 `GRAM_SIGMA_TIE` 互斥（断言）。**W 里没有** |
+| `GRAM_LS_NOBIT` | 1（消融：无前后腿标志位） | 0 | W/algs/gram/legshare.py:90 | 前后腿标志位对四条腿都置 0 |
+| `GRAM_ACT_RAW30` | 1（统一输入对称网络） | 0 | A1/algs/gram/gram_actor_critic.py；E/algs/gram/gram_actor_critic.py:97–101 | 策略网络直接读 [53 维观测, 30 维部署条件向量]；要求同时开 `GRAM_MIRROR_AVG`。**训练代码树 W 里没有这个开关** |
+| `GRAM_SIGMA_TYPE` | 1（统一输入对称网络） | 0 | A1 同上；E/algs/gram/gram_actor_critic.py:170–173 | 探索噪声按关节类型取 4 个参数；与 `GRAM_SIGMA_TIE` 互斥（断言）。**W 里没有** |
 | `GRAM_GO2W_URDF`、`GRAM_GO2W_USD_DIR` | 未设置（用默认路径） | 服务器上的资产路径（本包中为占位路径） | W、E 的 envs/go2w_assets.py:25–29 | 机器人 URDF 与 USD 目录 |
 
-### `GRAM_PASSIVE_CORNER`（★ 本轮核实）
+### `GRAM_PASSIVE_CORNER`（★ 已核实）
 
 - 只在 `GRAM_PASSIVE_RAND` 打开时被读取，作为 `PassiveRes` 的 `p_corner` 参数（W/envs/fault_family.py:293，默认 `"0"`）。
 - `PassiveRes.new_episode`（W/algs/gram/d1_train.py:61–69）在每个环境复位时：先抽 c = U[0,1]×cmax、F = U[0,1]×Fmax；再对**本回合含失效**的环境以概率 `p_corner` 把 (c, F) 改为恰好 (cmax, Fmax)。无失效的回合不受影响。
 - 取 0.30、`GRAM_PASSIVE_RAND=0.2,0.5` 时：含失效的回合有 30% 取阻力上界 (0.2, 0.5)，其余 70% 在 [0, 0.2]×[0, 0.5] 内均匀抽取。评测固定用上界（任务行 `W_P0_PASSIVE=0.2,0.5`）。
 - 启动时日志打印 `[PASSIVE] ... in faulted episodes with prob 0.3 exactly (0.2, 0.5)`。
 
-### `GRAM_NORM_RESUME_COUNT`（★ 本轮核实）
+### `GRAM_NORM_RESUME_COUNT`（★ 已核实）
 
 - 只在 `GRAMOnPolicyRunner.load()` 里被读取（W/algs/gram/gram_on_policy_runner.py:323–328），也就是**只有加载检查点时才起作用**。
-- 作用：加载观测归一化器的状态后，把行动网络与价值网络两个归一化器的样本计数 `count` 设为 `检查点迭代数 × 每环境每迭代步数 × 环境数`。代码注释写的原因：检查点里没有保存计数，续训时归一化统计会被前几次采样重新估计；设置计数后续训等同于未中断。
+- 作用：加载观测归一化器的状态后，把策略网络与价值网络两个归一化器的样本计数 `count` 设为 `检查点迭代数 × 每环境每迭代步数 × 环境数`。代码注释写的原因：检查点里没有保存计数，续训时归一化统计会被前几次采样重新估计；设置计数后续训等同于未中断。
 - 训练入口只在 `agent_cfg.resume` 为真时调用 `load()`（W/train.py:93–99）。论文的训练都是从头训练（启动命令里没有续训参数，见 `configs/run_samples/launch_headers/`），所以这个开关虽然被设为 1，对这些训练**不起作用**；仅当训练崩溃后续训时才有影响。
 - 评测代码树 E 的 `gram_on_policy_runner.py` 里没有这个开关（评测时归一化器处于 `eval()` 状态，不更新统计）。
 
@@ -54,13 +54,13 @@
 | 整机网络 | 无 | 无 | train_tree | `configs/networks/whole_body.env` |
 | 对称网络 | `GRAM_MIRROR_AVG=1 GRAM_SIGMA_TIE=1` | `GRAM_MIRROR_AVG=1 W_P0_MAVG_DEP=1` | train_tree | `mirror.env` |
 | 共享网络 | `GRAM_LEGSHARE=1` | `GRAM_LEGSHARE=1` | train_tree | `leg_shared.env` |
-| 公平对照 | `GRAM_MIRROR_AVG=1 GRAM_ACT_RAW30=1 GRAM_SIGMA_TYPE=1` | `GRAM_MIRROR_AVG=1 W_P0_MAVG_DEP=1 GRAM_ACT_RAW30=1 GRAM_SIGMA_TYPE=1` | train_tree + a1 副本 | `mirror_fair.env` |
+| 统一输入对称网络 | `GRAM_MIRROR_AVG=1 GRAM_ACT_RAW30=1 GRAM_SIGMA_TYPE=1` | `GRAM_MIRROR_AVG=1 W_P0_MAVG_DEP=1 GRAM_ACT_RAW30=1 GRAM_SIGMA_TYPE=1` | train_tree + a1 副本 | `mirror_fair.env` |
 | 无前后换位 | `GRAM_LEGSHARE=1 GRAM_LS_FIXED=1` | `GRAM_LS_FIXED=1 GRAM_LEGSHARE=1` | train_tree | `unaligned.env` |
-| 无前后标志 | `GRAM_LEGSHARE=1 GRAM_LS_NOBIT=1` | `GRAM_LS_NOBIT=1 GRAM_LEGSHARE=1` | train_tree | `no_indicator.env` |
+| 无前后腿标志位 | `GRAM_LEGSHARE=1 GRAM_LS_NOBIT=1` | `GRAM_LS_NOBIT=1 GRAM_LEGSHARE=1` | train_tree | `no_indicator.env` |
 
 依据：前四行与 18 个训练的启动日志开头逐项相同（`configs/run_samples/launch_headers/*.head.txt`，其中 8 个与 `configs/networks/*.env` 做了程序比对）；评测前缀取自 `scripts/queue_control/qctl.sh` 的 `setnet()`。后两行（两种消融）与 5 个训练的启动日志开头逐项相同，评测前缀与读点任务行相同。
 
-**评测必须带上与训练一致的网络开关。** 公平对照漏掉两个新开关时检查点形状不符、加载报错；对称网络漏掉 `GRAM_MIRROR_AVG` 时参数形状与整机网络相同，**不报错**，但按整机网络前向。
+**评测必须带上与训练一致的网络开关。** 统一输入对称网络漏掉两个新开关时检查点形状不符、加载报错；对称网络漏掉 `GRAM_MIRROR_AVG` 时参数形状与整机网络相同，**不报错**，但按整机网络前向。
 
 ## 3 评测侧开关（论文评测任务行中出现的）
 
@@ -75,7 +75,7 @@
 | `W_P0` | 1 | 0 | 151 | 启用 `dep` 模式与分窗统计 |
 | `W_P0_PASSIVE` | `0.2,0.5`；敏感性评测 `0,0`、`0.4,1.0` | 空 | 155 | 失效关节被动阻力 (c, F)，失效时刻起固定 |
 | `W_P0_DEPDET` | 1 | 0 | 156 | 检测器类模式以部署条件向量为起点 |
-| `W_P0_MAVG_DEP` | 1（对称网络、公平对照） | 0 | 1140 | 镜像平均网络在 `dep` 模式读部署条件向量 |
+| `W_P0_MAVG_DEP` | 1（对称网络、统一输入对称网络） | 0 | 1140 | 镜像平均网络在 `dep` 模式读部署条件向量 |
 | `W_P0_MIRPAIR` | 1（`P1TW_*` 配对评测行） | 0 | 154 | 组合与其镜像配对评测 |
 | `W_DET`、`W_DET_STAT`、`W_DET_H`、`W_DET_NOISE`、`W_DET_LAG`、`W_DET_MLAG`、`W_DET_SIGMA`、`W_DET_SEED`、`W_DET_FA` | 见 `detector_facts.md` | | 159–176 | 检测器 |
 | `W_TLIM` | 敏感性评测 0.75、1.5 | 1 | 117 | 力矩上限倍率 |
