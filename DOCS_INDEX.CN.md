@@ -20,6 +20,7 @@
 | 结果数字（论文与答辩取数） | [RESULTS_DIGEST.CN.md](05_experiments/final_results/RESULTS_DIGEST.CN.md) |
 | 最终读数（12-23） | [readout_2026-12-23d 总表](05_experiments/final_results/readout_2026-12-23d/H_summary.md)、[全部表格](05_experiments/final_results/readout_2026-12-23d/ALL_TABLES.md) |
 | 换仿真器（MuJoCo）结果 | [RESULTS_sim2sim](05_experiments/sim2sim_mujoco_2026-12-22/RESULTS_sim2sim.CN.md) |
+| 最终交付物汇总 | [08_final_delivery](08_final_delivery/README.md) |
 | 补充统计分析与逐类计数更正 | [补充统计](05_experiments/final_results/favourable_analysis/FAVOURABLE_FINDINGS.CN.md)、[计数更正](05_experiments/final_results/favourable_analysis/CORRECTION_per_class_counts.md) |
 | 毕业论文（撰写中） | [第 5 版源稿](07_thesis/thesis_draft/v5_staging/) |
 | 论文待办 | [TODO_FOR_AUTHOR.md](07_thesis/thesis_draft/v5_staging/TODO_FOR_AUTHOR.md) |

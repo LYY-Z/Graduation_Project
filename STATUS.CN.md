@@ -37,6 +37,7 @@
 |---|---|---|
 | 训练与评测 | 完成（12-23） | [收尾方案](04_research/method_design/thesis_closing_experiments_2026-12-21.CN.md)、[冻结记录](04_research/method_design/closing_plan_reviews/FREEZE_RECORD_2026-12-21.md) |
 | 读数 | 完成；H1、H2 做过独立重算，其余表未做 | [结果摘要](05_experiments/final_results/RESULTS_DIGEST.CN.md)、[总表](05_experiments/final_results/readout_2026-12-23d/H_summary.md) |
+| 最终交付物汇总 | 全部定稿产物的副本集中在 [08_final_delivery](08_final_delivery/README.md) |
 | 论文 | 第 5 版经多轮独立审查（终审内容 89 分、版式 9.0 分）；参考文献已联网核对并修订（49 条）；定稿 v5n 已合稿（48 页，正文 41 页；产物在 `07_thesis/thesis_draft/build/out/`，不入库）；只剩作者填写封面、声明与致谢。[变更记录](07_thesis/thesis_draft/v5_staging/CHANGELOG_v5.md)、[文献核对](07_thesis/thesis_draft/v5_staging/REFS_VERIFY_2026-12-24.md)、[作者待办](07_thesis/thesis_draft/v5_staging/TODO_FOR_AUTHOR.md) |
 | 答辩 PPT 与讲稿 | 定版 v3.8（10 页正式页、25 页备用页，另有 9 页版与 PDF）；讲稿 782 字，估算 4 分 25 秒；第 6 页与备用页 B15d 的视频已嵌入，未经放映验证 | [构建说明](07_thesis/defense/BUILD_NOTES.md)、[独立审查](07_thesis/defense/REVIEW_v3.0.md)、[讲稿](07_thesis/defense/讲稿.md) |
 | 答辩备答材料 | 完成：题库 75 题、关键数字、术语、流程指南、三分钟与一分钟版、本人贡献说明 | `07_thesis/defense/prep/`（已加入 `.gitignore`，不公开） |

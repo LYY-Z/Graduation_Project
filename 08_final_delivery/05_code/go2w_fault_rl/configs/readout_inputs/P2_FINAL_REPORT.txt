@@ -1,0 +1,7 @@
+phase 2 wrap-up 2026-12-22 14:43:43 (written by tmp/g35/readout/p2_final_watch.py; no success rate read)
+RESULT: PASS
+jobs: 140 (flag 126, MSYM lag/fa/det 14); finished 140; failed twice []
+M4 (copy tree re-compare): PASS - diff lines 2 (expected 2: ca_eval.py differs + flag_edit.py only in copy); copy-tree .py md5 list unchanged
+M2 (per-job log check, flag jobs): M2: 126 flag jobs, finished 126, pass 126, fail 0; fail ids -> /path/to/ws/gram_innov/tmp/g35/b4_patch/M2_RERUN.txt
+MSYM lag/fa/det log check: 14/14 ok []
+see also tmp/g35/b4_patch/M2_REPORT.txt and M2_RERUN.txt

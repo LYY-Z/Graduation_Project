@@ -1,0 +1,119 @@
+seed: 1
+device: cuda:0
+num_steps_per_env: 24
+max_iterations: 14500
+empirical_normalization: true
+obs_groups: {}
+clip_actions: null
+save_interval: 5000
+experiment_name: unitree_go2w_custom
+run_name: go2w_r18lsc_s1
+logger: tensorboard
+neptune_project: gram
+wandb_project: gram
+resume: false
+load_run: .*
+load_checkpoint: model_.*.pt
+class_name: OnPolicyRunner
+policy:
+  class_name: GRAMActorCritic
+  init_noise_std: 1.0
+  noise_std_type: scalar
+  state_dependent_std: false
+  actor_obs_normalization: false
+  critic_obs_normalization: false
+  actor_hidden_dims:
+  - 512
+  - 256
+  - 128
+  critic_hidden_dims:
+  - 512
+  - 256
+  - 128
+  activation: elu
+  act_inference_robust: false
+  act_inference_adapt: false
+  history_epinet_apply_bias: false
+  robust_as_zeros: false
+  history_epinet: false
+  adversary_prob: 0.0
+  robust_use_latent_actor: false
+  robust_use_latent_critic: true
+  act_from_context: true
+  init_nn_weights: true
+  use_log_std: true
+  actor_gain: 0.0001
+  critic_gain: 0.0001
+  context_gain: 0.0001
+  adversary_gain: 0.0001
+  history_gain: 0.0001
+  history_epinet_gain: 0.0001
+  history_epinet_prior_gain: 1.0
+  adversary_clamp: 5.0
+  adversary_random_scale: true
+  adversary_random_angle: false
+  adversary_max_scale_start: 0.0
+  adversary_init_noise_std: 1.0
+  num_latent: 8
+  latent_detach_actor: false
+  latent_detach_critic: false
+  no_context_critic: false
+  obs_history_length: 16
+  context_encoder_clamp: false
+  context_encoder_clamp_value: 1.0
+  context_encoder_stochastic: false
+  context_encoder_noise_std: 0.25
+  history_epinet_output_type: base
+  history_epinet_finetune_scale: true
+  history_epinet_finetune_shift: true
+  history_epinet_finetune_min_quantile: 0.9
+  history_epinet_finetune_max_quantile: 0.99
+  history_epinet_finetune_target: 0.01
+  history_epinet_type: mlp_dot
+  history_epinet_input_type: concat
+  history_epinet_dim: 8
+  history_epinet_num_samples: 8
+  history_epinet_coef: 1.0
+algorithm:
+  class_name: GRAMPPO
+  num_learning_epochs: 5
+  num_mini_batches: 4
+  learning_rate: 0.001
+  schedule: adaptive
+  gamma: 0.99
+  lam: 0.95
+  entropy_coef: 0.01
+  desired_kl: 0.01
+  max_grad_norm: 1.0
+  value_loss_coef: 1.0
+  use_clipped_value_loss: true
+  clip_param: 0.2
+  normalize_advantage_per_mini_batch: false
+  rnd_cfg: null
+  symmetry_cfg: null
+alg_name: contextual_rl
+adapt_train_only: true
+robust_train_only: false
+robust_mask_reset_update: false
+collect_data_mix: true
+finetune_iterations: 0
+save_eval_detailed: false
+print_stats: false
+calculate_validation_metrics_only: false
+train_and_finetune: false
+finetune_fresh_start: false
+finetune_w_adversary: false
+num_learning_epochs_finetune: null
+robust_mask_update_every: 1
+adversary_update_every: 10
+history_loss_actions: false
+history_loss_robust_as_zeros: false
+history_loss_adapt_only: false
+history_loss_epinet_separate: true
+history_lr: 0.001
+collect_data_from_context: false
+collect_data_deterministic: true
+uncertainty_metric_full_only: false
+uncertainty_metric_adapt_only: false
+hip_scale_mult: 0.5
+joint_pos_clamp: true

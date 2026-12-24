@@ -1,0 +1,9 @@
+DRIFT CHECK (code drift of the shared training code since the LSC seed-1 run) - written 2026-12-21 by the g35 setup agent
+Result: CONSISTENT (bitwise identical at iteration 500).
+Method: go2w_r18lsc_drift_s1 (new run name; GPU1; started 2026-12-21 14:46) = LSC seed 1 from scratch with the CURRENT code, env identical to go2w_r18lsc_s1's logged GRAM_* env (diff empty),
+  args = tmp/pp_args.txt with --seed 1 and --max_iterations 501 (the old run had 14500; nothing in the code depends on max_iterations, see PRELAUNCH item 2). It saved model_500.pt at iteration 500.
+Compared with the old run runs/unitree_go2w_custom/2026-12-14_00-37-46_go2w_r18lsc_s1/model_500.pt (script tmp/g35/drift_cmp.py):
+  - model_500.pt: 177 tensors (model + optimizer state), keys identical, 0 not bitwise equal, max abs diff 0.
+  - training log, iterations 0..499: 'Mean reward' lines differing 0 / 500, 'Mean episode length' lines differing 0 / 500.
+Side evidence: the git diff text stored in each run dir (gram_wfam_git.diff) differs from the old run's (166 changed lines vs lsc_s1, 145 vs lsc_s2): this is the later default-off switches (GRAM_LS_FIXED, GRAM_FF_HOLDOUT, GRAM_SAVE_AT, ...); they did not change the numbers.
+No old directory was touched; the drift run dir and its log stay (runs/unitree_go2w_custom/*_go2w_r18lsc_drift_s1, runs/_console/go2w_r18lsc_drift_s1.log).
