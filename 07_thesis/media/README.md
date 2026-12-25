@@ -10,6 +10,7 @@
 - `mujoco/`：与 V1 同一失效类（0+8+10）、同一组模型的 MuJoCo 回放 `V1_k3main_mujoco.mp4`，示例回合，结局为速度不达标 / 速度不达标 / 行驶成功；2026-12-24 修正标红后重新渲染，说明见 `mujoco/README.md`。`V1_k3main_mujoco_old_wrongclass.mp4` 标红有误，仅留档。
 - `scripts_v1.4/`：成片 v1.4 与对比短片 `_labeled` 版的本机合成脚本（第 7.6 节）。
 - `scripts_v1.5/`：成片 v1.5 的本机合成脚本（第 7.7 节）。
+- `scripts_v1.6/`：成片 v1.6 的选回合、渲染、合成与核对脚本（第 7.8 节）。
 - `isaac/library_seed1_v1style/`：种子 1 素材库（第 1 版规则和第 1 版画面样式），供独立展示视频取材，不用于答辩主视频。
 
 ## 1. 录制方法
@@ -131,7 +132,8 @@ V3，类 2+4+5+13：指令模 ≥ 0.5 的 85 个里，摔倒 61、成功 18、�
 
 ## 7. `isaac/showcase/`（独立展示视频，第二批）
 
-- 现行成片 `showcase_v1.5_1920x1080.mp4`：1920×1080，30 帧/秒，H.264，无音轨，136 s，约 67.0 MB，版本 v1.5，改动见第 7.7 节，时间轴见 `isaac/showcase/CLIPS.md`。
+- 现行成片 `showcase_v1.6_1920x1080.mp4`：1920×1080，30 帧/秒，H.264，无音轨，175 s，约 75.2 MB，版本 v1.6，改动见第 7.8 节，时间轴见 `isaac/showcase/CLIPS.md`。
+- v1.5 成片 `showcase_v1.5_1920x1080.mp4`（留档，也是合成 v1.6 的输入）：1920×1080，30 帧/秒，H.264，无音轨，136 s，约 67.0 MB，版本 v1.5，改动见第 7.7 节，时间轴见 `isaac/showcase/CLIPS.md`。
 - v1.4 成片 `showcase_v1.4_1920x1080.mp4`（留档，也是合成 v1.5 的输入）：规格与时长相同，改动见第 7.6 节。
 - v1.3 成片 `showcase_1920x1080.mp4`（留档）：1920×1080，30 帧/秒，H.264，无音轨，161 s，约 45 MB，版本 v1.3；旧版留档为 `showcase_v1.2.mp4`、`showcase_v1.1.mp4`、`showcase_v1.0.mp4`。结构：片头 → 问题 → 方法 → 并行评测示意 → 无失效行驶 → 失效 1–3 个电机（共享网络）→ 检测器 → 三种网络对比（失效 2、3、3、4 个电机）→ 结论。第 7.1–7.3 节是 v1.0 和 v1.1 的记录，v1.2、v1.3 的改动见第 7.4、7.5 节。
 - `clips/`：18 个分段文件（带字幕条，可单独使用），清单见 `isaac/showcase/CLIPS.md`；旧分段在 `clips_v1.1/` 和 `clips_v1.2/`。
@@ -233,3 +235,12 @@ V3，类 2+4+5+13：指令模 ≥ 0.5 的 85 个里，摔倒 61、成功 18、�
 - 做法：重新编码第 640–1023 帧（3 个关键帧组，第 21.33–34.13 s），其余 3696 帧的编码数据从 v1.4 原样复制。
 - 脚本：`python scripts_v1.5/build_v15.py <临时目录>`，依赖 `scripts_v1.4/`、`isaac/showcase/clips/` 和 v1.4 成片。`scripts_v1.4/build_v14.py film` 生成的仍是 v1.4。
 - `isaac/showcase/clips/04_method_networks.mp4` 仍是旧版结构图，不单独使用。
+
+### 7.8 v1.6（2026-12-25）
+
+- 在三段 Isaac Lab 对比之后、结论之前插入三段 MuJoCo 画面（第 126–165 s，每段 13 s），依次为失效 2、3、4 个电机，版式与 Isaac Lab 对比段相同，标题和字幕标出"MuJoCo"。总长由 136 s 变为 175 s，其余画面不变。
+- 失效 3 个电机为原有的 V1 回合；失效 2 个和 4 个电机为新录，失效类和模型与 Isaac Lab 的 V7、V6 相同，回合按 `mujoco/SELECTION_RULE.md`"追加"一节选出，两段均为规则第 1 级。
+- 字幕中的总体行驶成功率取自 `05_experiments/sim2sim_mujoco_2026-12-22/results/analysis/report.json`，画面下方的失效组合成功率取自 `05_experiments/final_results/favourable_analysis/out/per_class_dev_10000.csv` 的 MuJoCo 列，均由合成脚本直接读取。
+- 三段都用无字画面重新渲染后叠字，V1 的画面与 `mujoco/V1_k3main_mujoco.mp4` 相同。
+- 编码：v1.5 的第 0–3779 帧和第 3840–4079 帧原样复制；结论页开头 60 帧（静止画面）随新增段重新编码。
+- 脚本（均在 `scripts_v1.6/`）：`pick_mujoco.py`（选回合，在评测服务器上运行）→ `record_episode.py`（重跑并核对，见 `05_experiments/sim2sim_mujoco_2026-12-22/`）→ `render_mujoco.py`（无字渲染）→ `build_v16.py`（合成）→ `check_v16.py`（逐帧核对与抽帧，抽帧在 `check_frames/`）。

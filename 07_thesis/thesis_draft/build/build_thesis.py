@@ -866,7 +866,7 @@ def add_heading(doc, ctx, level, text, numbered_prefix='', page_break=False):
     style = {1: 'Heading 1', 2: 'Heading 2', 3: 'Heading 3'}.get(level)
     p = doc.add_paragraph(style=style) if style else doc.add_paragraph()
     size = {1: PT_XIAOER, 2: PT_SAN, 3: PT_XIAOSAN, 4: PT_XIAOSI}[level]
-    fmt_par(p, align='center' if level == 1 else 'left', indent_chars=2 if level == 4 else 0,
+    fmt_par(p, align='center' if level == 1 else 'justify', indent_chars=2 if level == 4 else 0,
             keep_next=True, keep_lines=True, page_break_before=page_break)
     if numbered_prefix:          # 编号也用黑体
         set_run_font(p.add_run(numbered_prefix + '\u2002'), cn='黑体', en='黑体', size=size, bold=True)
@@ -1612,7 +1612,7 @@ def style_toc(doc):
                              % (nsdecls('w'), TEXT_WIDTH_TWIPS)))
         # 不贴文档网格：行距仍为 1.5 倍，但按字体行高计算，否则两页多的目录会多出一页零几行
         ppr.append(parse_xml('<w:snapToGrid %s w:val="0"/>' % nsdecls('w')))
-        ppr.append(parse_xml('<w:spacing %s w:before="40" w:after="40" w:line="360" w:lineRule="auto"/>' % nsdecls('w')))
+        ppr.append(parse_xml('<w:spacing %s w:before="0" w:after="0" w:line="360" w:lineRule="auto"/>' % nsdecls('w')))
         ppr.append(parse_xml('<w:ind %s w:left="%d" w:firstLineChars="0" w:firstLine="0"/>'
                              % (nsdecls('w'), left * 280)))
         ppr.append(parse_xml('<w:jc %s w:val="distribute"/>' % nsdecls('w')))

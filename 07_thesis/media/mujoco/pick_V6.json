@@ -1,0 +1,40 @@
+{
+ "class_index": 318,
+ "dead": [
+  4,
+  12,
+  14,
+  15
+ ],
+ "robot": 55,
+ "env_id": 31800055,
+ "rule_level": 1,
+ "candidates": 2,
+ "models": {
+  "phc": 2,
+  "msym": 4,
+  "lsc": 4
+ },
+ "cmd": [
+  0.9961186691464687,
+  -0.6083711103802443
+ ],
+ "outcome": {
+  "phc": "slow",
+  "msym": "slow",
+  "lsc": "ok"
+ },
+ "class_success": {
+  "phc": 0.04,
+  "msym": 0.23,
+  "lsc": 0.5
+ },
+ "n_vx": 22,
+ "counts_vx": {
+  "slow/slow/fall": 8,
+  "slow/slow/slow": 6,
+  "slow/fall/fall": 4,
+  "slow/ok/ok": 2,
+  "slow/slow/ok": 2
+ }
+}
