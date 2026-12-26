@@ -24,10 +24,10 @@
 | 最终交付物 | 全部定稿产物的副本集中存放 | [08_final_delivery](08_final_delivery/README.md) |
 | 训练、评测与读数 | 完成（12-23）；H1、H2 做过独立重算，其余表未做 | [收尾方案](04_research/method_design/thesis_closing_experiments_2026-12-21.CN.md)、[冻结记录](04_research/method_design/closing_plan_reviews/FREEZE_RECORD_2026-12-21.md)、[读数目录说明](05_experiments/final_results/README.md) |
 | 论文 | 定稿 v5u：52 页，正文 44 页，参考文献 53 条（中文 7 条）；经多轮独立审查并逐页复看；只剩作者填写封面、声明与致谢 | [待填稿与步骤](08_final_delivery/01_thesis/填写与导出步骤.md)、[变更记录](07_thesis/thesis_draft/v5_staging/CHANGELOG_v5.md)、[作者清单](07_thesis/thesis_draft/v5_staging/TODO_FOR_AUTHOR.md) |
-| 答辩 PPT 与讲稿 | 第 6 版完成（12-26）：15 页正式页、4 页备用页；第 10 页嵌两段对比视频，第 12 页嵌一段 MuJoCo 视频，均设为进页自动播放、循环，**未经放映验证**；页眉有校徽与五项章节导航；封面只剩日期待改；讲稿约 1110 字，各页用时合计 285 秒，已写入演讲者备注 | [目录说明](07_thesis/defense/README.md)、[设计方案](07_thesis/defense/DESIGN_v6.md)、[讲稿](07_thesis/defense/讲稿_v6.md) |
-| 答辩备答材料 | 必练 15 题、问答题库、关键数字、流程指南等内容完成，页码与问答已对齐 PPT 第 6 版（题库 104 题） | `07_thesis/defense/prep/`（本地），副本在 `08_final_delivery/03_defense_prep/` |
+| 答辩 PPT 与讲稿 | 第 9 版为定版（12-26）：13 页正式页、3 页备用页；第 9 页嵌两段对比视频，第 11 页嵌一段 MuJoCo 视频，均设为进页自动播放、循环，**未经放映验证**；封面日期为 2027 年 5 月；讲稿约 930 字，目标不超过 4 分 40 秒，已写入演讲者备注；第 6、7、8 版为历史版本 | [目录说明](07_thesis/defense/README.md)、[设计方案](07_thesis/defense/DESIGN_v9.md)、[讲稿](07_thesis/defense/讲稿_v9.md) |
+| 答辩备答材料 | 必练 15 题、问答题库、关键数字、流程指南等内容完成，页码与问答已对齐 PPT 第 9 版（题库 120 题） | `07_thesis/defense/prep/`（本地），副本在 `08_final_delivery/03_defense_prep/` |
 | 视频与图片 | 展示成片 v1.6（2 分 55 秒）；失效 2、3、4 个电机的三网络对比短片，Isaac Lab 与 MuJoCo 各有一套 | [说明](07_thesis/media/README.md) |
-| 代码包 | MIT 许可证与第三方声明齐全，自检 308 个文件 0 问题；说明文档正按收尾盘点 D1、D2 核对用语；未用包内代码重新训练或评测 | [说明](03_code/go2w_fault_rl/README.md)、[第三方声明](03_code/go2w_fault_rl/THIRD_PARTY_NOTICES.md) |
+| 代码包 | MIT 许可证与第三方声明齐全，自检 308 个文件 0 问题；说明文档的用语已按收尾盘点 D1、D2 核对订正；未用包内代码重新训练或评测 | [说明](03_code/go2w_fault_rl/README.md)、[第三方声明](03_code/go2w_fault_rl/THIRD_PARTY_NOTICES.md) |
 | 科研手册与研究纪实 | 均于 12-26 补写到收尾阶段；纪实已过独立审核并修改，手册经三轮陌生读者试用（67、77、80 分）并逐轮返修到第 8 版 | [手册](02_learning/research_handbook.CN.md)、[纪实](02_learning/research_chronicle_detailed.CN.md) |
 | 收尾盘点 | 12-26 完成，共 84 条：AI 可做 51、需作者决定 20、须作者本人 13。文档类条目已处理；需作者决定和办理的已列入 [MY_TODO](MY_TODO.CN.md) | `07_thesis/_night_review/P6_closing_audit.md`（本地，不入库） |
 | 服务器迁移 | 工作区已拷贝到新位置，核对与重跑结果一致；旧位置未删除；旧盘是否已更换待作者确认 | [迁移报告](05_experiments/server_migration_2026-12-24/VERIFY_REPORT.CN.md) |
@@ -39,8 +39,11 @@
 
 | 日期 | 决定 |
 |---|---|
-| 12-26 | 答辩 PPT 出第 6 版并设为定版。原因：作者否定第 5.1 版（内容空、版式单调）；第 6 版按作者提供的优秀参考稿重新设计，先做样张再铺开。[设计方案](07_thesis/defense/DESIGN_v6.md) |
-| 12-26 | 另有一份 15 页主讲、6 页隐藏备答的外来答辩稿，由作者放入 `08_final_delivery/02_defense/其他agent_PPT/`，只作参考，不是定版。归档中“仅在本地”的说法不再成立；该目录是否留在公开仓库由作者决定 |
+| 12-26 | 答辩 PPT 改用第 9 版并设为定版（13 页正式页、3 页备用页），取代第 8 版。原因：作者认为第 8 版过于简单，学术性、正式程度和严谨性不足，要求与第 7 版融合取中；第 9 版以第 7 版的结构与信息量为底，采用第 8 版的规范标题、措辞与数据口径，同一独立评审人按同一标准评分为 85（第 8 版 79，第 7 版 77）。[设计方案与修订要点](07_thesis/defense/DESIGN_v9.md)；评审报告 `P18_deck_v9_review.md`、`P19_speech_v9_listen_review.md` 在 `07_thesis/_night_review/`（本地，不入库） |
+| 12-26 | （作者）含姓名、导师、学院、校徽等个人信息的文件可以进入公开仓库；密码、令牌等凭据仍不得入库 |
+| 12-26 | 答辩 PPT 改为第 8 版（14 页正式页、3 页备用页），取代第 6 版（后由第 9 版取代）。原因：讲稿先行、每页一句结论、五分钟内讲完。[设计方案与修订记录](07_thesis/defense/DESIGN_v8.md) |
+| 12-26 | 答辩 PPT 出第 6 版（后由第 8、9 版取代）。原因：作者否定第 5.1 版（内容空、版式单调）；第 6 版按作者提供的优秀参考稿重新设计，先做样张再铺开。[设计方案](07_thesis/defense/DESIGN_v6.md) |
+| 12-26 | 另有一份 15 页主讲、6 页隐藏备答的外来答辩稿，由作者放入 `08_final_delivery/02_defense/其他agent_PPT/`，只作参考，不是定版。归档中“仅在本地”的说法不再成立；该目录的去留见 [MY_TODO](MY_TODO.CN.md) 第 1 条 |
 | 12-25 | 论文按毕业论文规范写，不按期刊论文的体例；定稿为 v5u。[变更记录](07_thesis/thesis_draft/v5_staging/CHANGELOG_v5.md) |
 | 12-25 | 展示成片只补 MuJoCo 中的表现，其余不动，定为 v1.6。[选片规则](07_thesis/media/mujoco/SELECTION_RULE.md) |
 | 12-24 | （作者）论文、PPT、视频以主结果为主线，只保留属实且必要的部分；局限集中在论文 6.2 节；其余数据原样保留在结果目录，答辩时如实回答 |
@@ -59,6 +62,6 @@
 
 ## 4. 下一步
 
-1. **作者**：按 [MY_TODO.CN.md](MY_TODO.CN.md) 办理。最先处理仓库公开范围、人工智能工具使用声明，以及学校的提交清单与答辩安排。
-2. **AI**：定稿后生成 `08_final_delivery/` 的校验清单并打标签（I3、I4）。已完成：备答材料对齐 PPT 第 6 版；实验记录脱敏整理（G1、G2）；公平对照与消融等 42 个权重已从服务器下载到本机不入库目录 `05_experiments/capability_map/closing_weights_2026-12-26/`，登记表 80 个权重本机齐全、校验值一致（I1）；答辩 PPT 第 6 版已推送（12-26）。
-3. 提交与推送须由作者提出；推送前先完成 MY_TODO 第 1 条。
+1. **作者**：按 [MY_TODO.CN.md](MY_TODO.CN.md) 办理。最先处理人工智能工具使用声明，以及学校的提交清单与答辩安排。
+2. **AI**：`08_final_delivery/` 的校验清单 `MANIFEST.md` 在全部定稿后统一重新生成，并打标签（I3、I4）。已完成：备答材料与入口文档对齐 PPT 第 9 版；实验记录脱敏整理（G1、G2）；公平对照与消融等 42 个权重已从服务器下载到本机不入库目录 `05_experiments/capability_map/closing_weights_2026-12-26/`，登记表 80 个权重本机齐全、校验值一致（I1）；答辩 PPT 第 6 版、第 8 版已推送（12-26，第 8 版提交 `089238e`），第 9 版随本次收尾提交入库。
+3. 提交与推送须由作者提出；推送前检查暂存内容中没有密码、令牌等凭据。

@@ -22,7 +22,7 @@
 环境盘点定位到 Conda 程序 **/opt/miniconda3/bin/conda**。已有环境 **lyy_locoformer_go2w_py311** 用于 LocoFormer。FLAIR 单独建在以下工作空间，项目中集中存放安装缓存和实验产物。软件安装均针对 FLAIR 专用前缀，原有项目与 Conda 基础环境未改动。
 
 ~~~text
-/home/robotic_dog/lyy_ws/flair_reproduction/
+~/lyy_ws/flair_reproduction/
 ├── .conda/lyy_flair_v100_cpu_py310/    正式实验解释器
 ├── requirements-cpu.txt               项目直接依赖
 ├── upstream/                          官方 ZIP、解压后的源码与控制器库

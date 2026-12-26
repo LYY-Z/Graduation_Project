@@ -87,7 +87,7 @@ MUJOCO_LOG.TXT
 07_thesis/thesis_draft/thesis_draft_v*.docx
 07_thesis/thesis_draft/thesis_draft_v*.pdf
 
-# 答辩 PPT 的旧版本与中间产物；定版为第 6 版（答辩PPT_v6.pptx、讲稿_v6.md），不忽略
+# 答辩 PPT 的旧版本与中间产物；定版为第 9 版（答辩PPT_v9.pptx、讲稿_v9.md），不忽略
 07_thesis/defense/render_v*/
 07_thesis/defense/render_v*.jpg
 07_thesis/defense/**/*_backup.*
@@ -95,6 +95,24 @@ MUJOCO_LOG.TXT
 07_thesis/defense/答辩PPT_v6_*
 07_thesis/defense/讲稿_v[0-5]*
 07_thesis/defense/BUILD_NOTES_v[0-5]*
+07_thesis/defense/答辩PPT_v7*
+07_thesis/defense/答辩PPT_v8_part*
+07_thesis/defense/figs/v5/
+07_thesis/defense/figs/media_v5/
+# 第 7 版配图与视频，第 9 版未引用；可由 make_figs_v7_*.py、prep_media_v7_b.py 重新生成
+07_thesis/defense/figs/v7/
+# 第 5 版构建脚本（_v5_1 为第 5.1 版，已入库，不受影响）
+07_thesis/defense/build/*_v5.*
+07_thesis/defense/figs/*_v5.py
+
+# 带标注的短片与成片旧文件；交付副本在 08_final_delivery/04_videos/
+07_thesis/media/isaac/defense_v2/*_labeled*.mp4
+07_thesis/media/mujoco/V*_mujoco_labeled*.mp4
+07_thesis/media/isaac/showcase/showcase_v1.[456]_1920x1080.mp4
+
+# 论文合稿脚本的中间备份
+07_thesis/thesis_draft/build/build_thesis_v5n.py
+07_thesis/thesis_draft/build/fill_results_v5n.py
 
 # 成片核对用的抽帧
 07_thesis/media/scripts_v1.6/check_frames/
