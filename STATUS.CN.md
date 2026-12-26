@@ -1,6 +1,6 @@
 # 当前状态与交接
 
-**更新：2026-12-24。** 文档索引见 [DOCS_INDEX.CN.md](DOCS_INDEX.CN.md)，长期目标见[研究目标与标准](04_research/00_goals_and_standards.CN.md)。12-22 重写前的全文见归档：[STATUS](99_archive/status_history/STATUS_until_2026-12-22.CN.md)、[待办清单](99_archive/status_history/MY_TODO_until_2026-12-22.CN.md)。
+**更新：2026-12-26。** 文档索引见 [DOCS_INDEX.CN.md](DOCS_INDEX.CN.md)，长期目标见[研究目标与标准](04_research/00_goals_and_standards.CN.md)。12-22 重写前的全文见归档：[STATUS](99_archive/status_history/STATUS_until_2026-12-22.CN.md)、[待办清单](99_archive/status_history/MY_TODO_until_2026-12-22.CN.md)。
 
 术语：共享网络（四腿共用）、对称网络（左右对称整机）、整机网络、统一输入对称网络（旧称公平对照网络）。
 
@@ -47,6 +47,9 @@
 | 仓库整理 | 阶段 0、1 已做；后续清理等作者决定 | [整理方案](REPO_CLEANUP_PLAN.CN.md) |
 
 ## 3. 仍然有效的关键决定
+
+- 2026-12-26：针对策略原理与证据展示不足，本地答辩稿改为 15 页主讲、6 页隐藏备答。根据[逐腿策略实现](03_code/go2w_fault_rl/src/train_tree/source/algs/gram/legshare.py)重画控制闭环、视角对齐与共享网络，按[逐类计数](07_thesis/defense/figs/class_counts_10000.csv)和[训练曲线](05_experiments/final_results/readout_2026-12-23d/T03_long_values.csv)区分同预算收益与长期表现。来源放在备注，三段仿真视频嵌入正文。含个人信息的文件留在本地 `Go2W_Academic_Defense/deliver`，原答辩稿与仓库交付包保留。
+- 2026-12-25：按作者要求另做本地五分钟答辩稿 `Go2W_Thesis_Defense.pptx`，14 页主讲、5 页隐藏备答。为解释有限样本下的收益，正文增加[逐类比较](07_thesis/defense/figs/class_counts_10000.csv)、[训练曲线](05_experiments/final_results/readout_2026-12-23d/T03_long_values.csv)与[对照消融](08_final_delivery/01_thesis/论文_待填个人信息.docx)；四电机个例与分层结果分别报告。该稿含个人信息，仅在本地交付，保留仓库内 v5.1 及原交付包。
 
 研究范围与对象
 
