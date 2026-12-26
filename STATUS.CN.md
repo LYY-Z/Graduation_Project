@@ -28,7 +28,7 @@
 | 答辩备答材料 | 必练 15 题、问答题库、关键数字、流程指南等内容完成，页码与问答已对齐 PPT 第 9 版（题库 120 题） | `07_thesis/defense/prep/`（本地），副本在 `08_final_delivery/03_defense_prep/` |
 | 视频与图片 | 展示成片 v1.6（2 分 55 秒）；失效 2、3、4 个电机的三网络对比短片，Isaac Lab 与 MuJoCo 各有一套 | [说明](07_thesis/media/README.md) |
 | 代码包 | MIT 许可证与第三方声明齐全，自检 308 个文件 0 问题；说明文档的用语已按收尾盘点 D1、D2 核对订正；未用包内代码重新训练或评测 | [说明](03_code/go2w_fault_rl/README.md)、[第三方声明](03_code/go2w_fault_rl/THIRD_PARTY_NOTICES.md) |
-| 科研手册与研究纪实 | 均于 12-26 补写到收尾阶段；纪实已过独立审核并修改，手册经三轮陌生读者试用（67、77、80 分）并逐轮返修到第 8 版 | [手册](02_learning/research_handbook.CN.md)、[纪实](02_learning/research_chronicle_detailed.CN.md) |
+| 科研手册与研究纪实 | 均于 12-26 补写到收尾阶段；纪实已过独立审核并修改，手册经三轮陌生读者试用（67、77、80 分）并逐轮返修到第 8 版；12-26 又按答辩 PPT 的迭代经验更新到第 10 版（第 23 章） | [手册](02_learning/research_handbook.CN.md)、[纪实](02_learning/research_chronicle_detailed.CN.md) |
 | 收尾盘点 | 12-26 完成，共 84 条：AI 可做 51、需作者决定 20、须作者本人 13。文档类条目已处理；需作者决定和办理的已列入 [MY_TODO](MY_TODO.CN.md) | `07_thesis/_night_review/P6_closing_audit.md`（本地，不入库） |
 | 服务器迁移 | 工作区已拷贝到新位置，核对与重跑结果一致；旧位置未删除；旧盘是否已更换待作者确认 | [迁移报告](05_experiments/server_migration_2026-12-24/VERIFY_REPORT.CN.md) |
 | 仓库整理 | 阶段 0、1 已做；后续清理等作者决定 | [整理方案](REPO_CLEANUP_PLAN.CN.md) |
@@ -63,5 +63,5 @@
 ## 4. 下一步
 
 1. **作者**：按 [MY_TODO.CN.md](MY_TODO.CN.md) 办理。最先处理人工智能工具使用声明，以及学校的提交清单与答辩安排。
-2. **AI**：`08_final_delivery/` 的校验清单 `MANIFEST.md` 在全部定稿后统一重新生成，并打标签（I3、I4）。已完成：备答材料与入口文档对齐 PPT 第 9 版；实验记录脱敏整理（G1、G2）；公平对照与消融等 42 个权重已从服务器下载到本机不入库目录 `05_experiments/capability_map/closing_weights_2026-12-26/`，登记表 80 个权重本机齐全、校验值一致（I1）；答辩 PPT 第 6 版、第 8 版已推送（12-26，第 8 版提交 `089238e`），第 9 版随本次收尾提交入库。
+2. **AI**：`08_final_delivery/` 的校验清单 `MANIFEST.md` 已按第 9 版重新生成并复核（338 个文件，0 处不符，I3）；定稿标签 `final-2026-12-26` 已打（I4）。已完成：备答材料与入口文档对齐 PPT 第 9 版；实验记录脱敏整理（G1、G2）；公平对照与消融等 42 个权重已从服务器下载到本机不入库目录 `05_experiments/capability_map/closing_weights_2026-12-26/`，登记表 80 个权重本机齐全、校验值一致（I1）；答辩 PPT 第 6 版、第 8 版已推送（12-26，第 8 版提交 `089238e`），第 9 版及收尾修改已推送（12-26，提交 `834b045`）。
 3. 提交与推送须由作者提出；推送前检查暂存内容中没有密码、令牌等凭据。
