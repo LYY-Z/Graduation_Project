@@ -2,7 +2,7 @@
 - 作者与单位：Giulio Turrisi¹, Ozan Pali¹, Luca Oneto², Claudio Semini¹；¹ 意大利技术研究院 IIT（Dynamic Legged Systems Lab），² 热那亚大学 DIBRIS（p.1）。
 - 出处与状态：**预印本**。arXiv 2606.25965v2 [cs.RO]，v1 2026-06-24，v2 2026-06-30（PDF 页边戳 p.1；arXiv abs 页核对）。arXiv 页 Comments / Journal-ref 均为空；PDF 无 "accepted to" 或会议页脚；网页检索（仅用标题与作者名）未找到会议/期刊信息。→ 记 "预印本（版式为 IEEE 双栏会议/Letter 样式，投稿去向未能核实）"。
 - 篇幅与格式：IEEE 双栏，**共 7 页**：正文约 6 页（结论与局限段跨 p.6–7），参考文献 22 条在 p.7；无附录；有补充视频（"The reader is referred to the supplementary video"，p.6）与代码仓库 https://github.com/iit-DLSLab/fault-locomotion-isaaclab（摘要 p.1）。
-- 全文获取与本卡读法：本地 PDF 全文精读（只有 7 页）；txt 存于 `C:/Users/RJ903/AppData/Local/Temp/claude/exemplars_1207/txt/E_2026_moeft.txt`。图 4、5（小提琴图/柱状图）为图片，数值不可读，只读了图注与正文。
+- 全文获取与本卡读法：本地 PDF 全文精读（只有 7 页）；txt 存于 `<本机临时目录>/exemplars_1207/txt/E_2026_moeft.txt`。图 4、5（小提琴图/柱状图）为图片，数值不可读，只读了图注与正文。
 - 为什么选它：类 a（最近的容错足式工作）。它代表"一个很薄的学习类容错论文长什么样"，可对照 RA-L 的 Liu 一文看"最低量"。
 
 ## 1. 研究点（一句话 claim）

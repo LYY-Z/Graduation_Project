@@ -1,0 +1,30 @@
+2026-12-22T13:51:08+0800 start
+2026-12-22T13:51:08+0800 waiting: 126/140 done, 0 failed twice
+2026-12-22T13:53:08+0800 waiting: 127/140 done, 0 failed twice
+2026-12-22T13:55:08+0800 waiting: 128/140 done, 0 failed twice
+2026-12-22T13:57:08+0800 waiting: 128/140 done, 0 failed twice
+2026-12-22T13:59:08+0800 waiting: 129/140 done, 0 failed twice
+2026-12-22T14:01:08+0800 waiting: 130/140 done, 0 failed twice
+2026-12-22T14:03:08+0800 waiting: 131/140 done, 0 failed twice
+2026-12-22T14:05:08+0800 waiting: 132/140 done, 0 failed twice
+2026-12-22T14:07:08+0800 waiting: 133/140 done, 0 failed twice
+2026-12-22T14:09:08+0800 waiting: 134/140 done, 0 failed twice
+2026-12-22T14:11:08+0800 waiting: 135/140 done, 0 failed twice
+2026-12-22T14:13:08+0800 waiting: 136/140 done, 0 failed twice
+2026-12-22T14:15:08+0800 waiting: 137/140 done, 0 failed twice
+2026-12-22T14:17:09+0800 waiting: 137/140 done, 0 failed twice
+2026-12-22T14:19:09+0800 waiting: 137/140 done, 0 failed twice
+2026-12-22T14:21:09+0800 waiting: 137/140 done, 0 failed twice
+2026-12-22T14:23:09+0800 waiting: 137/140 done, 0 failed twice
+2026-12-22T14:25:09+0800 waiting: 137/140 done, 0 failed twice
+2026-12-22T14:27:09+0800 waiting: 137/140 done, 0 failed twice
+2026-12-22T14:29:09+0800 waiting: 137/140 done, 0 failed twice
+2026-12-22T14:31:09+0800 waiting: 137/140 done, 0 failed twice
+2026-12-22T14:33:09+0800 waiting: 137/140 done, 0 failed twice
+2026-12-22T14:35:09+0800 waiting: 137/140 done, 0 failed twice
+2026-12-22T14:37:09+0800 waiting: 137/140 done, 0 failed twice
+2026-12-22T14:39:09+0800 waiting: 138/140 done, 0 failed twice
+2026-12-22T14:41:09+0800 waiting: 139/140 done, 0 failed twice
+2026-12-22T14:43:39+0800 M4: diff lines 2 (expected 2: ca_eval.py differs + flag_edit.py only in copy); copy-tree .py md5 list unchanged
+2026-12-22T14:43:43+0800 M2: M2: 126 flag jobs, finished 126, pass 126, fail 0; fail ids -> /path/to/ws/gram_innov/tmp/g35/b4_patch/M2_RERUN.txt 
+2026-12-22T14:43:43+0800 written P2_FINAL_REPORT.txt: PASS

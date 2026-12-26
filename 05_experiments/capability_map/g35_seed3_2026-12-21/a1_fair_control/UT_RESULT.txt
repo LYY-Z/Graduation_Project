@@ -1,0 +1,202 @@
+A1 fair-control unit tests, run 2026-12-21T15:35:05+08:00 on CPU (no GPU used by the unit tests)
+code trees: live gram_wfam / gram_w (untouched) vs copies gram_wfam_c / gram_w_c; only gram_actor_critic.py differs (see DIFF.patch)
+md5 gram_wfam_c AC: 11756a0b169ac678723f6611e2fc21a7   gram_w_c AC: 7430f4116655e1983f51180b6b8ab8c5
+md5 live gram_wfam AC: 52435b80c892fe5b7479d090ff27442c   live gram_w AC: 717efd2beb7625a4701dd528f33c2d60
+
+==== U1: switches off, live tree vs copy tree (bitwise): dumps built on CPU for plain / MSYM (mirror avg + SIGMA_TIE) / LSC, 30 PPO-style steps each ====
+dumped plain /path/to/ws/gram_innov/tmp/g35/a1/u1/gram_wfam_plain.pt params 1391005 actor 198032
+dumped msym /path/to/ws/gram_innov/tmp/g35/a1/u1/gram_wfam_msym.pt params 1391005 actor 198032
+dumped lsc /path/to/ws/gram_innov/tmp/g35/a1/u1/gram_wfam_lsc.pt params 1401221 actor 208260
+dumped plain /path/to/ws/gram_innov/tmp/g35/a1/u1/gram_wfam_c_plain.pt params 1391005 actor 198032
+dumped msym /path/to/ws/gram_innov/tmp/g35/a1/u1/gram_wfam_c_msym.pt params 1391005 actor 198032
+dumped lsc /path/to/ws/gram_innov/tmp/g35/a1/u1/gram_wfam_c_lsc.pt params 1401221 actor 208260
+dumped plain /path/to/ws/gram_innov/tmp/g35/a1/u1/gram_w_plain.pt params 1391005 actor 198032
+dumped msym /path/to/ws/gram_innov/tmp/g35/a1/u1/gram_w_msym.pt params 1391005 actor 198032
+dumped lsc /path/to/ws/gram_innov/tmp/g35/a1/u1/gram_w_lsc.pt params 1401221 actor 208260
+dumped plain /path/to/ws/gram_innov/tmp/g35/a1/u1/gram_w_c_plain.pt params 1391005 actor 198032
+dumped msym /path/to/ws/gram_innov/tmp/g35/a1/u1/gram_w_c_msym.pt params 1391005 actor 198032
+dumped lsc /path/to/ws/gram_innov/tmp/g35/a1/u1/gram_w_c_lsc.pt params 1401221 actor 208260
+PASS U1[plain] gram_wfam vs gram_wfam_c: state_dict keys+shapes
+PASS U1[plain] gram_wfam vs gram_wfam_c: parameter count
+PASS U1[plain] gram_wfam vs gram_wfam_c: initial weights bitwise
+PASS U1[plain] gram_wfam vs gram_wfam_c: forward mean0 bitwise
+PASS U1[plain] gram_wfam vs gram_wfam_c: forward std0 bitwise
+PASS U1[plain] gram_wfam vs gram_wfam_c: forward ent0 bitwise
+PASS U1[plain] gram_wfam vs gram_wfam_c: forward lp0 bitwise
+PASS U1[plain] gram_wfam vs gram_wfam_c: forward val0 bitwise
+PASS U1[plain] gram_wfam vs gram_wfam_c: forward inf0 bitwise
+PASS U1[plain] gram_wfam vs gram_wfam_c: 30 PPO-style steps: per-step losses bitwise
+PASS U1[plain] gram_wfam vs gram_wfam_c: 30 steps: per-step grad norms bitwise
+PASS U1[plain] gram_wfam vs gram_wfam_c: weights after 30 steps bitwise
+INFO U1[plain] params total 1391005 actor 198032; loss[0] 3.17772102 loss[29] -34.2382431
+PASS U1[msym] gram_wfam vs gram_wfam_c: state_dict keys+shapes
+PASS U1[msym] gram_wfam vs gram_wfam_c: parameter count
+PASS U1[msym] gram_wfam vs gram_wfam_c: initial weights bitwise
+PASS U1[msym] gram_wfam vs gram_wfam_c: forward mean0 bitwise
+PASS U1[msym] gram_wfam vs gram_wfam_c: forward std0 bitwise
+PASS U1[msym] gram_wfam vs gram_wfam_c: forward ent0 bitwise
+PASS U1[msym] gram_wfam vs gram_wfam_c: forward lp0 bitwise
+PASS U1[msym] gram_wfam vs gram_wfam_c: forward val0 bitwise
+PASS U1[msym] gram_wfam vs gram_wfam_c: forward inf0 bitwise
+PASS U1[msym] gram_wfam vs gram_wfam_c: 30 PPO-style steps: per-step losses bitwise
+PASS U1[msym] gram_wfam vs gram_wfam_c: 30 steps: per-step grad norms bitwise
+PASS U1[msym] gram_wfam vs gram_wfam_c: weights after 30 steps bitwise
+INFO U1[msym] params total 1391005 actor 198032; loss[0] 3.17773485 loss[29] -559.075317
+PASS U1[lsc] gram_wfam vs gram_wfam_c: state_dict keys+shapes
+PASS U1[lsc] gram_wfam vs gram_wfam_c: parameter count
+PASS U1[lsc] gram_wfam vs gram_wfam_c: initial weights bitwise
+PASS U1[lsc] gram_wfam vs gram_wfam_c: forward mean0 bitwise
+PASS U1[lsc] gram_wfam vs gram_wfam_c: forward std0 bitwise
+PASS U1[lsc] gram_wfam vs gram_wfam_c: forward ent0 bitwise
+PASS U1[lsc] gram_wfam vs gram_wfam_c: forward lp0 bitwise
+PASS U1[lsc] gram_wfam vs gram_wfam_c: forward val0 bitwise
+PASS U1[lsc] gram_wfam vs gram_wfam_c: forward inf0 bitwise
+PASS U1[lsc] gram_wfam vs gram_wfam_c: 30 PPO-style steps: per-step losses bitwise
+PASS U1[lsc] gram_wfam vs gram_wfam_c: 30 steps: per-step grad norms bitwise
+PASS U1[lsc] gram_wfam vs gram_wfam_c: weights after 30 steps bitwise
+INFO U1[lsc] params total 1401221 actor 208260; loss[0] 3.17768908 loss[29] -356.914551
+U1 RESULT: ALL PASS
+PASS U1[plain] gram_w vs gram_w_c: state_dict keys+shapes
+PASS U1[plain] gram_w vs gram_w_c: parameter count
+PASS U1[plain] gram_w vs gram_w_c: initial weights bitwise
+PASS U1[plain] gram_w vs gram_w_c: forward mean0 bitwise
+PASS U1[plain] gram_w vs gram_w_c: forward std0 bitwise
+PASS U1[plain] gram_w vs gram_w_c: forward ent0 bitwise
+PASS U1[plain] gram_w vs gram_w_c: forward lp0 bitwise
+PASS U1[plain] gram_w vs gram_w_c: forward val0 bitwise
+PASS U1[plain] gram_w vs gram_w_c: forward inf0 bitwise
+PASS U1[plain] gram_w vs gram_w_c: 30 PPO-style steps: per-step losses bitwise
+PASS U1[plain] gram_w vs gram_w_c: 30 steps: per-step grad norms bitwise
+PASS U1[plain] gram_w vs gram_w_c: weights after 30 steps bitwise
+INFO U1[plain] params total 1391005 actor 198032; loss[0] 3.17772102 loss[29] -34.2382431
+PASS U1[msym] gram_w vs gram_w_c: state_dict keys+shapes
+PASS U1[msym] gram_w vs gram_w_c: parameter count
+PASS U1[msym] gram_w vs gram_w_c: initial weights bitwise
+PASS U1[msym] gram_w vs gram_w_c: forward mean0 bitwise
+PASS U1[msym] gram_w vs gram_w_c: forward std0 bitwise
+PASS U1[msym] gram_w vs gram_w_c: forward ent0 bitwise
+PASS U1[msym] gram_w vs gram_w_c: forward lp0 bitwise
+PASS U1[msym] gram_w vs gram_w_c: forward val0 bitwise
+PASS U1[msym] gram_w vs gram_w_c: forward inf0 bitwise
+PASS U1[msym] gram_w vs gram_w_c: 30 PPO-style steps: per-step losses bitwise
+PASS U1[msym] gram_w vs gram_w_c: 30 steps: per-step grad norms bitwise
+PASS U1[msym] gram_w vs gram_w_c: weights after 30 steps bitwise
+INFO U1[msym] params total 1391005 actor 198032; loss[0] 3.17773485 loss[29] -537.47406
+PASS U1[lsc] gram_w vs gram_w_c: state_dict keys+shapes
+PASS U1[lsc] gram_w vs gram_w_c: parameter count
+PASS U1[lsc] gram_w vs gram_w_c: initial weights bitwise
+PASS U1[lsc] gram_w vs gram_w_c: forward mean0 bitwise
+PASS U1[lsc] gram_w vs gram_w_c: forward std0 bitwise
+PASS U1[lsc] gram_w vs gram_w_c: forward ent0 bitwise
+PASS U1[lsc] gram_w vs gram_w_c: forward lp0 bitwise
+PASS U1[lsc] gram_w vs gram_w_c: forward val0 bitwise
+PASS U1[lsc] gram_w vs gram_w_c: forward inf0 bitwise
+PASS U1[lsc] gram_w vs gram_w_c: 30 PPO-style steps: per-step losses bitwise
+PASS U1[lsc] gram_w vs gram_w_c: 30 steps: per-step grad norms bitwise
+PASS U1[lsc] gram_w vs gram_w_c: weights after 30 steps bitwise
+INFO U1[lsc] params total 1401221 actor 208260; loss[0] 3.17768908 loss[29] -356.914551
+U1 RESULT: ALL PASS
+
+==== U2 U3 U4 U5 U7 U9 + INPUT + ROBUST (copy training tree gram_wfam_c) ====
+PASS U2 actor first layer in_features = 53 + 30 = 83 (A1)  | 83
+PASS U2 actor first layer in_features = 53 + 8 = 61 (plain, mirror avg)
+PASS U2 actor parameters A1 = 209,296  | 209296
+PASS U2 actor parameters plain/MSYM = 198,032, LSC = 208,260  | (198032, 198032, 208260)
+INFO actor parameter difference A1 vs LSC: 1036 (0.50 %); plain vs LSC 4.91 %
+INFO whole-model parameters (incl. encoders, critic, log_std, history epinet): plain 1391005 MSYM 1391005 A1 1402257 LSC 1401221
+PASS U2 state_dict keys of A1 differ from MSYM only in actor.0.weight and log_std shape (robust actor / robust_log_std unchanged)  | ['actor.0.weight', 'log_std']
+PASS U2 A1 context_encoder / critic / history_encoder keep their shapes (encoder still exists, feeds the critic)
+PASS U2 fresh A1 model (other seed) differs before loading
+PASS U2 strict load of the saved A1 state_dict; actions identical (bitwise) after reload  | <All keys matched successfully>
+PASS U2 an MSYM checkpoint is rejected by an A1 model (and vice versa): no silent mix-up
+PASS INPUT A1 actor reads cat[normalised obs, ctx] with the 30 context columns bitwise equal to the raw ctx
+PASS INPUT the 30 columns A1 reads == the 30 columns the shared-leg (LSC) actor reads in its own-leg frame (frame FL, bitwise)  | (4, 64, 84)
+PASS INPUT the mirrored branch of A1 reads the left-right mirrored raw ctx (== LSC frame FR columns, bitwise)
+PASS U3[a1] maps are involutions (obs, ctx, action)
+PASS U3[a1] ctx mirror: motor flags swapped FL<->FR, RL<->RR (sign +1), 12 offsets mirrored with hip sign -1
+PASS U3[a1] equivariance |mean(M o, M c) - M mean(o, c)| < 1e-5  | 5.09e-11
+PASS U3[a1] std equivariant: std[M action index] == std
+PASS U3[a1] equivariance with a single FL fault flag  | 4.37e-11
+PASS U3[a1_in] maps are involutions (obs, ctx, action)
+PASS U3[a1_in] ctx mirror: motor flags swapped FL<->FR, RL<->RR (sign +1), 12 offsets mirrored with hip sign -1
+PASS U3[a1_in] equivariance |mean(M o, M c) - M mean(o, c)| < 1e-5  | 5.09e-11
+PASS U3[a1_in] equivariance with a single FL fault flag  | 4.37e-11
+PASS U3[msym] maps are involutions (obs, ctx, action)
+PASS U3[msym] ctx mirror: motor flags swapped FL<->FR, RL<->RR (sign +1), 12 offsets mirrored with hip sign -1
+PASS U3[msym] equivariance |mean(M o, M c) - M mean(o, c)| < 1e-5  | 3.64e-11
+PASS U3[msym] equivariance with a single FL fault flag  | 5.09e-11
+PASS U4[a1] re-randomising the context-encoder weights leaves the action mean bitwise unchanged
+PASS U4[a1] zeroing the context encoder leaves the action mean bitwise unchanged
+PASS U4[a1] history-latent path (act_from_context=False, used by validation) gives the same action (actor reads ctx, not latent)
+PASS U4[a1] flipping one motor flag from healthy to dead changes the action
+PASS U4[a1_in] re-randomising the context-encoder weights leaves the action mean bitwise unchanged
+PASS U4[a1_in] zeroing the context encoder leaves the action mean bitwise unchanged
+PASS U4[a1_in] history-latent path (act_from_context=False, used by validation) gives the same action (actor reads ctx, not latent)
+PASS U4[a1_in] flipping one motor flag from healthy to dead changes the action
+PASS U4[control: MSYM without the switch] changing the encoder DOES change the action
+PASS ROBUST[real config robust_as_zeros=False (separate robust actor, obs only)] mask=1 gives the robust actor output
+PASS ROBUST[real config robust_as_zeros=False (separate robust actor, obs only)] mixed masks: mask-1 rows = robust output, mask-0 rows = adapt output (reads ctx); std shape (N,16)
+INFO robust_log_std shape (16,) log_std shape (4,)
+PASS ROBUST[variant robust_as_zeros=True (robust = same module, 30 zeros)] mask=1 gives the robust actor output
+PASS ROBUST[variant robust_as_zeros=True (robust = same module, 30 zeros)] mixed masks: mask-1 rows = robust output, mask-0 rows = adapt output (reads ctx); std shape (N,16)
+INFO robust_log_std shape (4,) log_std shape (4,)
+PASS U5 ca_eval-style path (set _ma_ctx = ctx, update_distribution) == act_inference_from_mask, bitwise
+PASS U5 the latent z passed by ca_eval is ignored (z=0 gives the same action)
+PASS U5 W_P0_MAVG_DEP-style: _ma_ctx = deployable ctx_hat -> actor reads ctx_hat (== act_inference_from_mask(ctx_hat)); differs from truth
+PASS U5 no raw context -> RuntimeError (no silent fallback to the plain mean)
+PASS U5 wrong batch size of the raw context -> RuntimeError
+INFO other noise tensor: robust_log_std (16,) (only used where robust_mask = 1; unchanged and identical in MSYM / LSC) ; LSC robust_log_std (16,)
+PASS U7 number of learnable noise parameters = 4 (A1)  | 4
+PASS U7 initial log_std equals LSC's initial log_std (bitwise) = log(init_noise_std)  | [0.0, 0.0, 0.0, 0.0]
+PASS U7 type map equals LSC's type_idx element by element  | [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3]
+PASS U7 16-dim std = exp(log_std) per joint type, same for the 4 legs (index T*4+L)
+PASS U7 get_std() has shape (4,); entropy has shape (N,) and equals 4 * sum over types of the per-dim entropy
+PASS U7 enforce_minimum_std keeps shape (4,) and clamps to [log 1e-2, log 10]
+PASS U7 gradient of the log-prob reaches all 4 log_std entries
+PASS U7 GRAM_SIGMA_TYPE together with GRAM_SIGMA_TIE is rejected (assertion)
+PASS U7 invalid combination plain+{'GRAM_ACT_RAW30': '1'} is rejected
+PASS U7 invalid combination lsc+{'GRAM_ACT_RAW30': '1'} is rejected
+PASS U7 invalid combination lsc+{'GRAM_SIGMA_TYPE': '1'} is rejected
+PASS U7 SIGMA_TYPE alone (no RAW30): 4 params, MSYM-style actor 61 inputs
+PASS U7 A1 (both switches): log-prob of an action under (o, c) == log-prob of its mirror under (M o, M c), < 1e-4 (sum over 16 dims)  | 1.91e-06
+PASS U9[a1] policy loss -> encoder gradient is zero/None
+PASS U9[a1] value loss -> encoder gradient is non-zero (encoder still trained through the critic)
+PASS U9[lsc] policy loss -> encoder gradient is zero/None
+PASS U9[mavg] policy loss -> encoder gradient is non-zero (control)
+RESULT: ALL PASS
+
+==== same tests on the copy EVAL tree gram_w_c (its AC file has the same patch) ====
+RESULT: ALL PASS
+
+==== checkpoint of the 20-iteration smoke training ====
+INFO checkpoint keys: 51 ; iter 19 
+INFO actor.0.weight (512, 83) log_std (4,) robust_actor.0.weight (512, 53) robust_log_std (16,)
+PASS CKPT smoke checkpoint has actor.0.weight (512, 83) and log_std (4,); strict load into an A1 model: <All keys matched successfully>
+INFO log_std after 20 iterations [0.02531, 0.02305, 0.02221, 0.04087] (moved from init by 0.04087 )
+
+==== U6 smoke (real code path, GPU1, both run to the end by themselves, no a1-agent process is left) ====
+Training smoke : run go2w_a1_smoke_u6, code tree gram_wfam_c via scripts/run_wfam_c.sh, env = queue msym env without GRAM_SIGMA_TIE + GRAM_ACT_RAW30=1 GRAM_SIGMA_TYPE=1, 512 envs, 20 iterations (tmp/g35/a1/smoke_train.sh).
+  Result: 20 iterations incl. PPO updates and the post-training "Collecting validation data" phase finished; Traceback count 0; checkpoints model_0 / model_10 / model_19 written; console log shows
+  "[RAW30] ... actor input = 53 obs + 30 raw context = 83", "[STYPE] ... 4 parameters per joint type", Context Actor MLP first layer in_features=83; no "[MAVG] no raw context" line.
+  The run directory's gram_wfam_c_git.diff records the A1 change set (provenance of every A1 run).
+Eval smoke     : tmp/g35/a1/eval_smoke.sh = one ca_eval job (dep mode, the env set of an MSYM dev line + the two A1 switches, W_P0_MAVG_DEP=1) from code tree gram_w_c on model_19.pt, 64 envs, output tmp/g35/a1/eval_smoke_out (NOT results/ca).
+  Result: exit 0, json written, Traceback 0. Only the process outcome was checked; the success numbers were not read.
+  U10 evidence in the log: "[CA] W_P0_MAVG_DEP t=249: mirror-averaged actor reads the deployable context; entries differing from the true context 1.0000" (and t=300), actor first layer in_features=83.
+
+==== PPO / runner path audit (code tree gram_wfam_c, line numbers of that tree) ====
+Every place that builds the action distribution goes through GRAMActorCritic.act / act_inference(_from_mask) / update_distribution, i.e. through calculate_latent, which (mirror_avg on) stores the raw 30-dim context in ac._ma_ctx for EVERY call, also when from_context=False:
+  gram_ppo.py 489-495  rollout: actor_critic.act(obs, self.context, ...) -> distribution; evaluate() afterwards overwrites _ma_ctx with the critic context, the distribution is already built (same as MSYM / LSC)
+  gram_ppo.py 522      last_values evaluate (value only)
+  gram_ppo.py 646-652  PPO minibatch: act(obs_batch, context_batch, ...) -> get_actions_log_prob, evaluate, action_mean, action_std, entropy  (the only training update path of contextual_rl)
+  gram_ppo.py 768-769, 799-803, 561-563  parameter-based std handling (log_std / enforce_minimum_std / GSL clamp): shape-agnostic, works with 4 entries
+  gram_ppo.py 812-910 and 1054-1170 (finetune()): update_distribution(obs, encode_context(ctx)) paths; only reached with train_and_finetune (false in the run's agent.yaml, --finetune_iterations 0). With A1 they would raise (stale _ma_ctx of a different batch size) rather than fall back silently.
+  gram_ppo.py 58-59, 176-236, 313, 745-750  optional SYM-aug / teacher / mirror-loss features (not enabled in these runs); all call ac.act, so they would pick up the raw context the same way
+  gram_on_policy_runner.py 85-88 (sets _ma_norm), 678 (alg.act in rollout), 1057 (act_inference_from_mask) and 1160 (act_inference) in the validation / evaluate functions: via calculate_latent (smoke ran the validation phase)
+  gram_on_policy_runner.py 171-174, 561-572, 841, 907: DISTILL / noise-reset / print / get_std().mean(): not used in these runs or shape-agnostic (get_std() has 4 entries, its mean equals the 16-entry mean)
+  clipfix.py 23-35, 99; grad_meas.py; vrho.py; noise_reset.py: parameter-set based, no 16-entry assumption in the paths used
+  ca_eval.py (gram_w_c) 1139-1146: sets ac._ma_ctx (true ctx, or the deployable ctx_hat with W_P0_MAVG_DEP=1 and lat_mode dep) before update_distribution -> A1 reads it; ca_eval.py was NOT changed.
+  ca_eval.py 1124 / 1161 / 1180 (P8 mirror modes mlr, mfb, mlrfb, mll) and 1208 (SWAP) call update_distribution with a mirrored / other context without resetting _ma_ctx: not used by the dev / test lines of this study; with A1 they would read the stale (unmirrored) context. Not changed, not tested.
+
+==== Not covered by these tests ====
+- Bit-for-bit equality of full GPU training logs between live and copy tree was not run (Isaac / CUDA kernels are not deterministic run to run). U1 is done at the network + PPO-step level on CPU, where it is exactly checkable.
+- Learning behaviour of A1 over thousands of iterations is unknown (the 20-iteration smoke only shows the code runs).

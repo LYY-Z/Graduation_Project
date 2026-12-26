@@ -2,7 +2,7 @@
 - 作者与单位：Kaige Liu*, Zhixiang Wang*, Bolin Li, Lijun Zhu（通讯）, Han Ding；华中科技大学人工智能与自动化学院 / 数字制造装备国家重点实验室（*同等贡献；§首页 p.1）。
 - 出处与状态：**已正式发表**。IEEE Robotics and Automation Letters, Vol.10, No.10, Oct 2025, pp.10234–10241, DOI 10.1109/LRA.2025.3598620。核实处：(1) PDF 页眉与脚注 "Received 26 March 2025; accepted 4 August 2025. Date of publication 13 August 2025"（p.1）；(2) Crossref API 返回 container=IEEE Robotics and Automation Letters、卷10期10、页码 10234-10241、基金 NSFC 62173155/52188102。编辑 O. Stasse，副编辑 M. Benallegue（p.1）。
 - 篇幅与格式：IEEE 双栏 RA-L letter，**共 8 页**（10234–10241）：正文到第 8 页上部结论，第 8 页下部与右栏为 20 条参考文献；无附录；有补充视频（DOI 同上）和开源数据集 https://github.com/zhongrenjiexing/GRUFD-FTC.git（p.1 脚注）。即用满了 "6 页 + 2 页超页"。
-- 全文获取与本卡读法：本地 PDF（IEEE Xplore 下载版）全文精读；Eq.(3) 所在 p.4 和表 II–IV 所在 p.5–6 用页面图像核对了被 pdftotext 丢掉的希腊字母与表格。txt 存于 `C:/Users/RJ903/AppData/Local/Temp/claude/exemplars_1207/txt/E_2025_liu_gruftc.txt`。
+- 全文获取与本卡读法：本地 PDF（IEEE Xplore 下载版）全文精读；Eq.(3) 所在 p.4 和表 II–IV 所在 p.5–6 用页面图像核对了被 pdftotext 丢掉的希腊字母与表格。txt 存于 `<本机临时目录>/exemplars_1207/txt/E_2025_liu_gruftc.txt`。
 - 为什么选它：类 d + 类 a。已发表的 RA-L、问题类（腿足关节部分失效、力矩乘系数）与我们最近，且带"模型基自适应律"；重点看它的形式化、**理论的有无**和 8 页怎么排。
 
 ## 1. 研究点（一句话 claim）

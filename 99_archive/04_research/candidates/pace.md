@@ -249,6 +249,6 @@
 ## 附：来源清单
 
 - 论文：arXiv 2509.06342 v2 HTML（分两段抽取）；Crossref `api.crossref.org/works/10.1177/02783649261459628`。
-- 代码：`C:/Users/RJ903/AppData/Local/Temp/claude/3539a96fb9884e79/0bbc2a4c-0f01-4670-a802-983c2a0caf69/scratchpad/dl/pace-sim2real`（提交 7ad0f45），上文路径均相对该根目录。
+- 代码：`<本机临时目录>/dl/pace-sim2real`（提交 7ad0f45），上文路径均相对该根目录。
 - issue（经 `api.github.com` 读取摘要，非原文逐字）：#19、#20、#22、#23、#30、#34、#36；issue 列表至 #16，更早的未读。
 - 查重：UWLab sim2real 文档（uw-lab.github.io/UWLab）、arXiv 2603.15789、2609.36182（TeAR）、2603.01631、2604.10351、2604.11090、2505.14266、2602.16358、2403.16644、2312.17606、2606.21387；MDPI Machines 14(9):1031（带 Stribeck 摩擦的 PACE 扩展，**403，仅见搜索摘要**）。

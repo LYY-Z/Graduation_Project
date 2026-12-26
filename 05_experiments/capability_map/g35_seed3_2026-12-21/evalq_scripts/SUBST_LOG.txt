@@ -1,0 +1,3 @@
+2026-12-21T22:08:03+0800 [subst] INVALID go2w_r18phc_s3 (validity REL+ABS): replacement appended to queue.txt: go2w_r18phc_s5|phc|5|23500|R18PHCS5| | self-check: identical after replacing run name / seed / key
+2026-12-21T22:08:03+0800 [subst] stop go2w_r18phc_s3: kill -INT 1084890 sent (own training, cmdline checked); state/go2w_r18phc_s3.failed touched; backlog eval jobs marked skipped: 9; checkpoints, console log and existing evaluation outputs are kept
+2026-12-21T22:10:33+0800 [subst] loop started

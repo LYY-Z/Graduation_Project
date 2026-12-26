@@ -2,7 +2,7 @@
 - 作者与单位：João P. Hespanha（UC Santa Barbara 电气与计算机工程系）、Daniel Liberzon（UIUC 协调科学实验室）、A. Stephen Morse（Yale 电气工程系）。来自首页。
 - 出处与状态：正式发表。Systems & Control Letters 49(1):49–65，2003。DOI 10.1016/S0167-6911(02)00342-0（首页印有）。性质：作者自称"tutorial, non-technical"的教程式文章（摘要，p.49），没有定理证明。
 - 链接：全文取自 https://www.eng.yale.edu/controls/2003/overcoming.pdf （Yale 工程学院 controls 组网站）；DOI 页 https://doi.org/10.1016/S0167-6911(02)00342-0 为 Elsevier（OpenAlex 标记非开放获取）。UC eScholarship 另有一份 https://escholarship.org/uc/item/7vh7t5n7 （Semantic Scholar 标记 GREEN），本机 curl 被 403 拦截，未取到，不依赖。
-- 全文获取：已读全文。版本 = 期刊版式的 PDF（Elsevier 页眉页脚，页码 49–65，共 17 页，本地 PDF 页 = 期刊页 − 48），由作者所在机构站点提供。与 2003 SCL 原文的权威性关系：版式与页码与正式发表版一致，可视为同一文章；版权/授权条款网页上未写明，本卡只引用不再分发。本地文件：C:/Users/RJ903/AppData/Local/Temp/claude/3539a96fb9884e79/0bbc2a4c-0f01-4670-a802-983c2a0caf69/scratchpad/hespanha/yale.pdf 与 y_R.txt（pdftotext 原始顺序；希腊字母、下标、"–"在提取中丢失，下文引文避开了这些位置）。
+- 全文获取：已读全文。版本 = 期刊版式的 PDF（Elsevier 页眉页脚，页码 49–65，共 17 页，本地 PDF 页 = 期刊页 − 48），由作者所在机构站点提供。与 2003 SCL 原文的权威性关系：版式与页码与正式发表版一致，可视为同一文章；版权/授权条款网页上未写明，本卡只引用不再分发。本地文件：<本机临时目录>/hespanha/yale.pdf 与 y_R.txt（pdftotext 原始顺序；希腊字母、下标、"–"在提取中丢失，下文引文避开了这些位置）。
 - 本卡读法：全文 17 页精读，参考文献只用来核对被点名论文。Safonov 的 unfalsified control（未证伪控制）没有读原文，只记录本文对它的一句指向（见 §4）。
 - 字段 id：NC 自适应 / 切换控制理论（新增邻域）
 

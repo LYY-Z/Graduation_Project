@@ -1,0 +1,21 @@
+DEVIATIONS of the A1 (T3) implementation from the frozen plan text (thesis_closing_experiments_2026-12-21.CN.md), as actually observed. Written 2026-12-21 (B4). Code was NOT changed to match the plan's strings.
+
+1. Log markers (verbatim, from go2w_a1_smoke60 console log and the eval smoke log):
+   [RAW30] GRAM_ACT_RAW30=1: actor input = 53 obs + 30 raw context = 83 (no latent)
+   [STYPE] GRAM_SIGMA_TYPE=1: log_std = 4 parameters per joint type (hip, thigh, calf, wheel), shared by the 4 legs
+   [MAVG] GRAM_MIRROR_AVG=1: actor mean = 1/2 [pi(o, enc(c)) + M pi(M o, enc(M c))] (maps from legshare M); std and critic unchanged      (unchanged MSYM text)
+   Plan 3.3 expects "[SIGTYPE]" and a parameter count (209,296) in the [RAW30] line. Actual: marker is [STYPE]; the [RAW30] line has no parameter count.
+   The parameter count is verified by U2 (actor parameters 209,296) and by the checkpoint shape actor.0.weight (512, 83), log_std (4,) (ut_ckpt.py). Console-log evidence of the first layer: "Context Actor MLP: ... (0): Linear(in_features=83, out_features=512".
+   A mechanical check for "switch active" must grep  ^\[RAW30\]  and  ^\[STYPE\]  and  in_features=83.
+   Evaluation logs contain the same two lines plus "[CA] W_P0_MAVG_DEP t=249: mirror-averaged actor reads the deployable context; entries differing from the true context 1.0000" (U10 evidence; the plan's "step 249").
+2. Other deviations / choices:
+   - run names go2w_r18a1_s{1,2,3}; keys R18A1S{1,2,3} (plan: R18A1_s1); read points 5000 and 9999 (10000-iteration run: last checkpoint is model_9999.pt); plan text "第 10000 轮" = model_9999.
+   - queue priority 55 (review B6 / plan 2.3: after T2 = seed-4 batch at 50, before the ablations at 60). The first draft said 40.
+   - GRAM_SAVE_EVERY=500 (plan 2.1 says 2500 for 10000-iteration runs); 500 contains all 2500 read points.
+   - ca_eval.py was not changed (reuses the existing W_P0_MAVG_DEP path / ac._ma_ctx). The plan's changes to calculate_latent / encode_context were not needed (calculate_latent already sets _ma_ctx for every path when GRAM_MIRROR_AVG=1).
+   - the plan's code locations were for the old local copy; real files: code/gram_wfam (training) and code/gram_w (evaluation), only gram_actor_critic.py changed in each.
+   - controller: qctl.sh gets a new net type "a1" (+ RUNSH=run_wfam_c.sh); the training tree for A1 is code/gram_wfam_c via scripts/run_wfam_c.sh (copy of run_wfam.sh with another cd). "qctl.sh check" still prints "scripts/run_wfam.sh" in its launch line for a1 rows (display only).
+   - qctl.sh notes() (RESTART_NOTES) matches go2w_r18(phc|msym|lsc) only: A1 processes are not listed there. Find them with: ps -u SERVER_USER -o pid=,args= | grep -a go2w_r18a1 | grep -v grep. The running controller is not restarted for this.
+   - U8 (W_FLAG_DROP / W_FLAG_SWAP, belongs to B4) is not part of the T3 gate.
+   - U6 smoke: 20 iterations first, then the 60-iteration smoke required by plan 3.0 / 7 (go2w_a1_smoke60).
+   - robust branch: real config has robust_as_zeros=False, a separate robust actor (53 inputs) and a 16-entry robust_log_std; unchanged and identical in MSYM / LSC. A1 changes only log_std.

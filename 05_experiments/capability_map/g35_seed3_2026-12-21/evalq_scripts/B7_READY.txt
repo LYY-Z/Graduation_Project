@@ -1,0 +1,38 @@
+B7_READY (prepared 2026-12-21 by the evalq setup agent). THE TEST SET HAS NOT BEEN RUN. Nothing in this file is queued.
+Plan: thesis_closing_experiments_2026-12-21.CN.md v3.1 (md5 2f4f63c0f0734414d980f9af66a303dc), section 5 "B7", 4.0b (H6), 4.5 (D3a).
+The run is ordered by the main thread AFTER D3a (T1-T3 dev-set readings and H1-H4 wording frozen and archived). Seeing the test set changes nothing afterwards (plan "规矩").
+
+1. What is evaluated (plan B7, fixed)
+   Models (21 read points):
+     10000-iteration read point, 4 seeds each:   LSC   R18LSC10000 (s1)  R18LSCS210000 (s2)  R18LSCS310000 (s3)  R18LSCS410000 (s4)
+                                                 MSYM  R18MSYM10000 (s1) R18MSYMS210000 (s2) R18MSYMS310000 (s3) R18MSYMS410000 (s4)
+                                                 PHC   R18PHC9999 (s1, model_9999)  R18PHCS29999 (s2, model_9999)  R18PHCS310000 (s3)  R18PHCS410000 (s4)
+     23499 read point, 3 seeds each:             LSC   R18LSCS223499 (s2)  R18LSCS323499 (s3)  R18LSCS423499 (s4)
+                                                 MSYM  R18MSYML23499 (s1)  R18MSYMS323499 (s3)  R18MSYMS423499 (s4)
+                                                 PHC   R18PHCL23499 (s1)   R18PHCS323499 (s3)   R18PHCS423499 (s4)
+     (key = eval key as registered in scripts/cmap/cm_models.txt; the seed-3/4 keys are registered by qctl.sh when their read point is queued.  A1, T4, T5 are NOT on the test set.)
+   Sets: test set 244 classes (k2 15, k3 79, k4 150) and held-out structure group 216 classes (k3 51, k4 165), from results/p0/p0_sets.json (classes with set == test / heldout);
+         100 robots per class (as the dev set), representative combination of each class; plain networks (PHC) ALSO the mirrored combination of every class (both sides);
+         LSC / MSYM are left-right symmetric by construction: one side.  Env block = the env block of the model's own dev line G1W_<KEY>_main0 (same W_MASK_SEED=11, W_ONSET=250,
+         W_P0=1, W_P0_PASSIVE=0.2,0.5, W_P0_DEPDET=1, CUSUM parameters, --seed 1), mode dep.
+   Self-check done 2026-12-21 (no simulation): b7_gen.py --selftest: test 244 = 15/79/150, held-out 216 = 51/165, disjoint from the dev set and from each other, mirror members consistent.
+   Block sizes: test set 4 blocks of 61 classes (6100 robots), held-out group 3 blocks of 72 classes (7200 robots); one block ~3-4 min.  Per model: test 4 + held-out 3 = 7 jobs per side.
+
+2. Commands (run from /path/to/ws/gram_innov)
+   a) build the job lines for every model whose dev line exists (re-run when the seed-3/4 read points exist; it overwrites tmp/g35/B7_jobs/*):
+        bash tmp/g35/b7_build.sh                     -> tmp/g35/B7_jobs/<KEY>.txt and tmp/g35/B7_jobs/B7_all.txt   (job id EQ_B7_<test|holdout>_<rep|mirror>_<KEY>_<n>, prio 15, tag B7)
+      (one model:  PY=/path/to/ws/gram_compatibility/envs/gram_py311_env/bin/python;  $PY tmp/g35/b7_gen.py <KEY> test|holdout rep|mirror|both)
+   b) queue into the backlog runner (it runs them behind the read-point evals, ahead of B3/B4/B5 because prio 15 < 20/30/40):
+        bash tmp/g35/evalq/evalq.sh add tmp/g35/B7_jobs/B7_all.txt
+   c) state:  bash tmp/g35/evalq/evalq.sh status    (counts only; results stay sealed until the main thread lifts the seal)
+   Duplicate ids are skipped, so (a)+(b) can be repeated when more models become available.
+   State on 2026-12-21 17:xx: b7_build.sh was run once as a dry check (84 job lines for the 9 seed-1/2 read points; written to tmp/g35/B7_jobs/, NOT added to tmp/g35/evalq/jobs.txt).
+
+3. Where the output goes
+   tmp/g35/evalq/out/EQ_B7_*.json / .npz (raw; log tmp/g35/evalq/logs/).  tmp/g35/extract.py evalq turns them into small files in tmp/g35/extract/evalq/ (the bk30 loop does this
+   every 30 min and copies raw + extracted files to /path/to/home_ws/g35_backup/bk30/ on the system disk).
+   Estimated eval-slot time: PHC 7 read points x 2 sides x (4 test + 3 holdout blocks) ~ 7 x 14 x ~3.5 min ~ 5.7 h; LSC/MSYM 14 read points x 7 blocks ~ 14 x 7 x 3.5 min ~ 5.7 h  (plan: ~8.5 h; measure after the first model).
+
+4. Rules that still apply when it is run (plan B7 "规矩"): no change to method / read points / thresholds / rules / model list after the test set has been seen; the only allowed redo is a
+   technical failure (crash, missing file) re-run with exactly the same job line (evalq retries a failed job once by itself; its fail counter is in tmp/g35/evalq/fail/).
+   Judgement uses k3 (79 classes) only; k2 (15 classes) is reported; k4 described; PHC "better control" uses the two-side average (B3 definition).

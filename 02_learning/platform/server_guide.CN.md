@@ -62,10 +62,10 @@ ssh -p <端口> <用户名>@<地址>
 ### 2.3 登录成功的样子
 
 ```
-<用户名>@RTXPro5000x2:~$
+<用户名>@<主机名>:~$
 ```
 
-- `RTXPro5000x2` 是服务器的名字；
+- `<主机名>` 是服务器的名字；
 - `~` 表示你现在在自己的家目录；
 - `$` 后面就可以输入命令了。
 
@@ -506,13 +506,13 @@ ssh -N -L 6106:localhost:6106 -p <端口> <用户名>@<地址>
 ### 11.1 从服务器下载到本地
 
 ```powershell
-scp -P <端口> <用户名>@<地址>:/data3/robotic_dog/lyy_ws/gram_repro/runs/_console/gram_default_s1.log D:\LYY\
+scp -P <端口> <用户名>@<地址>:/data3/<用户名>/lyy_ws/gram_repro/runs/_console/gram_default_s1.log D:\LYY\
 ```
 
 下载整个文件夹加 `-r`：
 
 ```powershell
-scp -r -P <端口> <用户名>@<地址>:/data3/robotic_dog/lyy_ws/gram_repro/results D:\LYY\
+scp -r -P <端口> <用户名>@<地址>:/data3/<用户名>/lyy_ws/gram_repro/results D:\LYY\
 ```
 
 注意 `scp` 的端口参数是**大写** `-P`，`ssh` 是小写 `-p`。
@@ -520,7 +520,7 @@ scp -r -P <端口> <用户名>@<地址>:/data3/robotic_dog/lyy_ws/gram_repro/res
 ### 11.2 从本地上传到服务器
 
 ```powershell
-scp -P <端口> D:\LYY\某文件.txt <用户名>@<地址>:/data3/robotic_dog/lyy_ws/gram_repro/notes/
+scp -P <端口> D:\LYY\某文件.txt <用户名>@<地址>:/data3/<用户名>/lyy_ws/gram_repro/notes/
 ```
 
 > 模型文件（`.pt`）每个约 7 MB，可以下载；但**不要把模型、日志提交到 GitHub 仓库**。

@@ -1,0 +1,12 @@
+[1] t_r1 (plain crash, no read points): dirs: 2026-12-21_00-00-00_t_r1.crash1  log: t_r1.log.crash1  state:  (expect crash1 dir+log, no state)
+[2] t_r2 (read points queued): dirs 2026-12-21_00-00-00_t_r2  state t_r2.failed t_r2.mon t_r2.started  (expect untouched)
+[3] t_r3 (stopped by replacement) / [4] t_r4 (switch check) / [5] t_r5 (health): untouched: 9 markers (expect 9)
+[6] t_r6 (LOST): dirs 2026-12-21_00-00-00_t_r6.crash1  (expect crash1)
+[7] t_r1 crashes a second time: dir 2026-12-21_01-00-00_t_r1  state t_r1.failed t_r1.started  (expect untouched, ALARM in log)
+--- WATCHDOG_LOG (test tree):
+_r1: technical crash (model_5000.pt not written (run ended?)): ONE automatic same-seed re-run: run dir and console log renamed *.crash1, state markers removed; the controller starts it again from scratch when a slot is free
+LARM t_r2: technical crash after read-point evaluations were queued (the monitor would skip re-queuing them): NO automatic re-run, manual decision (see qctl RESTART_NOTES)
+_r3: ended on purpose (replacement / switch check): no re-run
+_r4: ended on purpose (replacement / switch check): no re-run
+_r6: technical crash (monitor and training both gone without a done marker (no auto relaunch): ONE automatic same-seed re-run: run dir and console log renamed *.crash1, state markers removed; the controller starts it again f
+LARM t_r1: crashed AGAIN after the one automatic same-seed re-run: ALARM only

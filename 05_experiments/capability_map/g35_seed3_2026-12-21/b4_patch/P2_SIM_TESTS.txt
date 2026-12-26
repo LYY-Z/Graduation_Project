@@ -1,0 +1,16 @@
+P2_SIM_TESTS  2026-12-21T18:55:33+0800  (counts only; produced by m1_check.py; no success rate computed or printed)
+(a) switches off, copy tree vs existing output (mode dep, block fa0): all per-robot mode arrays and the mode-independent arrays must be identical
+  PASS PHC: mode arrays 96/96 identical (old 96, new 96), mode-independent arrays 15/15 identical, differing robots 0
+  PASS LSC: mode arrays 96/96 identical (old 96, new 96), mode-independent arrays 15/15 identical, differing robots 0
+  PASS MSYM: mode arrays 96/96 identical (old 96, new 96), mode-independent arrays 15/15 identical, differing robots 0
+(b) MSYM, new path deto:0 (needs W_P0_MAVG_DEP=1) vs the existing dep output, block fa0
+  PASS MSYM: mode arrays 96/96 identical (old 96, new 106), mode-independent arrays 15/15 identical, differing robots 0
+(c) end to end 'the edited flag reaches the policy': block k10 (k=1), W_FLAG_DROP=1 + deto:0  vs  no switch + deto:100000 (flag never arrives): must be bit-identical
+  PASS PHC: mode arrays 106/106 identical (A 106, B 106), mode-independent 15/15 identical, differing robots 0
+  PASS LSC: mode arrays 106/106 identical (A 106, B 106), mode-independent 15/15 identical, differing robots 0
+  PASS MSYM: mode arrays 106/106 identical (A 106, B 106), mode-independent 15/15 identical, differing robots 0
+(d) block main1: W_FLAG_SWAP=mirror + deto:0 vs no switch + deto:0: differing robots must be > 0 and the pre-failure arrays (up250; tfall of robots that fell before step 250) bit-identical
+  FAIL PHC: robots with any differing per-robot array 8000, mode arrays identical 16/106, up250 identical True, tfall<250 robots identical False (robots with tfall<250: 7234)
+  FAIL LSC: robots with any differing per-robot array 7998, mode arrays identical 15/106, up250 identical False, tfall<250 robots identical False (robots with tfall<250: 7749)
+  FAIL MSYM: robots with any differing per-robot array 8000, mode arrays identical 16/106, up250 identical True, tfall<250 robots identical False (robots with tfall<250: 7663)
+RESULT: AT LEAST ONE COMPARISON FAILED; pending=False

@@ -26,7 +26,7 @@
 | 消融：无前后换位（只取消后腿的前后换位） | 共享 + `GRAM_LS_FIXED` | `go2w_r18lscfix_s1`–`_s3` | 10000 | `R18LSCFXS1*`–`S3*` | 表 5-4 |
 | 消融：无前后腿标志位 | 共享 + `GRAM_LS_NOBIT` | `go2w_r18lscnobit_s1`、`_s2` | 10000 | `R18LSCNBS1*`、`S2*` | 未进论文（表 5-4 只列无前后换位） |
 | 消融：训练失效个数分布 | 共享 + `GRAM_FF_KP=0.25,0.20,0.20,0.10,0.25` | `go2w_r18lsckp_s1` | 10000 | `R18LSCKPS1*` | 未进论文 |
-| 文献方法对照臂（同一基础上的已有读数） | — | `go2w_r18aug_s1`、`_mml_`、`_panc_`、`_panc23_`、`_plrk_` 等 | — | `R18AUG*`、`R18MML*`、`R18PANC*`、`R18PANCL*`、`R18PLRK*` | 6.3 节第（3）条提到的初步试验为 `R18PANCL23499`（`go2w_r18panc23_s1`，1 个种子），不给数字；其余未进论文 |
+| 文献方法对照臂（同一基础上的已有读数） | — | `go2w_r18aug_s1`、`_mml_`、`_panc_`、`_panc23_`、`_plrk_` 等 | — | `R18AUG*`、`R18MML*`、`R18PANC*`、`R18PANCL*`、`R18PLRK*` | 未进论文（6.3 节第（3）条把 `R18PANC*` 所用的优势归一化与价值网络层归一化列为后续工作，不涉及这些读数） |
 
 说明：
 - 有效性结论（哪些种子有效）见 `configs/readout_inputs/VALIDITY_LOG.txt`；判定程序是 `scripts/readout/validity.py`。
@@ -40,10 +40,10 @@
 |---|---|---|---|---|---|
 | 开发集读数（各表的主数据） | `configs/eval/readpoint_jobs_R18_snapshot.txt` | `G1W_<键>_<块>`（936 行） | `dep` | eval_tree | 图 5-1、5-2、5-4，表 5-1、5-3、5-4 |
 | 专门组合的镜像配对评测 | 同上 | `P1TW_*`（495 行） | `dep` | eval_tree | 未进论文 |
-| 镜像组合核对（B3） | `configs/eval/evalq_jobs_snapshot.txt` | 标签 `B3`（81 行） | `dep`，失效组合换成镜像 | eval_tree | 未进论文 |
+| 镜像组合核对（B3） | `configs/eval/evalq_jobs_snapshot.txt` | 标签 `B3`（81 行） | `dep`，失效组合换成镜像 | eval_tree | 5.1 节整机网络在组合与其镜像上相差不超过 0.032 一句 |
 | 标志延迟、误报、检测器闭环（B4，整机与共享网络） | 同上 | 标签 `B4`（28 行） | `deto:2,deto:5,deto:10,fa,det` | eval_tree | 图 5-5，表 5-5 |
 | 同上（对称网络） | 同上；`configs/eval/b4_phase2_jobs.txt` | 标签 `B4P_msym`（14 行） | 同上 | b4 副本树 | 图 5-5，表 5-5 |
-| 标志漏报、同腿错位、镜像错位 | 同上 | 标签 `B4P_flags`（126 行） | `deto:0` + `W_FLAG_DROP` / `W_FLAG_SWAP` | b4 副本树 | 不列表，6.2 节第（2）条以一句话提及；数字见 `README.md` 第 6 节 |
+| 标志漏报、同腿错位、镜像错位 | 同上 | 标签 `B4P_flags`（126 行） | `deto:0` + `W_FLAG_DROP` / `W_FLAG_SWAP` | b4 副本树 | 未进论文；数字见 `README.md` 第 6 节 |
 | 敏感性：失效时刻、力矩上限、被动阻力、指令网格（B5） | `configs/eval/evalq_jobs_snapshot.txt` | 标签 `B5`（378 行）；条件名 `ONS1 ONS500 TLIM075 TLIM150 PAS00 PAS0410 CGRID` | `dep` | eval_tree | 表 5-6（固定指令网格 `CGRID` 未列入） |
 | 测试集 | `configs/eval/evalq_jobs_snapshot.txt`；由 `scripts/evaluate/b7_build_valid.sh` 生成，`d3a_auto.sh` 放行 | 标签 `B7`、id 含 `_test_`（96 行，其中 `_rep_` 76 行、`_mirror_` 20 行） | `dep` | eval_tree | 表 5-2 |
 | 留出集（划分前单独留出的 216 类，脚本中称附加评测集） | 同上 | 标签 `B7`、id 含 `_holdout_`（72 行） | `dep` | eval_tree | 5.2 节，与表 5-2 同段给出 |
@@ -69,10 +69,11 @@
 | `T06_t3_values`、`T06b` | 统一输入对照 | 表 5-3 |
 | `T07_ablation_values`、`T08` | 消融；无前后换位 | 表 5-4 |
 | `T09_t5a` | 无前后腿标志位 | 未进论文 |
-| `T10_t5b`、`T11*` | 失效个数分布变体、镜像组合核对 | 未进论文 |
-| `T12*` | 失效标志延迟、误报、漏报、错位、检测器闭环 | 图 5-5，表 5-5（漏报、错位只在 6.2 节提及） |
+| `T10_t5b` | 失效个数分布变体 | 未进论文 |
+| `T11*` | 镜像组合核对 | 5.1 节（整机网络组合与镜像的差值） |
+| `T12*` | 失效标志延迟、误报、漏报、错位、检测器闭环 | 图 5-5，表 5-5（漏报、错位未进论文） |
 | `T13*` | 敏感性 | 表 5-6 |
 | `T14_b7_test_values`、`T14b` | 测试集 | 表 5-2 |
 | `T14c_b7_heldout_values` | 留出集 | 5.2 节 |
-| `T15_b6_literature` | 文献方法对照 | 6.3 节第（3）条（只提及，不给数字） |
+| `T15_b6_literature` | 文献方法对照 | 未进论文 |
 | `T16_invalid_runs` | 无效运行 | 5.1 节 |

@@ -6,6 +6,8 @@
 |---|---|
 | [course/](course/00_overview.CN.md) | 自学课程，从 [00_overview](course/00_overview.CN.md) 开始，按 01→11 顺序读；练习在 09、11；旧材料勘误在 99 |
 | [12 多电机失驱与逐腿控制](course/12_multimotor_fault_literature.CN.md) | 独立专题，逐篇讲解 ReLimb、MASA、ROLT、Higher-Order、JAT、FT-CPG、MASQ 和 MASH，并结合 Go2-W 代码解读 G34 |
+| [research_handbook.CN.md](research_handbook.CN.md) | 通用科研手册：流程、规则与检查清单 |
+| [research_chronicle_detailed.CN.md](research_chronicle_detailed.CN.md) | 本课题的研究纪实：从选题到收尾的经过、依据与教训 |
 | [gram/](gram/README.md) | GRAM 学习手册：前置知识、论文逐节、实验、代码精读（`code/` 7 篇）、批判性阅读、老师问答、服务器与复现 |
 | [platform/](platform/README.md) | Go2-W 硬件与接口、服务器入门、VNC、可视化仿真上手 |
 

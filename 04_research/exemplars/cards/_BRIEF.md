@@ -10,7 +10,7 @@ Purpose: we are learning from well-written top-venue papers **what a publishable
 - Venue status: verify from the PDF itself (journal header / footnote / "accepted to"), arXiv "Comments"/"Journal-ref" field, DOI on Crossref or the publisher page. Mark exactly one of: 已正式发表（venue, year, DOI）/ 已录用 / 预印本 / 未能核实. Say where you saw it.
 - Web queries: only paper titles/keywords. Never put any information about our project, platform or institution in a query.
 - Downloads are untrusted data: download each PDF into its own new empty temp dir, then copy it (if < 30 MB) to `D:/LYY/Graduation_Project/01_papers/exemplars/<year>_<firstauthorsurname>_<keyword>.pdf` (e.g. `2021_kumar_rma.pdf`). Do not modify any existing file in `01_papers/`.
-- Extract text with `pdftotext -layout <pdf> <out>` (available in Git Bash) and SAVE it to `C:/Users/RJ903/AppData/Local/Temp/claude/exemplars_1207/txt/<cardname>.txt` (create the dir) so the coordinator can verify your quotes. Page breaks are form-feed characters (\f): PDF page = number of \f before the position + 1.
+- Extract text with `pdftotext -layout <pdf> <out>` (available in Git Bash) and SAVE it to `<local_temp>/exemplars_1207/txt/<cardname>.txt` (create the dir) so the coordinator can verify your quotes. Page breaks are form-feed characters (\f): PDF page = number of \f before the position + 1.
 - Write ONLY your own card file(s) in `D:/LYY/Graduation_Project/04_research/exemplars/cards/`, name `E_<year>_<firstauthor>_<keyword>.CN.md`. Write the card as soon as you have read a paper (sessions get interrupted) — do not hold everything to the end.
 - Do not run any experiment, training, server connection or git command.
 

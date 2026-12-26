@@ -258,7 +258,7 @@ $WS/gram_compatibility/envs/gram_py311_env/bin/python scripts/cmap/g29_read.py s
 | 消融：无前后换位（lscfix） | `unaligned`（`GRAM_LS_FIXED=1`），种子 1–3 | 读点，`G1W_R18LSCFXS*`，前缀带 `GRAM_LS_FIXED=1` | T07、T08 | 0.767/0.463 |
 | 消融：无前后腿标志位（lscnobit，论文未列） | `no_indicator`（`GRAM_LS_NOBIT=1`），种子 1、2 | 读点，`G1W_R18LSCNBS*`，前缀带 `GRAM_LS_NOBIT=1` | T07、T09 | 0.803/0.503 |
 | 标志延迟、误报、检测器闭环 | 不另训练；三种网络种子 1、2 | 积压，标签 `B4`、`B4P_msym`；模式 `deto:2,deto:5,deto:10,fa,det` | T12 | 共享，检测器闭环 0.807/0.514 |
-| 标志漏报、错位（论文只在 6.2 节提及） | 同上 | 积压，标签 `B4P_flags`；`W_FLAG_DROP`、`W_FLAG_SWAP`，代码树 `eval_tree` 换入 `variants/b4_flag_error_eval` | T12 | 共享，漏报 0.468/0.304，同腿错位 0.462/0.267 |
+| 标志漏报、错位（论文未列） | 同上 | 积压，标签 `B4P_flags`；`W_FLAG_DROP`、`W_FLAG_SWAP`，代码树 `eval_tree` 换入 `variants/b4_flag_error_eval` | T12 | 共享，漏报 0.468/0.304，同腿错位 0.462/0.267 |
 | 敏感性 | 同上 | 积压，标签 `B5`；失效时刻 `W_ONSET=1/500`，力矩上限 ×0.75/×1.5，被动阻力 `W_P0_PASSIVE=0,0` 或 `0.4,1.0`，固定指令网格 | T13 | 共享 − 对称在各条件均为正，+0.038 至 +0.120 |
 | 测试集 | 同主比较 | 积压，标签 `B7`，id 含 `_test_`；由 `scripts/evaluate/b7_build_valid.sh` 生成，`d3a_auto.sh` 在主比较与统一输入对照判定之后放行 | T14 | 共享 0.795/0.556，对称 0.715/0.426，整机 0.620/0.298 |
 | 换仿真器 MuJoCo | 同主比较第 10000 次的 11 个模型 | `scripts/sim2sim/run_formal.py` → `analyze.py --isaac isaac_h1.json` → `summarize.py` | — | 共享 0.804/0.517，对称 0.737/0.426，整机 0.623/0.294 |
@@ -281,7 +281,7 @@ $WS/gram_compatibility/envs/gram_py311_env/bin/python scripts/cmap/g29_read.py s
 | 图 4-2 | 观测对齐的视角重排与无前后换位对照 | `fig4-2` | 示意图；实现见 `legshare.py` |
 | 图 4-3 | 系统总体框图 | `fig4-3` | 示意图 |
 | 图 5-1 | 三种网络在开发集上按失效电机数分层的行驶成功率 | `fig5-1` | `fig5_1_capability` ← T01 |
-| 图 5-2 | 存活率与行驶成功率的分解 | `fig5-7` | `fig5_7_survival` ← T05 |
+| 图 5-2 | 存活率与行驶成功率的对比 | `fig5-7` | `fig5_7_survival` ← T05 |
 | 图 5-3 | 失效前后三种网络的行为对比 | `fig5-9` | 录像关键帧与速度曲线（`scripts/video/`），素材未随包提供 |
 | 图 5-4 | 行驶成功率随训练迭代次数的变化 | `fig5-3` | `fig5_3_longrun` ← T03 |
 | 图 5-5 | 失效标志延迟下的行驶成功率变化 | `fig5-8` | `fig5_8_delay` ← T12 |
@@ -300,7 +300,7 @@ $WS/gram_compatibility/envs/gram_py311_env/bin/python scripts/cmap/g29_read.py s
 | 表 5-3 | 统一输入对照实验结果 | T06 |
 | 表 5-4 | 结构消融实验结果 | T07 |
 | 表 5-5 | 失效标志不同条件下的行驶成功率 | T12（种子 1、2 的均值） |
-| 表 5-6 | 不同条件下的行驶成功率 | T13（种子 1、2 的均值） |
+| 表 5-6 | 不同失效条件下的行驶成功率 | T13（种子 1、2 的均值） |
 | 表 5-7 | 两个仿真器中的行驶成功率 | Isaac Lab 各行为 T01；MuJoCo 各行为 `scripts/sim2sim/summarize.py` |
 
 算法 4-1（训练流程）对应 `src/train_tree/source/algs/gram/gram_on_policy_runner.py`、`gram_ppo.py` 和 `src/train_tree/source/envs/fault_family.py`。运行名、模型键与任务行的逐项对应见 `docs/RESULTS_MAP.md`。

@@ -1,0 +1,3 @@
+# item|status(完成/未完成)|note   -- human items of the freeze record table 2; only the main thread edits this file
+6|完成|冻结记录 12-21 登记：B2-1 为分析口径假象，主指标不改（执行者报告，主线程未复查）
+7|完成|12-22 作者表态（按毕业论文规范如实写，4.8 默认写法视为接受），见冻结记录“12-22 更新”一节

@@ -1,0 +1,50 @@
+== 1. training-log comparison (mean over iterations c-5..c+5 of the console log; descriptive)
+Mean reward:
+   run                      500      1000      2500      5000      7500     10000
+   go2w_r18phc_s1         -2.17     -0.23      4.31      5.58      6.46      6.83
+   go2w_r18phc_s2         -1.92      0.93      4.25      5.33      6.05      7.27
+   go2w_r18phc23_s1       -2.17     -0.23      4.31      5.58      6.46      6.72
+   go2w_r18phc_s3         -2.40      0.94      1.31      2.94      3.49      3.83
+Mean episode length:
+   run                      500      1000      2500      5000      7500     10000
+   go2w_r18phc_s1        910.62    866.42    930.53    930.13    932.26    943.13
+   go2w_r18phc_s2        874.97    911.48    917.10    938.23    951.97    961.46
+   go2w_r18phc23_s1      910.62    866.42    930.53    930.13    932.26    945.50
+   go2w_r18phc_s3        909.05    903.14    913.41    915.52    940.17    955.22
+Mean action noise std:
+   run                      500      1000      2500      5000      7500     10000
+   go2w_r18phc_s1          1.02      1.02      1.01      1.00      1.00      1.02
+   go2w_r18phc_s2          1.01      1.00      1.00      1.00      1.00      0.98
+   go2w_r18phc23_s1        1.02      1.02      1.01      1.00      1.00      1.02
+   go2w_r18phc_s3          1.04      1.01      1.04      1.04      1.06      1.08
+
+== 2. composition of the no-fault class at the 10000 read point (n = number of no-fault robots; counts of robots; no other class is read)
+   go2w_r18phc_s1     key R18PHC9999     no-fault robots 4000: fell (surv<=0.5) 0 | survived but up998<=0.5 0 | survived, up, but tb_tevalfall>=0 0 | survived, up, tb ok, velocity criterion not met 127 | success 3873  (success fraction 0.9683)
+   go2w_r18phc_s2     key R18PHCS29999   no-fault robots 4000: fell (surv<=0.5) 0 | survived but up998<=0.5 0 | survived, up, but tb_tevalfall>=0 0 | survived, up, tb ok, velocity criterion not met 114 | success 3886  (success fraction 0.9715)
+   go2w_r18phc23_s1   key R18PHCL10000   no-fault robots 4000: fell (surv<=0.5) 0 | survived but up998<=0.5 0 | survived, up, but tb_tevalfall>=0 0 | survived, up, tb ok, velocity criterion not met 124 | success 3876  (success fraction 0.9690)
+   go2w_r18phc_s3     key R18PHCS310000  no-fault robots 4000: fell (surv<=0.5) 4 | survived but up998<=0.5 2 | survived, up, but tb_tevalfall>=0 0 | survived, up, tb ok, velocity criterion not met 1083 | success 2911  (success fraction 0.7278)
+
+== 3. the 9 dev blocks of the evaluation themselves
+   go2w_r18phc_s1     files missing 0 []; npz sizes (kB) [3177, 3153, 3184, 6361, 6346, 6351, 6401, 5546, 3295]; Traceback lines in eval logs 0
+   go2w_r18phc_s2     files missing 0 []; npz sizes (kB) [3190, 3152, 3182, 6358, 6332, 6338, 6384, 5522, 3292]; Traceback lines in eval logs 0
+   go2w_r18phc23_s1   files missing 0 []; npz sizes (kB) [3176, 3151, 3183, 6361, 6345, 6354, 6401, 5547, 3294]; Traceback lines in eval logs 0
+   go2w_r18phc_s3     files missing 0 []; npz sizes (kB) [3218, 3185, 3186, 6359, 6352, 6382, 6422, 5554, 3295]; Traceback lines in eval logs 0
+   eval command, field by field, for each block: seed-3 line vs seed-1 line (R18PHC9999) and vs the 23500-iteration seed-1 line (R18PHCL10000); key and checkpoint name replaced
+   fa0 vs R18PHC9999: fields differing 1 -> field4: --checkpoint model_10000.pt <> --checkpoint model_9999.pt
+   fa0 vs R18PHCL10000: fields differing 0
+   fb0 vs R18PHC9999: fields differing 1 -> field4: --checkpoint model_10000.pt <> --checkpoint model_9999.pt
+   fb0 vs R18PHCL10000: fields differing 0
+   k10 vs R18PHC9999: fields differing 1 -> field4: --checkpoint model_10000.pt <> --checkpoint model_9999.pt
+   k10 vs R18PHCL10000: fields differing 0
+   main0 vs R18PHC9999: fields differing 1 -> field4: --checkpoint model_10000.pt <> --checkpoint model_9999.pt
+   main0 vs R18PHCL10000: fields differing 0
+   main1 vs R18PHC9999: fields differing 1 -> field4: --checkpoint model_10000.pt <> --checkpoint model_9999.pt
+   main1 vs R18PHCL10000: fields differing 0
+   main2 vs R18PHC9999: fields differing 1 -> field4: --checkpoint model_10000.pt <> --checkpoint model_9999.pt
+   main2 vs R18PHCL10000: fields differing 0
+   main3 vs R18PHC9999: fields differing 1 -> field4: --checkpoint model_10000.pt <> --checkpoint model_9999.pt
+   main3 vs R18PHCL10000: fields differing 0
+   main4 vs R18PHC9999: fields differing 1 -> field4: --checkpoint model_10000.pt <> --checkpoint model_9999.pt
+   main4 vs R18PHCL10000: fields differing 0
+   w20 vs R18PHC9999: fields differing 1 -> field4: --checkpoint model_10000.pt <> --checkpoint model_9999.pt
+   w20 vs R18PHCL10000: fields differing 0

@@ -1,4 +1,4 @@
-# 论文插图（对应 v5p 正文）
+# 论文插图（对应定稿 v5u 正文）
 
 ## 重画
 
@@ -31,14 +31,14 @@
 | 4-2 | fig4-2_leg_views | 观测对齐的视角重排与无前后换位对照 | 示意 | 第 4 章视角变换 |
 | 4-3 | fig4-3_system | 系统总体框图 | 示意 | 第 3 章控制接口、第 4 章网络与系统实现 |
 | 5-1 | fig5-1_capability_map | 三种网络在开发集上按失效电机数分层的行驶成功率 | 数据图 | 读数 `T01_main10000_values.csv` |
-| 5-2 | fig5-7_survival | 存活率与行驶成功率的分解 | 数据图 | 读数 `T05_b1_values.csv` |
+| 5-2 | fig5-7_survival | 存活率与行驶成功率的对比 | 数据图 | 读数 `T05_b1_values.csv` |
 | 5-3 | fig5-9_behavior | 失效前后三种网络的行为对比 | 仿真画面与曲线 | `07_thesis/media/isaac/showcase/paper_keyframes/`（t = 4、8、15 s 帧，`V1_k3main_steps.csv`） |
 | 5-4 | fig5-3_longrun | 行驶成功率随训练迭代次数的变化 | 数据图 | 读数 `T03_long_values.csv` |
 | 5-5 | fig5-8_flag_delay | 失效标志延迟下的行驶成功率变化 | 数据图 | 读数 `T12_b4_values.csv`，种子 1、2 的均值 |
 
 读数目录：`05_experiments/final_results/readout_2026-12-23d/`。逐图出处见 `SOURCES.md`。
 
-v5o、v5p 两轮的改动：v5o 重画图 1-1、4-1、4-3、5-3、5-5（尺寸与内容变化见 `07_thesis/_night_review/W2_figs_changelog.md`）；v5p 重画图 3-3，图例“含另行评测的 216 类”改为“含留出集 216 类”，数据与尺寸不变。v5r 重画图 4-1，图内“视角:”改为全角冒号，其余不变。旧图在 `_bak_v5n/`、`_bak_v5o/`、`_bak_v5q/`。
+v5o、v5p 两轮的改动：v5o 重画图 1-1、4-1、4-3、5-3、5-5（尺寸与内容变化见 `07_thesis/_night_review/W2_figs_changelog.md`）；v5p 重画图 3-3，图例“含另行评测的 216 类”改为“含留出集 216 类”，数据与尺寸不变。v5r 重画图 4-1，图内“视角:”改为全角冒号，其余不变。v5s 至 v5u 只调整图的位置和图 5-2 的题注，没有重画。旧图在 `_bak_v5n/`、`_bak_v5o/`、`_bak_v5q/`。
 
 ## 脚本能画、正文不引用的图
 
@@ -48,6 +48,6 @@ fig1_elements、fig2_networks、fig3_funnel、fig4_map、fig5_coverage、fig6–
 
 ## 图注
 
-图内不放说明性长句。合稿脚本把图后紧接的 `注：……` 段落排成五号宋体。v5p 中图 4-2、5-1、5-2、5-3、5-4、5-5 有图注，文字以 `v5_staging/ch4.md`、`ch5.md` 为准；图 1-1、3-1 至 3-4、4-1、4-3 无图注。
+图内不放说明性长句。合稿脚本把图后紧接的 `注：……` 段落排成五号宋体。定稿中图 4-2、5-1、5-2、5-3、5-4、5-5 有图注，文字以 `v5_staging/ch4.md`、`ch5.md` 为准；图 1-1、3-1 至 3-4、4-1、4-3 无图注。
 
 插入写法：`![图题](figs/文件名.png){#fig:标签}`，标签见 `v5_staging/FIGURE_TABLE_LIST.md`。

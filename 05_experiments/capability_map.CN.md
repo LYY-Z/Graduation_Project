@@ -1,5 +1,5 @@
 # 能力地图：原生策略与 GRAM 系列在各类扰动下的表现（探索阶段，12-05 起）
-
+> **已停止，仅存档（2026-12-26 标注）。** 文中“进行中”“未完成”等为当时状态，不再更新。最终结果见 [final_results](final_results/README.md)。
 ## 阶段性结果（12-07 早）
 
 > **12-07 中午更新（决定 A 与成因分析）**：不再在更多种子上重复扫描；**多种子确认只对最终选定的 gap 做**。未开始的 P2/P3 评估和 K2 训练已暂停（任务表里加了 `#HOLD1207` 前缀，可恢复）；K2 粗糙 s1 在 model_9400.pt 停（恢复命令见服务器 `logs_console/PAUSED_FOR_USER.txt`）；K1 s3 因 20 小时时限被打断，12:05 起从 model_10000.pt 重跑自适应阶段（`go2w_gram_nofault_s3r`，GPU0，约 18:45 完），之后不跑评估。
@@ -59,9 +59,9 @@
 - 评估（10:40）：种子 1（P1）626 个全部完成；种子 2（P2）62/659，4 个评估进程约 41 个/小时，先跑 E1.1/E3.1 用到的套件（约 185 个，约 14:00–15:00 完成，守护进程随即自动写种子 2 的判定），然后偏航（G1）和 G3，全部 P2 约 12-08 00:00。K2 关电机轴按新判据重测排在 robot_lab 评估进程上。
 - 进度：`cat /data3/robotic_dog/lyy_ws/gram_innov/logs_console/QUEUE_STATUS.txt`。
 
-**视频**：[D:/LYY/Graduation_Project_videos/2026-12-07/00_README.md](../../Graduation_Project_videos/2026-12-07/00_README.md)。
+**视频**：存放在仓库外的本机目录 `Graduation_Project_videos/2026-12-07/`，说明见其中 `00_README.md`。
 
-**HANDOFF（下载没完成时怎么补）**：已下载 01–05、08、09 共 53 段（00:00），01:10 起又拉了 06（三模型 4 段）、07（K2 平地 7 段）；服务器端 64 段 ffprobe 全部通过。还缺 K2 的关电机、愈合、组合片段：守护进程在关键训练慢时暂停录像链；`K2f_kill_FL_calf` 00:52 误开到 GPU1 被结束，之后要重录。这些片段录完后自动拼好，再下载一次即可：在 Git Bash 里运行 `bash D:/LYY/Graduation_Project_videos/2026-12-07/_tools/pull_videos.sh`（密码从本机 `C:/Users/RJ903/.lyy_server_pass` 读，经 askpass 传给 ssh，不显示）。它把服务器 `gram_innov/play/videos/1207/` 的每个编号文件夹整体拉下来，可重复运行；服务器上的成品是三条无人值守链生成的（`rec_v1207.sh` 录 K1/M0/M2、`rec_k2.sh` 录 K2、`vid_chain2.sh`/`vid_chain3.sh` 加字幕拼并排），状态看 `play/videos/1207raw/STATUS`、`STATUS_K2`、`play/videos/1207/MK_STATUS`。K2 粗糙策略的视频（07 里的地形、06 里的 K2 列）要等 12-07 下午训完后链自动补，届时再运行一次下载脚本，然后在服务器跑 `python3 scripts/cmap/mk_index.py scripts/cmap/vid_manifest.txt play/videos/1207` 更新各文件夹的 index.md。
+**HANDOFF（下载没完成时怎么补）**：已下载 01–05、08、09 共 53 段（00:00），01:10 起又拉了 06（三模型 4 段）、07（K2 平地 7 段）；服务器端 64 段 ffprobe 全部通过。还缺 K2 的关电机、愈合、组合片段：守护进程在关键训练慢时暂停录像链；`K2f_kill_FL_calf` 00:52 误开到 GPU1 被结束，之后要重录。这些片段录完后自动拼好，再下载一次即可：在 Git Bash 里运行 `bash D:/LYY/Graduation_Project_videos/2026-12-07/_tools/pull_videos.sh`（密码从本机 `<仓库外的本机密码文件>` 读，经 askpass 传给 ssh，不显示）。它把服务器 `gram_innov/play/videos/1207/` 的每个编号文件夹整体拉下来，可重复运行；服务器上的成品是三条无人值守链生成的（`rec_v1207.sh` 录 K1/M0/M2、`rec_k2.sh` 录 K2、`vid_chain2.sh`/`vid_chain3.sh` 加字幕拼并排），状态看 `play/videos/1207raw/STATUS`、`STATUS_K2`、`play/videos/1207/MK_STATUS`。K2 粗糙策略的视频（07 里的地形、06 里的 K2 列）要等 12-07 下午训完后链自动补，届时再运行一次下载脚本，然后在服务器跑 `python3 scripts/cmap/mk_index.py scripts/cmap/vid_manifest.txt play/videos/1207` 更新各文件夹的 index.md。
 
 ## 1c. K2 为什么"不怕关电机"：调查（12-07 09:30 起，边做边写）
 

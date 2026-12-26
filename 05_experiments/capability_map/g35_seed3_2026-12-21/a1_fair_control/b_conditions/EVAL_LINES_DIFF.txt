@@ -1,0 +1,37 @@
+B7: 14 eval lines of A1 (key R18A1S1, model_9999) vs MSYM (key R18MSYML10000, model_10000), built by the same pipeline as qctl.sh evlines() (p1b_jobs.py dev + tc, sed, awk prefix)
+normalisation: key R18A1S1 -> KEY, R18MSYML10000 -> KEY, model_9999.pt / model_10000.pt -> CKPT, then per-line diff; expected: only +GRAM_ACT_RAW30=1 GRAM_SIGMA_TYPE=1
+line 1 IDENTICAL after removing the two switches: G1W_KEY_fa0
+line 2 IDENTICAL after removing the two switches: G1W_KEY_fb0
+line 3 IDENTICAL after removing the two switches: G1W_KEY_k10
+line 4 IDENTICAL after removing the two switches: G1W_KEY_main0
+line 5 IDENTICAL after removing the two switches: G1W_KEY_main1
+line 6 IDENTICAL after removing the two switches: G1W_KEY_main2
+line 7 IDENTICAL after removing the two switches: G1W_KEY_main3
+line 8 IDENTICAL after removing the two switches: G1W_KEY_main4
+line 9 IDENTICAL after removing the two switches: G1W_KEY_w20
+line 10 IDENTICAL after removing the two switches: P1TW_bFL_KEY
+line 11 IDENTICAL after removing the two switches: P1TW_aFL_KEY
+line 12 IDENTICAL after removing the two switches: P1TW_g_KEY
+line 13 IDENTICAL after removing the two switches: P1TW_m_KEY
+line 14 IDENTICAL after removing the two switches: P1TW_f_KEY
+
+raw diff of the first line:
+G1W_R18MSYML10000_fa0|ca|R18MSYML10000|4000|GRAM_MIRROR_AVG=1 W_P0_MAVG_DEP=1 W_ONSET=250 W_MASK_SEED=11 W_TERMBASE=1 W_P0=1 W_P0_PASSIVE=0.2,0.5 W_DET=1 W_DET_STAT=cusum W_DET_H=20 W_DET_NOISE=0.05 W_DET_LAG=2 W_DET_MLAG=2 W_DET_SIGMA=0.05 W_DET_SEED=1 W_P0_D
+G1W_R18A1S1_fa0|ca|R18A1S1|4000|GRAM_MIRROR_AVG=1 W_P0_MAVG_DEP=1 GRAM_ACT_RAW30=1 GRAM_SIGMA_TYPE=1 W_ONSET=250 W_MASK_SEED=11 W_TERMBASE=1 W_P0=1 W_P0_PASSIVE=0.2,0.5 W_DET=1 W_DET_STAT=cusum W_DET_H=20 W_DET_NOISE=0.05 W_DET_LAG=2 W_DET_MLAG=2 W_DET_SIGMA=0.05 W_DET_SEED=1 W_P0_DEPDET=1 W_DMASK=g
+
+all 14 lines: field 6 (args) and 7 (mode):
+G1W_R18A1S1_fa0|--checkpoint model_9999.pt|dep
+G1W_R18A1S1_fb0|--checkpoint model_9999.pt|dep
+G1W_R18A1S1_k10|--checkpoint model_9999.pt|dep
+G1W_R18A1S1_main0|--checkpoint model_9999.pt|dep
+G1W_R18A1S1_main1|--checkpoint model_9999.pt|dep
+G1W_R18A1S1_main2|--checkpoint model_9999.pt|dep
+G1W_R18A1S1_main3|--checkpoint model_9999.pt|dep
+G1W_R18A1S1_main4|--checkpoint model_9999.pt|dep
+G1W_R18A1S1_w20|--checkpoint model_9999.pt|dep
+P1TW_bFL_R18A1S1|--checkpoint model_9999.pt|dep
+P1TW_aFL_R18A1S1|--checkpoint model_9999.pt|dep
+P1TW_g_R18A1S1|--checkpoint model_9999.pt|dep
+P1TW_m_R18A1S1|--checkpoint model_9999.pt|dep
+P1TW_f_R18A1S1|--checkpoint model_9999.pt|dep
+distinct switch prefixes in A1 lines:      14 GRAM_MIRROR_AVG=1 W_P0_MAVG_DEP=1 GRAM_ACT_RAW30=1 GRAM_SIGMA_TYPE=1

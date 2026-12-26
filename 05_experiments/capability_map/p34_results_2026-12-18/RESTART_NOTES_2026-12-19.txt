@@ -1,0 +1,37 @@
+RESTART NOTES for after the 12-19 power cut (G34 probe). Auto-written by tmp/p34/notes.sh every 5 min; last written 2026-12-19T11:29:40+08:00.
+
+== Our processes at that time (ps -u SERVER_USER; pgid = process group, stop with kill -INT -<pgid> only after checking it is ours):
+ 479744  479744    18:51:14 bash tmp/p34/notes.sh loop
+2509231 2509231  7-09:19:41 bash /path/to/ws/gram_innov/scripts/cmap/d1_worker.sh 0 d1v0x0 scripts/cmap/ca_jobs_d1b.txt
+2511220 2511220  7-09:12:39 bash /path/to/ws/gram_innov/scripts/cmap/d1_worker.sh 1 d1v1x0 scripts/cmap/ca_jobs_d1b.txt
+2530582 2530582  7-08:25:36 bash /path/to/ws/gram_innov/scripts/cmap/d1_worker.sh 0 d1v0x1 scripts/cmap/ca_jobs_d1b.txt
+2533566 2533566  7-08:18:33 bash /path/to/ws/gram_innov/scripts/cmap/d1_worker.sh 1 d1v1x1 scripts/cmap/ca_jobs_d1b.txt
+2571422 2571422  7-06:44:27 bash /path/to/ws/gram_innov/scripts/cmap/d1_worker2.sh 0 d1u0x0 scripts/cmap/ca_jobs_d1c.txt
+2578348 2578348  7-06:32:25 bash /path/to/ws/gram_innov/scripts/cmap/d1_worker2.sh 1 d1u1x0 scripts/cmap/ca_jobs_d1c.txt
+2583057 2583057  7-06:25:23 bash /path/to/ws/gram_innov/scripts/cmap/d1_worker2.sh 1 d1u1x1 scripts/cmap/ca_jobs_d1c.txt
+2613299 2613299  7-05:43:19 bash /path/to/ws/gram_innov/scripts/cmap/d1_worker2.sh 0 d1u0x1 scripts/cmap/ca_jobs_d1c.txt
+
+== G34 runs: state, last iteration in the log, checkpoints on disk, eval files
+aliA (go2w_p34ali_a_s1, key P34ALIA): last status line: TRAINED G34 P34ALIA go2w_p34ali_a_s1  | log iteration 9999 | checkpoints: model_0.pt model_2500.pt model_5000.pt model_7500.pt model_9999.pt  | eval files 13/13
+aliB (go2w_p34ali_b_s1, key P34ALIB): last status line: TRAINED G34 P34ALIB go2w_p34ali_b_s1  | log iteration 9999 | checkpoints: model_0.pt model_2500.pt model_5000.pt model_7500.pt model_9999.pt  | eval files 13/13
+msymA (go2w_p34msym_a_s1, key P34MSYMA): last status line: TRAINED G34 P34MSYMA go2w_p34msym_a_s1  | log iteration 9999 | checkpoints: model_0.pt model_2500.pt model_5000.pt model_7500.pt model_9999.pt  | eval files 13/13
+msymB (go2w_p34msym_b_s1, key P34MSYMB): last status line: TRAINED G34 P34MSYMB go2w_p34msym_b_s1  | log iteration 9999 | checkpoints: model_0.pt model_2500.pt model_5000.pt model_7500.pt model_9999.pt  | eval files 13/13
+fixA (go2w_p34fix_a_s1, key P34FIXA): last status line: TRAINED G34 P34FIXA go2w_p34fix_a_s1  | log iteration 9999 | checkpoints: model_0.pt model_2500.pt model_5000.pt model_7500.pt model_9999.pt  | eval files 13/13
+fixB (go2w_p34fix_b_s1, key P34FIXB): last status line: TRAINED G34 P34FIXB go2w_p34fix_b_s1  | log iteration 9999 | checkpoints: model_0.pt model_2500.pt model_5000.pt model_7500.pt model_9999.pt  | eval files 13/13
+
+== Gates present:
+G13R_GO G18_GO G19B_GO G23T1_GO G23T1R_GO G24LIT_GO G24RJM_GO G24SEG_GO G26S2_GO G26V_GO G27PANC_GO G28PLRK_GO G29MSYM_GO G34B2_GO G34_GO 
+
+== How to restart after power returns (decisions are the coordinator's; nothing restarts by itself):
+1. Check: nvidia-smi; ps -u SERVER_USER (nothing of ours should survive a power cut); df -h /path/to/datadisk.
+2. A G34 run is COMPLETE if its status shows TRAINED and 13/13 eval files exist. Results: results/ca/; reading: python scripts/cmap/p34_read.py batch1 | batch2.
+3. A run with model_9999.pt but fewer than 13 eval files: only evals are missing. Restart eval workers (step 5); the queued lines are in scripts/cmap/ca_jobs_d1c.txt.
+   If the run has model_9999.pt but no QUEUED line: python scripts/cmap/p34_jobs.py <KEY>9999 model_9999.pt <ali|fix|msym> > tmp/g34_ev_<KEY>9999.txt and append the lines not yet in ca_jobs_d1c.txt.
+4. A training cut before model_9999.pt: resume from a checkpoint is NOT a verified path here (g27panc_v2.sh header: GRAM_RESUME_LR failed its pre-fixed verification),
+   so the clean option is a restart from scratch: move the old run dir and runs/_console/<run>.log aside (rename, do not delete), remove that run's RUNNING/HEALTH lines
+   from results/p0/QUEUE_STATUS.txt into a dated copy, then: cd gram_innov; setsid nohup bash scripts/cmap/g34probe.sh <arm> run > logs_console/g34run_<arm>.out 2>&1 < /dev/null &
+   (g34probe.sh adopts nothing after a cut; with an old RUNNING line and no live process it would NOT relaunch and would fail at the checkpoint wait.) Coordinator decides.
+5. Eval workers (as before the cut): for g in 0 1; do for x in 0 1; do setsid nohup bash scripts/cmap/d1_worker2.sh $g d1u${g}x$x scripts/cmap/ca_jobs_d1c.txt > /dev/null 2>&1 < /dev/null & sleep 5; done; done
+   Stale eval locks: results/ca/.lock/<id> dirs of jobs that were running at the cut must be removed first (their json is missing).
+6. Monitor: setsid nohup bash tmp/p34/g34watch.sh > logs_console/g34watch.out 2>&1 < /dev/null & ; notes: setsid nohup bash tmp/p34/notes.sh loop > /dev/null 2>&1 < /dev/null &
+7. Backups: local repo 05_experiments/capability_map/p34_results_2026-12-18/ (server_snapshot/, checkpoints/, r18 evals) - verified by MD5SUMS; see BACKUP_LOG.txt there.

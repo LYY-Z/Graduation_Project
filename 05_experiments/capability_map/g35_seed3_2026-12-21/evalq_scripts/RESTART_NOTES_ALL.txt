@@ -1,0 +1,50 @@
+RESTART_NOTES_ALL (g35 closing experiments; written 2026-12-21 evening by the evalq setup agent; the controller rewrites RESTART_NOTES.txt every 5 min, this file is stable and is referenced from there)
+Work dir: /path/to/ws/gram_innov   (cd there first).  Python: /path/to/ws/gram_compatibility/envs/gram_py311_env/bin/python  (written PY below)
+No password / host address is stored here.
+
+== 1. ONE COMMAND STATUS
+  bash tmp/g35/STATUS_ONEPAGE.sh            loops alive, trainings + queue order + estimated end, validity verdicts (no-fault class only), replacements, switch checks,
+                                            backlog evals + gate state, backup + disk, alarms.  Prints no success rate of any class.
+
+== 2. WHAT RUNS AND WHO RESTARTS IT  (watchdog.py checks every 5 min; "auto" = restarts it itself, at most 3 times per hour and component, never when its STOP file exists)
+  component                  start command (all: setsid nohup ... &)                                              stop (touch)                         watchdog
+  controller (trainings)     bash tmp/g35/qctl.sh ctl > logs_console/g35ctl.out 2>&1 < /dev/null                 tmp/g35/STOP                         auto
+  backlog eval runner        bash tmp/g35/evalq/evalq.sh run > tmp/g35/evalq/runner.out 2>&1 < /dev/null          tmp/g35/evalq/STOP (after job)       auto
+                             (PAUSE file = no new job; a job that was running is adopted or counted as one failure)
+  validity watcher           bash tmp/g35/validity/vloop.sh > tmp/g35/validity/vloop.out ...                      tmp/g35/validity/STOP                auto
+  auto-appender (B3)         PY tmp/g35/evalq/autoadd.py loop > tmp/g35/evalq/autoadd.out ...                     tmp/g35/evalq/STOP_AUTOADD           auto
+  backup 30 min              bash tmp/g35/bk30/bk30.sh loop > tmp/g35/bk30/bk30.out ...                           tmp/g35/bk30/STOP                    auto
+  replacement loop           PY tmp/g35/subst.py loop > tmp/g35/subst/loop.out ...                                tmp/g35/subst/STOP                   auto
+  switch check (A1/ablation) PY tmp/g35/swcheck.py loop > tmp/g35/swcheck.out ...                                 tmp/g35/swcheck/STOP                 auto
+  B4 gate (waiting only)     PY tmp/g35/b4_patch/p2_auto.py > tmp/g35/b4_patch/p2_auto.out ...                    tmp/g35/b4_patch/p2_auto.STOP        auto while state A/B
+  watchdog itself            PY tmp/g35/watchdog.py loop > tmp/g35/watchdog.out ...                               tmp/g35/watchdog.STOP                (start it by hand)
+  training monitors          qctl.sh mon <run>  (started by the controller)                                       -                                    ALARM only (a restart would re-launch the training)
+  bk35 local copy loop       driven from the main thread's PC (15 min)                                            -                                    ALARM only / not on the server
+  Logs: tmp/g35/WATCHDOG_LOG.txt, tmp/g35/events.txt, logs_console/PAUSED_FOR_USER.txt (alarms / restarts), tmp/g35/subst/SUBST_LOG.txt, tmp/g35/VALIDITY_LOG.txt.
+
+== 3. WHAT HAPPENS AUTOMATICALLY (so the session can be closed)
+  * performance-invalid run (validity.py VERDICT ... => INVALID, or a 3.1 health FAILED event): subst.py appends the replacement row to queue.txt (T1/T2: plain / msym / lsc seeds 3 or 4 -> seed 5, once per net;
+    T3 A1 -> seed 4, once; T4/T5 ablations: log only), after `qctl.sh check` shows the two rows identical except name / seed / key; it stops the invalid training (own pid) and skips its open backlog evals.
+  * technical training crash (events.txt FAILED ... model_N.pt not written / ended without / LOST) before any read-point eval was queued: ONE automatic same-seed re-run (run dir + console log renamed *.crash1, state markers removed,
+    the controller restarts it from scratch).  A second crash, or a crash after read points were queued: ALARM only.
+  * A1 / ablation switch check (swcheck.py): when the training log shows "Learning iteration", the required markers must be there ([RAW30], [STYPE], in_features=83 for A1; [LSFIX] / [LS] GRAM_LS_NOBIT=1 / GRAM_FF_KP echo for the ablations);
+    otherwise the training is stopped at once and an ALARM is written (events.txt SWITCHCHECK ...).
+  * validity.py: missing HEALTH lines = PENDING_MANUAL (no verdict, no action).  B7 test-set jobs are refused by evalq.sh add until tmp/g35/D3A_DONE exists.  B4 phase 2 (140 jobs) is queued only by p2_auto.py after all bitwise tests pass.
+
+== 4. AFTER A MACHINE REBOOT (nothing is restarted automatically; flock files are free again, pid files are stale and harmless)
+  1. cd /path/to/ws/gram_innov ; nvidia-smi ; ps -u SERVER_USER -o pid,etime,args | grep -c source.train     (expect GPUs empty, 0 trainings)
+  2. Trainings that were running are dead: the controller marks them LOST/FAILED and never relaunches them by itself.  For EACH such run <run> (see STATUS_ONEPAGE section 2) decide:
+       - it had no read point queued yet (STATUS / QUEUE_STATUS has no "QUEUED G35 <key>5000"): rename and restart from scratch:
+           mv runs/unitree_go2w_custom/*_<run> runs/unitree_go2w_custom/<same name>.crash1 ; mv runs/_console/<run>.log runs/_console/<run>.log.crash1 ; rm tmp/g35/state/<run>.*
+       - read points already queued: keep the old run for the record, do NOT restart blindly: the monitor would skip re-queuing the existing read points (it checks QUEUE_STATUS) -> ask the main thread.
+  3. Start in this order (copy the lines of section 2):  controller, backlog eval runner, validity watcher, auto-appender, backup loop, replacement loop, switch check, watchdog (the watchdog then keeps the others alive).
+     The d1 read-point eval workers (scripts/cmap/d1_worker*.sh) belong to the main thread's setup: check `ps -u SERVER_USER -o args= | grep d1_worker` and restart them as the main thread documented; stale lock dirs
+     results/ca/.lock/<id> of evals that died must be removed ONLY after `ps -u SERVER_USER -o args= | grep -c source.ca_eval` shows 0 eval processes (then the controller / workers redo those lines).
+  4. rm -f results/ca/P1HOLD only if no training launch is in progress (ps shows no run_wfam.sh).  evalq: `bash tmp/g35/evalq/evalq.sh status` (a job that was running is adopted or counted as one failure; failed twice = skipped).
+  5. B4 gate: cat tmp/g35/b4_patch/p2_auto.state (HALT = waiting for the main thread, DONE = finished, A/B = restart p2_auto.py).
+  6. bash tmp/g35/STATUS_ONEPAGE.sh and read section 7 (alarms).
+  Never: pkill, pgrep -f, killing a process whose command line is not checked first, deleting run directories / checkpoints / eval outputs (rename instead).
+
+== 5. FILES
+  tmp/g35/queue.txt (training queue; append lines any time), watch.txt, events.txt, state/, evalq/{jobs.txt,out,logs,fail}, validity/, subst/, swcheck/, bk30/, b4_patch/, INVALID_phc_s3_NOTE.txt, evalq/DEVIATIONS_evalq.txt,
+  system-disk backup /path/to/home_ws/g35_backup/ (keep >= 150 GB free).

@@ -1,0 +1,29 @@
+PASS [lsc] T0 flag_edit drop=False swap='' == reference (600 robots)
+PASS [lsc] T0 off returns the input unchanged (same object)
+PASS [lsc] T0 flag_edit drop=True swap='' == reference (600 robots)
+PASS [lsc] T0 flag_edit drop=False swap='leg' == reference (600 robots)
+PASS [lsc] T0 flag_edit drop=False swap='mirror' == reference (600 robots)
+PASS [lsc] T0 drop removes exactly one flag where there was one
+PASS [lsc] T0 leg swap keeps the number of flags; mirror swap keeps it unless the target was flagged
+PASS [lsc] blocks cut out; NEW differs from OLD only in the _madep line
+PASS [lsc] T1 switches off, mode dep, W_P0_MAVG_DEP=0: NEW == OLD bit-identically
+PASS [lsc] T1 switches off, mode dep, W_P0_MAVG_DEP=1: NEW == OLD bit-identically
+PASS [lsc] T1 switches off, mode full, W_P0_MAVG_DEP=0: NEW == OLD bit-identically
+PASS [lsc] T1 switches off, mode full, W_P0_MAVG_DEP=1: NEW == OLD bit-identically
+PASS [lsc] T1 flag edit statement with both switches off leaves ctx_hat untouched
+PASS [lsc] T4 drop=True swap='': edited context == reference flags, non-motor entries untouched
+PASS [lsc] T4 ... changed entries are exactly +-5 and only where the flag pattern changed
+PASS [lsc] T4 lsc: the context tensor the actor reads is bit-identical to the edited one
+PASS [lsc] T4 lsc: action mean == independent actor(obs, edited ctx)
+PASS [lsc] T4 action mean differs from the unedited run (the wrong flag has an effect)
+PASS [lsc] T4 drop=False swap='leg': edited context == reference flags, non-motor entries untouched
+PASS [lsc] T4 ... changed entries are exactly +-5 and only where the flag pattern changed
+PASS [lsc] T4 lsc: the context tensor the actor reads is bit-identical to the edited one
+PASS [lsc] T4 lsc: action mean == independent actor(obs, edited ctx)
+PASS [lsc] T4 action mean differs from the unedited run (the wrong flag has an effect)
+PASS [lsc] T4 drop=False swap='mirror': edited context == reference flags, non-motor entries untouched
+PASS [lsc] T4 ... changed entries are exactly +-5 and only where the flag pattern changed
+PASS [lsc] T4 lsc: the context tensor the actor reads is bit-identical to the edited one
+PASS [lsc] T4 lsc: action mean == independent actor(obs, edited ctx)
+PASS [lsc] T4 action mean differs from the unedited run (the wrong flag has an effect)
+ALL PASS

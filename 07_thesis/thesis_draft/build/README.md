@@ -90,9 +90,19 @@
 - 图可在标签后写 `scale=0.95` 指定缩放，如 `{#fig:c4-system scale=0.95}`；自动缩图步长改为 2 磅、下限 88%。
 - 算法框紧接在表后时多留 9 磅间距。
 
-## 作者填写与导出（v5r）
+## 定稿 v5u 的合稿记录
 
-- 在 `build/out/thesis_draft_v5r_final_preview.docx` 的**副本**上填写封面、声明和致谢；合稿脚本会覆盖 `build/out/` 里的同名文件。
+源稿为 `v5_staging/`，读数为 `readout_2026-12-23d`，构建日期 2026-12-25。v5u 没有单独的合稿脚本，下面的命令按 v5t 的脚本和 v5u 的构建日志整理，在 `thesis_draft/` 下运行：
+
+    python build/fill_results.py --src v5_staging --out v5_filled --sim ../../05_experiments/sim2sim_mujoco_2026-12-22/results/analysis/report.json
+    python build/build_thesis.py --src v5_filled --placeholder hide-table --template <学校范例.docx> --out thesis_draft_v5u1_final_preview.docx
+
+- 产物 `build/out/thesis_draft_v5u1_final_preview.docx`、`.pdf` 与 `08_final_delivery/01_thesis/` 的 `论文_待填个人信息.docx`、`论文_完整版.pdf` 的 md5 相同（docx `2b752f2e80ca9ea553805fef09c1f2b6`，pdf `d31acfdfdb2b2c31c401c535b2044eb1`）。文件名中的 `v5u1` 即定稿 v5u。
+- 构建日志：共 52 页，插图 13 幅换回源分辨率，正文引用 53 条文献。
+- 不要同时运行两个合稿。
+
+## 作者填写与导出（v5u）
+
+- 填写以 `08_final_delivery/01_thesis/论文_待填个人信息.docx` 的**副本**为准，不用 `build/out/` 里的文件。
 - 导出：`python build/export_pdf.py "<填好的副本.docx>"`（只读打开 docx，插图换回源分辨率）。
-- 详细步骤见 `v5_staging/TODO_FOR_AUTHOR.md`。
-- 合稿顺序：`fill_results.py`（源稿 `v5_staging` → `v5_filled`）后运行 `build_thesis.py --src v5_filled`；不要同时跑两个合稿。
+- 详细步骤见[填写与导出步骤](../../../08_final_delivery/01_thesis/填写与导出步骤.md)。

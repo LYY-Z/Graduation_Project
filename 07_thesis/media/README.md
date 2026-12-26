@@ -7,7 +7,8 @@
 - `SELECTION_RULE_showcase.md`：独立展示视频的选片规则，2026-12-22 21:25 定稿。
 - `SELECTION_RULE_examples_v2.md`：2026-12-24 新增三段示例回合（V6–V8）的选片说明；这三段按评测结果挑选，与前两份规则的做法不同。
 - `isaac/showcase/`：独立展示视频成片、分段、论文图素材和高清静帧（第 7 节）。
-- `mujoco/`：与 V1 同一失效类（0+8+10）、同一组模型的 MuJoCo 回放 `V1_k3main_mujoco.mp4`，示例回合，结局为速度不达标 / 速度不达标 / 行驶成功；2026-12-24 修正标红后重新渲染，说明见 `mujoco/README.md`。`V1_k3main_mujoco_old_wrongclass.mp4` 标红有误，仅留档。
+- **成片与对比短片的交付副本在 [`08_final_delivery/04_videos/`](../../08_final_delivery/04_videos/)**；本目录 v1.4–v1.6 成片与 `_labeled` 短片体积较大，未入库，只在本地。
+- `mujoco/`：MuJoCo 回放，共三段，说明见 `mujoco/README.md`。V1 失效 3 个电机，V7 失效 2 个电机，V6 失效 4 个电机，三段都用于成片 v1.6。V1 与 Isaac Lab 主视频同一失效类（0+8+10）、同一组模型，文件 `V1_k3main_mujoco.mp4`，示例回合，结局为速度不达标 / 速度不达标 / 行驶成功；2026-12-24 修正标红后重新渲染，说明见 `mujoco/README.md`。`V1_k3main_mujoco_old_wrongclass.mp4` 标红有误，仅留档。
 - `scripts_v1.4/`：成片 v1.4 与对比短片 `_labeled` 版的本机合成脚本（第 7.6 节）。
 - `scripts_v1.5/`：成片 v1.5 的本机合成脚本（第 7.7 节）。
 - `scripts_v1.6/`：成片 v1.6 的选回合、渲染、合成与核对脚本（第 7.8 节）。
@@ -223,6 +224,8 @@ V3，类 2+4+5+13：指令模 ≥ 0.5 的 85 个里，摔倒 61、成功 18、�
 | 失效 3 个电机，例 2 | `isaac/defense_v2/V8_k3_example_labeled.mp4` | `isaac/defense_v2/V8_k3_example_labeled_1920x1080.mp4` |
 | 失效 4 个电机 | `isaac/defense_v2/V6_k4_example_labeled.mp4` | `isaac/defense_v2/V6_k4_example_labeled_1920x1080.mp4` |
 | 失效 3 个电机，MuJoCo | `mujoco/V1_k3main_mujoco_labeled.mp4` | `mujoco/V1_k3main_mujoco_labeled_1920x1080.mp4` |
+| 失效 2 个电机，MuJoCo（v1.6 时新增） | 无 | `mujoco/V7_k2_mujoco_labeled_1920x1080.mp4` |
+| 失效 4 个电机，MuJoCo（v1.6 时新增） | 无 | `mujoco/V6_k4_mujoco_labeled_1920x1080.mp4` |
 
 - 画面上方的标注：宽幅版和 MuJoCo 全屏版标出仿真器名称、失效电机名称和三种网络名称；Isaac 全屏版标出失效电机名称和三种网络名称。宽幅版的原烧录文字没有无字源片段，做法是按文字笔画取掩膜、用周围地面填补，再在原位重写；个别帧的地面网格线在文字边缘有轻微断续。
 - 速度读数由 `_steps.csv` 的 0.2 s 滑动平均重写，已与原烧录读数逐帧核对：5 个短片共 6300 处，5 处相差 0.01（舍入），其余相同。负号统一为"−"。

@@ -1,0 +1,4 @@
+# DRAFT ONLY (not appended): A1 fair control, 3 seeds, 10000 it; reads 5000 / 9999; prio 55 = after the seed-4 batch (50), before the ablations (60)
+go2w_r18a1_s1|a1|1|10000|R18A1S1||5000 9999|55
+go2w_r18a1_s2|a1|2|10000|R18A1S2||5000 9999|55
+go2w_r18a1_s3|a1|3|10000|R18A1S3||5000 9999|55

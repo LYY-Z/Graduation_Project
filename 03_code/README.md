@@ -3,19 +3,22 @@
 **放什么**：在本地保存的源码（自己维护的项目和第三方参考实现）。
 **不放什么**：Python 环境、安装缓存、模型权重、训练输出。
 
-> **当前主线 GRAM 的代码不在这里。** GRAM 只能在服务器上训练，代码放在服务器个人目录 `gram_repro/code/gram`（git 管理，记录了兼容修改和对齐论文版本的修改）。改了什么、为什么改，见 [GRAM 复现记录](../05_experiments/gram_reproduction.CN.md)；代码讲解见 [GRAM 代码分册](../02_learning/gram/04_code_walkthrough.CN.md)。
+> **本课题的代码看 [go2w_fault_rl/](go2w_fault_rl/README.md)。** 它是毕业设计的代码提交包，由训练服务器上实际运行的代码整理而成，包含训练、评测、读数、作图、视频和 MuJoCo 验证。只整理、不重构；自写部分为 MIT 许可证。副本在 `08_final_delivery/05_code/`。
 
 | 目录 | 用途 | 状态 |
 |---|---|---|
-| [gram_innov](gram_innov/README.md) | **我们对 GRAM 的全部修改**（复现、创新实验、Go2-W 移植、分组不确定性原型）的 git 补丁与服务器脚本备份 | ★ 当前主线 |
+| [go2w_fault_rl](go2w_fault_rl/README.md) | **代码提交包**：论文全部结果所用的代码、配置、文件清单与第三方声明 | ★ 定版 |
+| [gram_innov](gram_innov/README.md) | 开发过程中对 GRAM 的修改补丁与服务器脚本备份（复现、早期创新实验、Go2-W 移植、分组不确定性原型） | 留档，不能单独还原最终代码 |
 | [references](references/README.md) | FLAIR、TAM、BabyLocoFormer、MetaMorph 等参考仓库 | 调研参考（TAM 为老师推荐论文的代码） |
 | [diffusion_policy_ur7e](diffusion_policy_ur7e/README.CN.md) | UR7e 与腕部相机适配项目 | 历史项目，已不在主线（平台已改为只做 Go2-W） |
 | [diffusion_policy](diffusion_policy/README.md) | 原 Diffusion Policy 源码 | 历史调研，已不在主线 |
 | [locoformer](locoformer/README.md) | lucidrains 第三方实现，长历史策略与 PPO | 历史调研，已不在主线 |
 
+GRAM 的复现与兼容修改见 [GRAM 复现记录](../05_experiments/gram_reproduction.CN.md)，代码讲解见 [GRAM 代码分册](../02_learning/gram/04_code_walkthrough.CN.md)。
+
 ## 源码获取与版本
 
-上述项目以普通源码目录纳入主仓库。克隆本仓库即可取得已保存的源码，无需初始化 Git 子模块；各项目的依赖、数据与模型仍按对应说明准备。
+`go2w_fault_rl` 以外的项目以普通源码目录纳入主仓库。克隆本仓库即可取得已保存的源码，无需初始化 Git 子模块；各项目的依赖、数据与模型仍按对应说明准备。
 
 | 项目 | 来源 | 本次纳入时的提交 |
 |---|---|---|
@@ -30,4 +33,4 @@ UR7e 模型权重按 [`checkpoint_manifest.json`](diffusion_policy_ur7e/models/c
 
 活动项目的源码、权重、第三方依赖和测试保持原结构。旧服务器镜像、UR7e 旧副本和早期部署参考压缩保存在[归档](../99_archive/README.md)，不作为运行入口。
 
-本目录不保留复制的 Linux Python 环境与安装缓存。服务器环境按各项目文档独立准备；本次目录整理未连接或修改服务器。
+本目录不保留复制的 Linux Python 环境与安装缓存。服务器环境按各项目文档独立准备。

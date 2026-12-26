@@ -2,7 +2,7 @@
 Normalisation: lowercase, keep only [a-z0-9], so line breaks / hyphenation / spacing differences are ignored.
 Quotes split on '...' / '…' are checked segment by segment."""
 import re, sys, glob, os
-TXT = r"C:/Users/RJ903/AppData/Local/Temp/claude/3539a96fb9884e79/0bbc2a4c-0f01-4670-a802-983c2a0caf69/scratchpad/survey_txt/"
+TXT = r"<local_temp>/survey_txt/"  # set to your own folder of extracted survey text before running (运行前需自行设置)
 CARDS = r"D:/LYY/Graduation_Project/04_research/survey_tree/cards/"
 MAP = {
  "2020_zhao_sim2real": ["S_2009.13303.txt"],

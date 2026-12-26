@@ -2,7 +2,7 @@
 
 更新：2026-12-06。按顺序做，做完一项在前面打勾。每一项都写了：做什么、打开哪个文件、大约多久、做完告诉 Claude 什么。
 
-找不到别的文档时，看 [DOCS_INDEX.CN.md](DOCS_INDEX.CN.md)。
+找不到别的文档时，看 [DOCS_INDEX.CN.md](../../DOCS_INDEX.CN.md)。
 
 ---
 
@@ -21,7 +21,7 @@
 ### ☐ 2. 下载 6 篇最重要的文献（40 分钟）
 
 - **目的**：这几篇我们用程序拿不到，需要学校账号。它们直接影响选哪个创新点。
-- **打开**：[04_research/survey_tree/TODO_for_student.CN.md](04_research/survey_tree/TODO_for_student.CN.md)，只做"一、最重要"这一节的 6 项。
+- **打开**：[04_research/survey_tree/TODO_for_student.CN.md](../../04_research/survey_tree/TODO_for_student.CN.md)，只做"一、最重要"这一节的 6 项。
 - **怎么做**：点表里的 DOI 链接，用学校图书馆账号登录后下载 PDF。
 - **存到**：`D:\LYY\Graduation_Project\01_papers\survey_tree\`，文件名用"年份_第一作者_关键词.pdf"。
 - **特别留意第 6 项**：CoRL 2026 的 "Damage-Aware Quadruped Locomotion"。它可能和我们的方向重叠，能找到全文最好。
@@ -30,7 +30,7 @@
 ### ☐ 3. 读课程总览（30 分钟）
 
 - **目的**：脑子里先有一张整体框图，知道每个部分在哪。
-- **打开**：[02_learning/course/00_overview.CN.md](02_learning/course/00_overview.CN.md)，读第 1 到 4 节。
+- **打开**：[02_learning/course/00_overview.CN.md](../../02_learning/course/00_overview.CN.md)，读第 1 到 4 节。
 - **不用**现在就懂每个细节，知道有哪几块、数据怎么流就行。
 - **告诉 Claude**：图上哪一块完全不知道是什么。
 
@@ -41,7 +41,7 @@
 ### ☐ 4. 自己打开仿真，手动弄坏电机（1.5 小时）
 
 - **目的**：亲手试，比看任何数字都直观。这也是找"差距"最直接的办法。
-- **打开**：[02_learning/platform/visual_sim_guide.CN.md](02_learning/platform/visual_sim_guide.CN.md)
+- **打开**：[02_learning/platform/visual_sim_guide.CN.md](../../02_learning/platform/visual_sim_guide.CN.md)
 - **步骤**：
   1. 做 2.1 节（只做一次的准备）。
   2. 做 2.2 节（浏览器方式，推荐）。
@@ -55,7 +55,7 @@
 
 ### ☐ 5. 学课程第 01、02 章（1.5 小时）
 
-- **打开**：[01_simulator.CN.md](02_learning/course/01_simulator.CN.md)、[02_environment.CN.md](02_learning/course/02_environment.CN.md)
+- **打开**：[01_simulator.CN.md](../../02_learning/course/01_simulator.CN.md)、[02_environment.CN.md](../../02_learning/course/02_environment.CN.md)
 - **内容**：仿真器是什么；Go2-W 的环境是怎么搭起来的。
 - **告诉 Claude**：自测题里哪道不会。
 
@@ -80,25 +80,25 @@
 - **目的**：学会"读综述、画树、找创新点"这套方法，并看看 Claude 画得对不对。
 - **打开**（按顺序）：
   1. `04_research/survey_tree/final_tree.html`（双击，用浏览器打开）
-  2. [03_final_tree.CN.md](04_research/survey_tree/03_final_tree.CN.md) 的"一页读图指南"
-  3. [04_gaps_and_fit.CN.md](04_research/survey_tree/04_gaps_and_fit.CN.md)（哪些空白适合你）
+  2. [03_final_tree.CN.md](../../04_research/survey_tree/03_final_tree.CN.md) 的"一页读图指南"
+  3. [04_gaps_and_fit.CN.md](../../04_research/survey_tree/04_gaps_and_fit.CN.md)（哪些空白适合你）
 - **告诉 Claude**：图能不能正常显示；你觉得哪个切入点最想做，为什么。
 
 ### ☐ 8. 下载其余文献、补检索（1 到 2 小时，可分几次）
 
-- **打开**：[TODO_for_student.CN.md](04_research/survey_tree/TODO_for_student.CN.md) 的第二、三、四节。
+- **打开**：[TODO_for_student.CN.md](../../04_research/survey_tree/TODO_for_student.CN.md) 的第二、三、四节。
 - 第四节是用 IEEE Xplore、Google Scholar、知网各搜几个关键词，把看到的综述题目发给 Claude。
 
 ### ☐ 8b. 读 5 篇范文，学"一篇能发表的论文长什么样"（每篇 1–1.5 小时，本周内读完前 2 篇）
 
-- **打开**：[how_to_read_a_paper.CN.md](04_research/exemplars/how_to_read_a_paper.CN.md) 第 3 节的阅读清单，按顺序读（Gravina → GRAM → DreamFLEX → Liu RA-L → CTS），先看第 2 节的示范。
-- **告诉 Claude**：每篇填完的小表；读完 5 篇后回答"我们的论文只能有 3 张图，应该是哪 3 张"。背景结论在 [paper_blueprint.CN.md](04_research/exemplars/paper_blueprint.CN.md) 摘要。
+- **打开**：[how_to_read_a_paper.CN.md](../../04_research/exemplars/how_to_read_a_paper.CN.md) 第 3 节的阅读清单，按顺序读（Gravina → GRAM → DreamFLEX → Liu RA-L → CTS），先看第 2 节的示范。
+- **告诉 Claude**：每篇填完的小表；读完 5 篇后回答"我们的论文只能有 3 张图，应该是哪 3 张"。背景结论在 [paper_blueprint.CN.md](../../04_research/exemplars/paper_blueprint.CN.md) 摘要。
 - **还要问老师两件事**（可并入第 9 项）：Go2-W 能不能做底层关节控制、有没有吊架；RA-L 超页费和本科毕业论文的时间节点。
 
 ### ☐ 9. 问老师（10 分钟）
 
-- **打开**：[TODO_for_student.CN.md](04_research/survey_tree/TODO_for_student.CN.md) 的第五节，里面列了要问的问题。
-- 汇报用的文档是 [06_reports/topic_selection/proposal_brief.CN.md](06_reports/topic_selection/proposal_brief.CN.md)。它写到 12 月 5 日，之后的能力地图和综述树还没写进去，要汇报前告诉 Claude 更新。
+- **打开**：[TODO_for_student.CN.md](../../04_research/survey_tree/TODO_for_student.CN.md) 的第五节，里面列了要问的问题。
+- 汇报用的文档是 [06_reports/topic_selection/proposal_brief.CN.md](../../06_reports/topic_selection/proposal_brief.CN.md)。它写到 12 月 5 日，之后的能力地图和综述树还没写进去，要汇报前告诉 Claude 更新。
 
 ---
 

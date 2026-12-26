@@ -77,3 +77,30 @@ MUJOCO_LOG.TXT
 
 # 12-24 夜间审核的内部工作记录
 07_thesis/_night_review/
+
+# 未入库的文献 PDF（公开仓库不分发出版社版本）；已跟踪的文件不受影响
+01_papers/gap_multifault/**/*.pdf
+
+# 论文合稿的中间产物：构建报告、日志、源稿快照、页图；定稿在 08_final_delivery/01_thesis/
+07_thesis/thesis_draft/build/out/
+07_thesis/thesis_draft/figs/_bak_v5*/
+07_thesis/thesis_draft/thesis_draft_v*.docx
+07_thesis/thesis_draft/thesis_draft_v*.pdf
+
+# 答辩 PPT 的旧版本与中间产物；定版为第 6 版（答辩PPT_v6.pptx、讲稿_v6.md），不忽略
+07_thesis/defense/render_v*/
+07_thesis/defense/render_v*.jpg
+07_thesis/defense/**/*_backup.*
+07_thesis/defense/答辩PPT_v[0-5]*
+07_thesis/defense/答辩PPT_v6_*
+07_thesis/defense/讲稿_v[0-5]*
+07_thesis/defense/BUILD_NOTES_v[0-5]*
+
+# 成片核对用的抽帧
+07_thesis/media/scripts_v1.6/check_frames/
+
+# 内部审查稿
+02_learning/_audit_*.md
+
+# 本机备份日志
+05_experiments/capability_map/*/BACKUP_LOG.txt

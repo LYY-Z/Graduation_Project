@@ -2,7 +2,7 @@
 - 作者与单位：Yudong Zhong, Pengfei Mai, Sikai Guo, Jiahang Cao, Zhihai Bi, Qiuyue Liu, Ziyan Feng, Jinni Zhou, Jun Ma；香港科技大学（广州）为主，Jiahang Cao 在香港大学（p.1）。
 - 出处与状态：**已录用（CoRL 2026），但 PDF 本身不写**。核实：(1) 项目页 https://ft-wbc.github.io/ 标题下原文 "Accepted to Conference on Robot Learning (CoRL) 2026."（WebFetch 读取，2026-12-07）；(2) arXiv abs 2606.24466 页：v1 2026-06-23，v2 2026-06-27，Comments 与 Journal-ref 均为空；(3) PDF p.9 保留了 CoRL 模板的致谢占位句 "If a paper is accepted, the final camera-ready version will..."，说明这是 CoRL 模板稿。未找到 CoRL 2026 官方录用名单页面或 DOI/PMLR 条目（网页检索仅用论文标题）。→ 记 "已录用（依据：作者项目页自述；官方名单与 PMLR 未能核实）"。
 - 篇幅与格式：CoRL 单栏模板；**18 页**：正文 p.1–8（含摘要与 Fig.1，到 p.8 的 Limitations），参考文献 p.9–11（31 条），附录 A–F p.12–18。有项目页、代码仓库链接（项目页）；视频未核。
-- 全文获取与本卡读法：本地 PDF（arXiv v2）全文精读（正文 + 附录）；表 2 的行列由 pdftotext 打乱，只引用平均行的数字。txt 存于 `C:/Users/RJ903/AppData/Local/Temp/claude/exemplars_1207/txt/E_2026_zhong_ftwbc.txt`。内容层面的卡见 `04_research/survey_tree/cards/P_2026_ftwbc.CN.md`，本卡只写"怎么搭、怎么写"。
+- 全文获取与本卡读法：本地 PDF（arXiv v2）全文精读（正文 + 附录）；表 2 的行列由 pdftotext 打乱，只引用平均行的数字。txt 存于 `<本机临时目录>/exemplars_1207/txt/E_2026_zhong_ftwbc.txt`。内容层面的卡见 `04_research/survey_tree/cards/P_2026_ftwbc.CN.md`，本卡只写"怎么搭、怎么写"。
 - 为什么选它：类 a + 类 c（最近的、CoRL 2026 录用的容错工作；Go2 平台与我们的 Go2-W 近）。
 
 ## 1. 研究点（一句话 claim）

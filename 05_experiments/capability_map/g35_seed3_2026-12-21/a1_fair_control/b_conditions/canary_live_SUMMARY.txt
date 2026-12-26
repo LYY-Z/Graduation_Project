@@ -1,0 +1,3 @@
+G1W_R18LSCS210000_fa0 (model R18LSCS210000 run go2w_r18lsc_s2, tree gram_w) exit=0 JSON_DIFFERS traceback=0
+G1W_R18MSYML10000_fa0 (model R18MSYML10000 run go2w_r18msym23_s1, tree gram_w) exit=0 JSON_DIFFERS traceback=0
+CANARY_DONE

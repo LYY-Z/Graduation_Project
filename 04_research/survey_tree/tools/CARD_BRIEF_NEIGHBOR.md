@@ -6,7 +6,7 @@ Read `tools/CARD_BRIEF.md` first: the template, HARD RULES (verbatim quotes with
 The main tree is about learned legged / wheeled-legged locomotion. These surveys come from NEIGHBOURING fields that studied the same PROBLEM (adapt / stay robust / recover when dynamics change or actuators fail) for much longer: fault-tolerant control (FTC), control allocation for over-actuated systems, redundancy & damage recovery in robotics, safe RL & runtime assurance, uncertainty/OOD for learned policies, UAV/vehicle FTC. We read them to find MATURE ideas there that could be carried into learned legged / wheeled-legged locomotion.
 
 Full text .txt files (pdftotext; `S_` = -layout, `R_` = raw reading order — for two-column PDFs prefer `R_` when lines look interleaved) are in
-C:/Users/RJ903/AppData/Local/Temp/claude/3539a96fb9884e79/0bbc2a4c-0f01-4670-a802-983c2a0caf69/scratchpad/survey_txt/
+<local_temp>/survey_txt/
 Page breaks are form-feed characters (\f); count them to get the PDF page number. Do NOT replace reading with web search (you may WebFetch an arXiv/DOI page only to confirm one bibliographic detail).
 
 ## Card file name

@@ -1,5 +1,7 @@
 # GRAM 复现记录
 
+> **已停止，仅存档（2026-12-26 标注）。** 复现目标（趋势一致）已达到；文中“尚未完成”的种子重复与补充消融没有继续做。
+
 目标：在服务器上复现 GRAM（RA-L 2026）仿真结果（Table III，对比方法 + 消融），判定标准是**趋势一致**（GRAM 的 ID 接近情境 RL、远 OOD 接近鲁棒 RL、近 OOD 最优），不要求数字完全相同。
 
 学习资料见 [02_learning/gram](../02_learning/gram/README.md)；服务器环境核查见 [07 服务器与复现](../02_learning/gram/07_server_and_reproduction.CN.md)。

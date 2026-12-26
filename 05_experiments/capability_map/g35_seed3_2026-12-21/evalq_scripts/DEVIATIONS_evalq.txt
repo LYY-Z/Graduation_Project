@@ -1,0 +1,3 @@
+D13 (12-21 evening) plain-network seed 3 judged performance-invalid by the script (none 0.7278): replacement seed 5 appended automatically (subst.py), seed-3 training stopped at it 13414 instead of running to the end (the plan does not say); its 10000-point evaluation outputs stay; B3 backlog of R18PHCS3* skipped; plain-network B3 now for seeds 4 and 5.
+D14 evalq HOLD (S2): measured hold times are about 0 s (python is counted by ours() within the first second); the old fixed 42 s was an over-estimate; the hold logic is kept as a poll with the 180 s cap.
+D15 subst.py (auto replacement table, tests in tmp/g35/subst_test.sh): T1/T2 seeds 3/4 of phc/msym/lsc -> seed 5 once per arm; a1 -> seed 4 once; ablations (T4/T5) log only and are not stopped.

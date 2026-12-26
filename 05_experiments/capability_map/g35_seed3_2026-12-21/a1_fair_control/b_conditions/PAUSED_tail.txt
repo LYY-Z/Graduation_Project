@@ -1,0 +1,12 @@
+2026-12-21T15:27:54+08:00 a1-agent: starting 20-iteration smoke go2w_a1_smoke_u6 on GPU1 (ours there: 1 -> 2), code tree gram_wfam_c, will exit by itself
+2026-12-21T15:30:49+08:00 a1-agent: 20-it smoke training go2w_a1_smoke_u6 finished (no traceback); starting minimal eval smoke (ca_eval from gram_w_c, 64 envs, 1 job) on GPU1, output tmp/g35/a1/eval_s
+2026-12-21T15:33:00+08:00 a1-agent: eval smoke finished (exit 0); no a1-agent process left running
+2026-12-21T15:51:09+08:00 a1-agent: B5 60-iteration smoke go2w_a1_smoke60 on GPU1 (code tree gram_wfam_c), exits by itself
+2026-12-21T15:54:50+08:00 a1-agent: B1 14-line eval smoke (gram_w_c, 64 envs, sequential, GPU1) started
+2026-12-21T16:09:05+08:00 a1-agent: B1 14-line eval smoke finished; starting B2 canary (6 old seed-1/2 eval lines from gram_w_c, GPU1)
+2026-12-21T16:17:50+08:00 a1-agent: B2 canary finished
+2026-12-21T16:18:21+08:00 a1-agent: DEPLOY qctl.sh replaced atomically (mv) by qctl_a1.sh; md5 before ca0fdea5ff0e624f7b9127647efcfb1b -> after 55fb7d17552efe1a2f4c9468e83dac68; backup tmp/g35/qctl.sh
+2026-12-21T16:18:43+08:00 a1-agent: DEPLOY code/gram_w AC replaced atomically (cp to .gac.new, mv); md5 before 717efd2beb7625a4701dd528f33c2d60 -> after 7430f4116655e1983f51180b6b8ab8c5 (expect 7430f4
+2026-12-21T16:18:52+08:00 a1-agent: post-deploy canary on the LIVE tree gram_w (2 old seed-1/2 eval lines, GPU1, temp output tmp/g35/a1/canary_live)
+2026-12-21T16:22:25+08:00 a1-agent: post-deploy canary on live gram_w finished: 2 of 2 old eval lines identical to results/ca (only path strings differ)
+2026-12-21T16:22:38+08:00 a1-agent: QUEUE appended 3 A1 rows (go2w_r18a1_s1/s2/s3, net a1, 10000 it, reads 5000 9999, prio 55); backup tmp/g35/queue.txt.bak_before_a1; created tmp/C_UT_PASS; rollback 

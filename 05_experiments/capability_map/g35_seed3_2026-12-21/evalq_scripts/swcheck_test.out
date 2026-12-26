@@ -1,0 +1,8 @@
+WITCHCHECK go2w_r18a1_s1 OK (all required switch markers found in the log)
+WITCHCHECK go2w_r18a1_s2 FAIL missing: [STYPE] line -> training stopped: ALARM: 0 matching training pids [], nothing killed
+WITCHCHECK go2w_r18lscfix_s1 OK (all required switch markers found in the log)
+WITCHCHECK go2w_r18lscnobit_s1 FAIL missing: [LS] GRAM_LS_NOBIT=1 line -> training stopped: ALARM: 0 matching training pids [], nothing killed
+WITCHCHECK go2w_r18lscnobit_s2 OK (all required switch markers found in the log)
+WITCHCHECK go2w_r18lsckp_s1 OK (all required switch markers found in the log)
+WITCHCHECK go2w_r18lsckp_s2 FAIL missing: env echo GRAM_FF_KP=0.25,0.20,0.20,0.10,0.25 -> training stopped: ALARM: 0 matching training pids [], nothing killed
+events lines: 7 (expect 7: 3 OK + 4 FAIL? -> OK a1_s1, lscfix_s1, lscnobit_s2, lsckp_s1; FAIL a1_s2, lscnobit_s1, lsckp_s2)

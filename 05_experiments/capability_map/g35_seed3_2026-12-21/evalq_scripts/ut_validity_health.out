@@ -1,0 +1,8 @@
+PASS A all three lines ok -> VERDICT fake | HEALTH=PASS [events500/1000/2500=ok/ok/ok traceback=0 clipfix_lines=>0 gradnorm_lines=>0] => VALID
+PASS B one explicit fail line -> VERDICT fake | HEALTH=FAIL [events500/1000/2500=ok/fail/ok traceback=0 clipfix_lines=>0 gradnorm_lines=>0] => INVALID (HEALTH)
+PASS C one line missing -> PENDING_MANUAL fake
+PASS D no HEALTH line at all -> PENDING_MANUAL fake
+PASS E console log lacks [GRADNORM] -> PENDING_MANUAL fake
+PASS F Traceback in console log -> VERDICT fake | HEALTH=FAIL [events500/1000/2500=ok/ok/ok traceback=1 clipfix_lines=>0 gradnorm_lines=>0] => INVALID (HEALTH)
+1 log lines after 3 scans (expect 1 PENDING_MANUAL): ['PENDING_MANUAL']
+ALL PASS

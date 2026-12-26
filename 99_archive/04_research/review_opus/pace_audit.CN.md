@@ -12,7 +12,7 @@
 | 发表状态 | Crossref API、OpenAlex API、doi.org 跳转；SAGE 页面返回 403 |
 | 兼容性 | Isaac Lab `v2.3.0` / `v2.3.2` 源码（raw.githubusercontent） |
 
-本地副本：PDF 与文本在 `C:\Users\RJ903\AppData\Local\Temp\claude\3539a96fb9884e79\0bbc2a4c-0f01-4670-a802-983c2a0caf69\scratchpad\dl\pace_audit\pdf\`，issue 原文汇总在同目录上一级的 `issues_all.txt`。没有安装或运行任何代码。
+本地副本：PDF 与文本在 `<本机临时目录>\dl\pace_audit\pdf\`，issue 原文汇总在同目录上一级的 `issues_all.txt`。没有安装或运行任何代码。
 
 标记：**正确** / **部分正确**（主体对，但缺少限定或节号、行号有误）/ **有误** / **无法核实**。
 

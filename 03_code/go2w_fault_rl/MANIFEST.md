@@ -8,13 +8,13 @@
 
 统计：共 307 个文件（不含本文件），其中服务器文件 227 个、服务器命令输出 39 个、毕业设计仓库已有文件 12 个、本包新写 29 个。有脱敏替换的文件 107 个，共 886 处：`/path/to/ws` 767 处，`gram_py311_env` 57 处，`SERVER_USER` 26 处，`SERVER_HOST` 24 处，`/path/to/datadisk` 6 处，`/path/to/home_ws` 5 处，`/path/to/home` 1 处。
 
-体积（字节）：(根目录) 43440，assets 37566，configs 1518626，docs 104414，scripts 688277，src 1791319，tools 5963，upstream 1064538；合计 5254143。
+体积（字节）：(根目录) 43511，assets 37566，configs 1518626，docs 104454，scripts 688278，src 1791319，tools 5963，upstream 1064538；合计 5254255。
 
 | 路径 | 来源 | 来源类型 | 原始 md5 | 本机 md5 | 类别 | 改动 |
 |---|---|---|---|---|---|---|
 | `.gitattributes` | — | 本包新写 | — | 44cff964353dae24d10ff1790e12dadb | 整理时新写的说明、配置或工具 | — |
 | `LICENSE` | — | 本包新写 | — | a6f3b7a456185a40d6568a5f8586d327 | 整理时新写的说明、配置或工具 | — |
-| `README.md` | — | 本包新写 | — | f024efc79a089f0ccfa8735ddafdc726 | 整理时新写的说明、配置或工具 | — |
+| `README.md` | — | 本包新写 | — | a52e6ad4434f6f374071813315252779 | 整理时新写的说明、配置或工具 | — |
 | `THIRD_PARTY.md` | — | 本包新写 | — | c976543a229c02728071c33ce07d1bb6 | 整理时新写的说明、配置或工具 | — |
 | `THIRD_PARTY_NOTICES.md` | — | 本包新写 | — | 14252d7bac1e98f7278d25f5be04bb9e | 整理时新写的说明、配置或工具 | — |
 | `assets/go2w_description/LICENSE.robot_lab` | robot_lab v2.3.2 根目录的 `LICENSE` | 服务器文件 | 502df4552c3fa604cef12536f0615721 | 502df4552c3fa604cef12536f0615721 | 第三方文件（许可证见 THIRD_PARTY_NOTICES.md） | 无（逐字节一致） |
@@ -76,7 +76,7 @@
 | `configs/train_queue.txt` | `tmp/g35/queue.txt` | 服务器文件 | 73032fc8a4d98f4252d0e408c727fc61 | 73032fc8a4d98f4252d0e408c727fc61 | 配置与运行记录 | 无（逐字节一致） |
 | `docs/CODE_TREES.md` | — | 本包新写 | — | 7beec2088910159f4c6347270dad247b | 整理时新写的说明、配置或工具 | — |
 | `docs/REPRODUCE.md` | — | 本包新写 | — | 0973906014b0a2d306ac95e4a30b9322 | 整理时新写的说明、配置或工具 | — |
-| `docs/RESULTS_MAP.md` | — | 本包新写 | — | 91dd447d7fe616a1eccfdf1d4baacb17 | 整理时新写的说明、配置或工具 | — |
+| `docs/RESULTS_MAP.md` | — | 本包新写 | — | 8b48910ae9106fd9892a2b285d9a3983 | 整理时新写的说明、配置或工具 | — |
 | `docs/SANITIZATION.md` | — | 本包新写 | — | ba3a7ecdeba0d1379b38c79c081c9520 | 整理时新写的说明、配置或工具 | — |
 | `docs/SWITCHES.md` | — | 本包新写 | — | 470f11843401767dce5a0fe6b1b6c5a0 | 整理时新写的说明、配置或工具 | — |
 | `docs/VERIFY_PLAN.md` | — | 本包新写 | — | 3cf62e28ecd8f63008a190871c7d027c | 整理时新写的说明、配置或工具 | — |

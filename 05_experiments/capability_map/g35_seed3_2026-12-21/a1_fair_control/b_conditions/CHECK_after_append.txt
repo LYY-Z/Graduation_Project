@@ -1,0 +1,210 @@
+### go2w_r18phc_s3 net phc seed 3 iters 23500 key R18PHCS3 (ref go2w_r18phc23_s1)
+env diff (< ref, > new):
+  identical
+args diff (< ref, > new):
+10c10
+< 1
+---
+> 3
+launch: (export GRAM_FAULT_FAMILY=1 GRAM_FF_MODE=kdead GRAM_HEAD_PEN=1 GRAM_SAVE_EVERY=500 GRAM_DEP_TRAIN=1 GRAM_PASSIVE_RAND=0.2,0.5 GRAM_PASSIVE_CORNER=0.30 GRAM_NORM_RESUME_COUNT=1 GRAM_CLIP_FIX=1 GRAM_GRADNORM_LOG=1) scripts/run_wfam.sh <gpu> go2w_r18phc_s3 48 --task Isaac-Velocity-Custom-Unitree-Go2W-v0 --alg_name contextual_rl --id_context default --num_envs 4096 --seed 3 --max_iterations 23500 -... ; reads: default; prio 50; eval prefix EPRE=[]
+exists already: run dirs 1, console log 1
+eval lines vs R18PHCL10000: identical (14 lines)
+### go2w_r18msym_s3 net msym seed 3 iters 23500 key R18MSYMS3 (ref go2w_r18msym23_s1)
+env diff (< ref, > new):
+  identical
+args diff (< ref, > new):
+10c10
+< 1
+---
+> 3
+launch: (export GRAM_FAULT_FAMILY=1 GRAM_FF_MODE=kdead GRAM_HEAD_PEN=1 GRAM_SAVE_EVERY=500 GRAM_DEP_TRAIN=1 GRAM_PASSIVE_RAND=0.2,0.5 GRAM_PASSIVE_CORNER=0.30 GRAM_NORM_RESUME_COUNT=1 GRAM_CLIP_FIX=1 GRAM_GRADNORM_LOG=1 GRAM_MIRROR_AVG=1 GRAM_SIGMA_TIE=1) scripts/run_wfam.sh <gpu> go2w_r18msym_s3 48 --task Isaac-Velocity-Custom-Unitree-Go2W-v0 --alg_name contextual_rl --id_context default --num_envs 4096 --seed 3 --max_iterations 23500 -... ; reads: default; prio 50; eval prefix EPRE=[GRAM_MIRROR_AVG=1 W_P0_MAVG_DEP=1]
+exists already: run dirs 1, console log 1
+eval lines vs R18MSYML10000: identical (14 lines)
+### go2w_r18lsc_s3 net lsc seed 3 iters 23500 key R18LSCS3 (ref go2w_r18lsc_s2)
+env diff (< ref, > new):
+  identical
+args diff (< ref, > new):
+10c10
+< 2
+---
+> 3
+launch: (export GRAM_FAULT_FAMILY=1 GRAM_FF_MODE=kdead GRAM_HEAD_PEN=1 GRAM_LEGSHARE=1 GRAM_SAVE_EVERY=500 GRAM_DEP_TRAIN=1 GRAM_PASSIVE_RAND=0.2,0.5 GRAM_PASSIVE_CORNER=0.30 GRAM_NORM_RESUME_COUNT=1 GRAM_CLIP_FIX=1 GRAM_GRADNORM_LOG=1) scripts/run_wfam.sh <gpu> go2w_r18lsc_s3 48 --task Isaac-Velocity-Custom-Unitree-Go2W-v0 --alg_name contextual_rl --id_context default --num_envs 4096 --seed 3 --max_iterations 23500 -... ; reads: default; prio 50; eval prefix EPRE=[]
+exists already: run dirs 1, console log 1
+eval lines vs R18LSCS210000: identical (14 lines)
+### go2w_r18lsc_s4 net lsc seed 4 iters 23500 key R18LSCS4 (ref go2w_r18lsc_s2)
+env diff (< ref, > new):
+  identical
+args diff (< ref, > new):
+10c10
+< 2
+---
+> 4
+launch: (export GRAM_FAULT_FAMILY=1 GRAM_FF_MODE=kdead GRAM_HEAD_PEN=1 GRAM_LEGSHARE=1 GRAM_SAVE_EVERY=500 GRAM_DEP_TRAIN=1 GRAM_PASSIVE_RAND=0.2,0.5 GRAM_PASSIVE_CORNER=0.30 GRAM_NORM_RESUME_COUNT=1 GRAM_CLIP_FIX=1 GRAM_GRADNORM_LOG=1) scripts/run_wfam.sh <gpu> go2w_r18lsc_s4 48 --task Isaac-Velocity-Custom-Unitree-Go2W-v0 --alg_name contextual_rl --id_context default --num_envs 4096 --seed 4 --max_iterations 23500 -... ; reads: default; prio 50; eval prefix EPRE=[]
+exists already: run dirs 0, console log 0
+eval lines vs R18LSCS210000: identical (14 lines)
+### go2w_r18msym_s4 net msym seed 4 iters 23500 key R18MSYMS4 (ref go2w_r18msym23_s1)
+env diff (< ref, > new):
+  identical
+args diff (< ref, > new):
+10c10
+< 1
+---
+> 4
+launch: (export GRAM_FAULT_FAMILY=1 GRAM_FF_MODE=kdead GRAM_HEAD_PEN=1 GRAM_SAVE_EVERY=500 GRAM_DEP_TRAIN=1 GRAM_PASSIVE_RAND=0.2,0.5 GRAM_PASSIVE_CORNER=0.30 GRAM_NORM_RESUME_COUNT=1 GRAM_CLIP_FIX=1 GRAM_GRADNORM_LOG=1 GRAM_MIRROR_AVG=1 GRAM_SIGMA_TIE=1) scripts/run_wfam.sh <gpu> go2w_r18msym_s4 48 --task Isaac-Velocity-Custom-Unitree-Go2W-v0 --alg_name contextual_rl --id_context default --num_envs 4096 --seed 4 --max_iterations 23500 -... ; reads: default; prio 50; eval prefix EPRE=[GRAM_MIRROR_AVG=1 W_P0_MAVG_DEP=1]
+exists already: run dirs 0, console log 0
+eval lines vs R18MSYML10000: identical (14 lines)
+### go2w_r18phc_s4 net phc seed 4 iters 23500 key R18PHCS4 (ref go2w_r18phc23_s1)
+env diff (< ref, > new):
+  identical
+args diff (< ref, > new):
+10c10
+< 1
+---
+> 4
+launch: (export GRAM_FAULT_FAMILY=1 GRAM_FF_MODE=kdead GRAM_HEAD_PEN=1 GRAM_SAVE_EVERY=500 GRAM_DEP_TRAIN=1 GRAM_PASSIVE_RAND=0.2,0.5 GRAM_PASSIVE_CORNER=0.30 GRAM_NORM_RESUME_COUNT=1 GRAM_CLIP_FIX=1 GRAM_GRADNORM_LOG=1) scripts/run_wfam.sh <gpu> go2w_r18phc_s4 48 --task Isaac-Velocity-Custom-Unitree-Go2W-v0 --alg_name contextual_rl --id_context default --num_envs 4096 --seed 4 --max_iterations 23500 -... ; reads: default; prio 50; eval prefix EPRE=[]
+exists already: run dirs 0, console log 0
+eval lines vs R18PHCL10000: identical (14 lines)
+### go2w_r18lscfix_s1 net lsc seed 1 iters 10000 key R18LSCFXS1 (ref go2w_r18lsc_s2)
+env diff (< ref, > new):
+7a8
+> GRAM_LS_FIXED=1
+args diff (< ref, > new):
+10c10
+< 2
+---
+> 1
+12c12
+< 23500
+---
+> 10000
+launch: (export GRAM_FAULT_FAMILY=1 GRAM_FF_MODE=kdead GRAM_HEAD_PEN=1 GRAM_LEGSHARE=1 GRAM_SAVE_EVERY=500 GRAM_DEP_TRAIN=1 GRAM_PASSIVE_RAND=0.2,0.5 GRAM_PASSIVE_CORNER=0.30 GRAM_NORM_RESUME_COUNT=1 GRAM_CLIP_FIX=1 GRAM_GRADNORM_LOG=1 GRAM_LS_FIXED=1) scripts/run_wfam.sh <gpu> go2w_r18lscfix_s1 48 --task Isaac-Velocity-Custom-Unitree-Go2W-v0 --alg_name contextual_rl --id_context default --num_envs 4096 --seed 1 --max_iterations 10000 -... ; reads: 5000 9999; prio 60; eval prefix EPRE=[GRAM_LS_FIXED=1]
+exists already: run dirs 0, console log 0
+eval lines vs R18LSCS210000: identical (14 lines)
+### go2w_r18lscfix_s2 net lsc seed 2 iters 10000 key R18LSCFXS2 (ref go2w_r18lsc_s2)
+env diff (< ref, > new):
+7a8
+> GRAM_LS_FIXED=1
+args diff (< ref, > new):
+12c12
+< 23500
+---
+> 10000
+launch: (export GRAM_FAULT_FAMILY=1 GRAM_FF_MODE=kdead GRAM_HEAD_PEN=1 GRAM_LEGSHARE=1 GRAM_SAVE_EVERY=500 GRAM_DEP_TRAIN=1 GRAM_PASSIVE_RAND=0.2,0.5 GRAM_PASSIVE_CORNER=0.30 GRAM_NORM_RESUME_COUNT=1 GRAM_CLIP_FIX=1 GRAM_GRADNORM_LOG=1 GRAM_LS_FIXED=1) scripts/run_wfam.sh <gpu> go2w_r18lscfix_s2 48 --task Isaac-Velocity-Custom-Unitree-Go2W-v0 --alg_name contextual_rl --id_context default --num_envs 4096 --seed 2 --max_iterations 10000 -... ; reads: 5000 9999; prio 60; eval prefix EPRE=[GRAM_LS_FIXED=1]
+exists already: run dirs 0, console log 0
+eval lines vs R18LSCS210000: identical (14 lines)
+### go2w_r18lscfix_s3 net lsc seed 3 iters 10000 key R18LSCFXS3 (ref go2w_r18lsc_s2)
+env diff (< ref, > new):
+7a8
+> GRAM_LS_FIXED=1
+args diff (< ref, > new):
+10c10
+< 2
+---
+> 3
+12c12
+< 23500
+---
+> 10000
+launch: (export GRAM_FAULT_FAMILY=1 GRAM_FF_MODE=kdead GRAM_HEAD_PEN=1 GRAM_LEGSHARE=1 GRAM_SAVE_EVERY=500 GRAM_DEP_TRAIN=1 GRAM_PASSIVE_RAND=0.2,0.5 GRAM_PASSIVE_CORNER=0.30 GRAM_NORM_RESUME_COUNT=1 GRAM_CLIP_FIX=1 GRAM_GRADNORM_LOG=1 GRAM_LS_FIXED=1) scripts/run_wfam.sh <gpu> go2w_r18lscfix_s3 48 --task Isaac-Velocity-Custom-Unitree-Go2W-v0 --alg_name contextual_rl --id_context default --num_envs 4096 --seed 3 --max_iterations 10000 -... ; reads: 5000 9999; prio 60; eval prefix EPRE=[GRAM_LS_FIXED=1]
+exists already: run dirs 0, console log 0
+eval lines vs R18LSCS210000: identical (14 lines)
+### go2w_r18lscnobit_s1 net lsc seed 1 iters 10000 key R18LSCNBS1 (ref go2w_r18lsc_s2)
+env diff (< ref, > new):
+7a8
+> GRAM_LS_NOBIT=1
+args diff (< ref, > new):
+10c10
+< 2
+---
+> 1
+12c12
+< 23500
+---
+> 10000
+launch: (export GRAM_FAULT_FAMILY=1 GRAM_FF_MODE=kdead GRAM_HEAD_PEN=1 GRAM_LEGSHARE=1 GRAM_SAVE_EVERY=500 GRAM_DEP_TRAIN=1 GRAM_PASSIVE_RAND=0.2,0.5 GRAM_PASSIVE_CORNER=0.30 GRAM_NORM_RESUME_COUNT=1 GRAM_CLIP_FIX=1 GRAM_GRADNORM_LOG=1 GRAM_LS_NOBIT=1) scripts/run_wfam.sh <gpu> go2w_r18lscnobit_s1 48 --task Isaac-Velocity-Custom-Unitree-Go2W-v0 --alg_name contextual_rl --id_context default --num_envs 4096 --seed 1 --max_iterations 10000 -... ; reads: 5000 9999; prio 60; eval prefix EPRE=[GRAM_LS_NOBIT=1]
+exists already: run dirs 0, console log 0
+eval lines vs R18LSCS210000: identical (14 lines)
+### go2w_r18lscnobit_s2 net lsc seed 2 iters 10000 key R18LSCNBS2 (ref go2w_r18lsc_s2)
+env diff (< ref, > new):
+7a8
+> GRAM_LS_NOBIT=1
+args diff (< ref, > new):
+12c12
+< 23500
+---
+> 10000
+launch: (export GRAM_FAULT_FAMILY=1 GRAM_FF_MODE=kdead GRAM_HEAD_PEN=1 GRAM_LEGSHARE=1 GRAM_SAVE_EVERY=500 GRAM_DEP_TRAIN=1 GRAM_PASSIVE_RAND=0.2,0.5 GRAM_PASSIVE_CORNER=0.30 GRAM_NORM_RESUME_COUNT=1 GRAM_CLIP_FIX=1 GRAM_GRADNORM_LOG=1 GRAM_LS_NOBIT=1) scripts/run_wfam.sh <gpu> go2w_r18lscnobit_s2 48 --task Isaac-Velocity-Custom-Unitree-Go2W-v0 --alg_name contextual_rl --id_context default --num_envs 4096 --seed 2 --max_iterations 10000 -... ; reads: 5000 9999; prio 60; eval prefix EPRE=[GRAM_LS_NOBIT=1]
+exists already: run dirs 0, console log 0
+eval lines vs R18LSCS210000: identical (14 lines)
+### go2w_r18lsckp_s1 net lsc seed 1 iters 10000 key R18LSCKPS1 (ref go2w_r18lsc_s2)
+env diff (< ref, > new):
+3a4
+> GRAM_FF_KP=0.25,0.20,0.20,0.10,0.25
+args diff (< ref, > new):
+10c10
+< 2
+---
+> 1
+12c12
+< 23500
+---
+> 10000
+launch: (export GRAM_FAULT_FAMILY=1 GRAM_FF_MODE=kdead GRAM_HEAD_PEN=1 GRAM_LEGSHARE=1 GRAM_SAVE_EVERY=500 GRAM_DEP_TRAIN=1 GRAM_PASSIVE_RAND=0.2,0.5 GRAM_PASSIVE_CORNER=0.30 GRAM_NORM_RESUME_COUNT=1 GRAM_CLIP_FIX=1 GRAM_GRADNORM_LOG=1 GRAM_FF_KP=0.25,0.20,0.20,0.10,0.25) scripts/run_wfam.sh <gpu> go2w_r18lsckp_s1 48 --task Isaac-Velocity-Custom-Unitree-Go2W-v0 --alg_name contextual_rl --id_context default --num_envs 4096 --seed 1 --max_iterations 10000 -... ; reads: 5000 9999; prio 60; eval prefix EPRE=[]
+exists already: run dirs 0, console log 0
+eval lines vs R18LSCS210000: identical (14 lines)
+### go2w_r18a1_s1 net a1 seed 1 iters 10000 key R18A1S1 (ref go2w_r18msym23_s1)
+env diff (< ref, > new):
+0a1
+> GRAM_ACT_RAW30=1
+12c13
+< GRAM_SIGMA_TIE=1
+---
+> GRAM_SIGMA_TYPE=1
+args diff (< ref, > new):
+12c12
+< 23500
+---
+> 10000
+launch: (export GRAM_FAULT_FAMILY=1 GRAM_FF_MODE=kdead GRAM_HEAD_PEN=1 GRAM_SAVE_EVERY=500 GRAM_DEP_TRAIN=1 GRAM_PASSIVE_RAND=0.2,0.5 GRAM_PASSIVE_CORNER=0.30 GRAM_NORM_RESUME_COUNT=1 GRAM_CLIP_FIX=1 GRAM_GRADNORM_LOG=1 GRAM_MIRROR_AVG=1 GRAM_ACT_RAW30=1 GRAM_SIGMA_TYPE=1) scripts/run_wfam.sh <gpu> go2w_r18a1_s1 48 --task Isaac-Velocity-Custom-Unitree-Go2W-v0 --alg_name contextual_rl --id_context default --num_envs 4096 --seed 1 --max_iterations 10000 -... ; reads: 5000 9999; prio 55; eval prefix EPRE=[GRAM_MIRROR_AVG=1 W_P0_MAVG_DEP=1 GRAM_ACT_RAW30=1 GRAM_SIGMA_TYPE=1]
+exists already: run dirs 0, console log 0
+eval lines vs R18MSYML10000: DIFFER (14 lines)
+### go2w_r18a1_s2 net a1 seed 2 iters 10000 key R18A1S2 (ref go2w_r18msym23_s1)
+env diff (< ref, > new):
+0a1
+> GRAM_ACT_RAW30=1
+12c13
+< GRAM_SIGMA_TIE=1
+---
+> GRAM_SIGMA_TYPE=1
+args diff (< ref, > new):
+10c10
+< 1
+---
+> 2
+12c12
+< 23500
+---
+> 10000
+launch: (export GRAM_FAULT_FAMILY=1 GRAM_FF_MODE=kdead GRAM_HEAD_PEN=1 GRAM_SAVE_EVERY=500 GRAM_DEP_TRAIN=1 GRAM_PASSIVE_RAND=0.2,0.5 GRAM_PASSIVE_CORNER=0.30 GRAM_NORM_RESUME_COUNT=1 GRAM_CLIP_FIX=1 GRAM_GRADNORM_LOG=1 GRAM_MIRROR_AVG=1 GRAM_ACT_RAW30=1 GRAM_SIGMA_TYPE=1) scripts/run_wfam.sh <gpu> go2w_r18a1_s2 48 --task Isaac-Velocity-Custom-Unitree-Go2W-v0 --alg_name contextual_rl --id_context default --num_envs 4096 --seed 2 --max_iterations 10000 -... ; reads: 5000 9999; prio 55; eval prefix EPRE=[GRAM_MIRROR_AVG=1 W_P0_MAVG_DEP=1 GRAM_ACT_RAW30=1 GRAM_SIGMA_TYPE=1]
+exists already: run dirs 0, console log 0
+eval lines vs R18MSYML10000: DIFFER (14 lines)
+### go2w_r18a1_s3 net a1 seed 3 iters 10000 key R18A1S3 (ref go2w_r18msym23_s1)
+env diff (< ref, > new):
+0a1
+> GRAM_ACT_RAW30=1
+12c13
+< GRAM_SIGMA_TIE=1
+---
+> GRAM_SIGMA_TYPE=1
+args diff (< ref, > new):
+10c10
+< 1
+---
+> 3
+12c12
+< 23500
+---
+> 10000
+launch: (export GRAM_FAULT_FAMILY=1 GRAM_FF_MODE=kdead GRAM_HEAD_PEN=1 GRAM_SAVE_EVERY=500 GRAM_DEP_TRAIN=1 GRAM_PASSIVE_RAND=0.2,0.5 GRAM_PASSIVE_CORNER=0.30 GRAM_NORM_RESUME_COUNT=1 GRAM_CLIP_FIX=1 GRAM_GRADNORM_LOG=1 GRAM_MIRROR_AVG=1 GRAM_ACT_RAW30=1 GRAM_SIGMA_TYPE=1) scripts/run_wfam.sh <gpu> go2w_r18a1_s3 48 --task Isaac-Velocity-Custom-Unitree-Go2W-v0 --alg_name contextual_rl --id_context default --num_envs 4096 --seed 3 --max_iterations 10000 -... ; reads: 5000 9999; prio 55; eval prefix EPRE=[GRAM_MIRROR_AVG=1 W_P0_MAVG_DEP=1 GRAM_ACT_RAW30=1 GRAM_SIGMA_TYPE=1]
+exists already: run dirs 0, console log 0
+eval lines vs R18MSYML10000: DIFFER (14 lines)

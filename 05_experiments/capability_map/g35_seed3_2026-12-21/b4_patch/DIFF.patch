@@ -1,0 +1,72 @@
+diff -uNr -x __pycache__ -x '*.bak*' gram_w/source/ca_eval.py gram_w_b4p/source/ca_eval.py
+--- gram_w/source/ca_eval.py	2026-12-13 13:20:50.800765035 +0800
++++ gram_w_b4p/source/ca_eval.py	2026-12-21 17:13:33.693862309 +0800
+@@ -154,6 +154,13 @@
+     MIRK = int(E("W_P0_MIRPAIR", "0")) if P0 else 0   # 12-11 P0-2b W_P0_MIRPAIR/W_P0_PASSIVE: mirror-pair check (K pairs per 2K groups)
+     PASSIVE = [float(x) for x in E("W_P0_PASSIVE", "").split(",")] if (P0 and E("W_P0_PASSIVE", "")) else None   # 12-11 P0-2b W_P0_MIRPAIR/W_P0_PASSIVE / P0-7: "c,F"
+     DEPDET = P0 and E("W_P0_DEPDET", "0") == "1"   # 12-12 D1 W_P0_DEPDET: detector modes start from the deployable input
++    # 12-21 B4 (default off): wrong flags in the oracle-flag modes deto / deto:D, see source/flag_edit.py (drop = missed alarm, leg / mirror = misplaced flag)
++    FDROP = E("W_FLAG_DROP", "0") == "1"; FSWAP = E("W_FLAG_SWAP", ""); FLAGEDIT = FDROP or FSWAP != ""
++    assert FSWAP in ("", "leg", "mirror") and not (FDROP and FSWAP != ""), (FDROP, FSWAP)
++    if FLAGEDIT:
++        assert E("W_DET", "0") == "1" and P0, "W_FLAG_DROP / W_FLAG_SWAP need W_DET=1 and W_P0=1 (modes deto, deto:D)"
++        from source.flag_edit import flag_edit
++        print(f"[FLAGEDIT] W_FLAG_DROP={int(FDROP)} W_FLAG_SWAP={FSWAP or 'off'}: smallest flagged motor id per robot is dropped / moved (modes deto, deto:D only)", flush=True)
+     mirp = None   # 12-11 P0-2b W_P0_MIRPAIR/W_P0_PASSIVE
+     # 12-11 S7.50 torque-residual detector (default off; source/det_rule.py): modes det / detv / deto, see patch_det.py
+     DET = E("W_DET", "0") == "1"
+@@ -1071,6 +1078,11 @@
+                         ctx_hat[:, -nact:] = dets[0].context_entries(oracle_t=t - int(lat_mode[5:]))
+                     elif lat_mode == "fa":
+                         ctx_hat = dets[0].apply(ctx_hat, t, nact)
++                    if FLAGEDIT and (lat_mode == "deto" or lat_mode.startswith("deto:")):   # 12-21 B4 wrong flags (default off)
++                        _fe0 = ctx_hat[:, -nact:].clone(); ctx_hat[:, -nact:] = flag_edit(_fe0, drop=FDROP, swap=FSWAP)
++                        if t in (onset - 1, onset + 1, onset + 50):
++                            print(f"[FLAGEDIT] {mode} t={t}: robots with a changed flag vector {(ctx_hat[:, -nact:] != _fe0).any(-1).float().mean().item():.4f} | "
++                                  f"flags per robot before/after {(_fe0 < -1.5).sum(-1).float().mean().item():.3f}/{(ctx_hat[:, -nact:] < -1.5).sum(-1).float().mean().item():.3f}", flush=True)
+                     z = ac.encode_context(ctx_hat)
+                     if t in (0, onset - 1, onset + 10, onset + 50, T - 2):
+                         _td = cm_ < -1.5
+@@ -1137,7 +1149,7 @@
+                             print(f"[CA] E2 W_XC_LS t={t}: shared-leg actor reads the estimated context; entries differing from the true context "
+                                   f"{(ctx_hat != ctx).float().mean().item():.4f}", flush=True)
+                     if getattr(ac, "mirror_avg", False):   # 12-09 S7.23: averaged actor needs the raw context; true info only
+-                        _madep = os.environ.get("W_P0_MAVG_DEP", "0") == "1" and P0 and lat_mode == "dep"   # 12-13: deployable (estimated) context, as legshare
++                        _madep = os.environ.get("W_P0_MAVG_DEP", "0") == "1" and P0 and (lat_mode == "dep" or (DET and (lat_mode in ("det", "deto", "fa") or lat_mode.startswith("deto:"))))   # 12-21 B4: det-family modes too   # 12-13: deployable (estimated) context, as legshare
+                         assert lat_mode == "full" or _madep, lat_mode
+                         ac._ma_ctx = (ctx_hat if _madep else ctx).float(); ac._ma_fromctx = True
+                         if _madep and t in (onset - 1, onset + 50):
+diff -uNr -x __pycache__ -x '*.bak*' gram_w/source/flag_edit.py gram_w_b4p/source/flag_edit.py
+--- gram_w/source/flag_edit.py	1970-01-01 08:00:00.000000000 +0800
++++ gram_w_b4p/source/flag_edit.py	2026-12-21 17:13:33.693862309 +0800
+@@ -0,0 +1,30 @@
++"""flag_edit.py -- B4 wrong-flag injection (12-21, default off; used by ca_eval only when W_FLAG_DROP=1 or W_FLAG_SWAP=leg|mirror).
++Input  entries (n, 16): the 16 motor-health context entries as given by DetRule/Cusum.context_entries(): -5.0 where flagged dead, 0.0 elsewhere.
++Motor id a = 4*type + leg  (type 0 hip, 1 thigh, 2 calf, 3 wheel; leg 0 FL, 1 FR, 2 RL, 3 RR); mirror leg = [1, 0, 3, 2][leg].
++Rule (plan v3.1 B4, fixed before any result): per robot the SMALLEST flagged motor id a* is edited, all other flags stay:
++  drop   : flag of a* removed (never given)                       -> W_FLAG_DROP=1   (plan condition 4, "漏报")
++  leg    : flag of a* moved to the first motor of the same leg that is not flagged, trying types (type+1, type+2, type+3) mod 4; if all other motors of the leg are
++           flagged the flag stays where it is (no error injected)  -> W_FLAG_SWAP=leg    (condition 6)
++  mirror : flag of a* moved to the same-type motor of the mirror leg; if that motor is already flagged the two flags merge (net effect = a* dropped)   -> W_FLAG_SWAP=mirror (condition 7)
++Robots without any flag are unchanged.  The output uses exactly the values of context_entries(): -5.0 flagged / 0.0 else (entries that were neither -5 nor 0 are kept)."""
++import torch
++MIRROR_LEG = (1, 0, 3, 2)
++def flag_edit(entries, drop=False, swap=""):
++    assert swap in ("", "leg", "mirror") and not (drop and swap), (drop, swap)
++    if not drop and not swap:
++        return entries
++    flag = entries < -1.5; n, na = flag.shape; assert na == 16
++    ar = torch.arange(na, device=flag.device); new = flag.clone()
++    first = torch.where(flag, ar.expand(n, na), torch.full_like(ar.expand(n, na), na)).min(1).values   # smallest flagged id (16 = none)
++    rows = torch.nonzero(first < na).squeeze(1); a = first[rows]
++    new[rows, a] = False
++    if swap == "leg":
++        t, l = a // 4, a % 4; done = torch.zeros_like(a, dtype=torch.bool)
++        for k in (1, 2, 3):
++            tgt = 4 * ((t + k) % 4) + l; free = ~flag[rows, tgt] & ~done
++            new[rows[free], tgt[free]] = True; done |= free
++        new[rows[~done], a[~done]] = True            # no free motor on the leg: the flag stays
++    elif swap == "mirror":
++        tgt = 4 * (a // 4) + torch.tensor(MIRROR_LEG, device=a.device)[a % 4]
++        new[rows, tgt] = True
++    return torch.where(new, torch.full_like(entries, -5.0), torch.where(flag, torch.zeros_like(entries), entries))

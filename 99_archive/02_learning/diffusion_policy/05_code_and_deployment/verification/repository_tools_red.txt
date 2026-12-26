@@ -9,7 +9,7 @@ E       AttributeError: module 'test_tool_verify_bundle' has no attribute 'verif
 tests\test_repository_tools.py:21: AttributeError
 _ test_public_file_selection_excludes_local_material_and_machine_configuration _
 
-tmp_path = WindowsPath('C:/Users/laiyo/AppData/Local/Temp/pytest-of-laiyo/pytest-35/test_public_file_selection_exc0')
+tmp_path = WindowsPath('<local_temp>/pytest-of-<user>/pytest-35/test_public_file_selection_exc0')
 
     def test_public_file_selection_excludes_local_material_and_machine_configuration(tmp_path):
         for name in ["README.md", "config.example.yaml", "config.yaml", ".local/secret.txt", ".runtime/frame.npz", "runs/x/events.jsonl", "models/model.ckpt", "src/a.py"]:
@@ -22,7 +22,7 @@ E       AttributeError: module 'test_tool_verify_bundle' has no attribute 'publi
 tests\test_repository_tools.py:33: AttributeError
 _ test_native_build_plan_stays_private_and_does_not_install_into_an_environment _
 
-tmp_path = WindowsPath('C:/Users/laiyo/AppData/Local/Temp/pytest-of-laiyo/pytest-35/test_native_build_plan_stays_p0')
+tmp_path = WindowsPath('<local_temp>/pytest-of-<user>/pytest-35/test_native_build_plan_stays_p0')
 
     def test_native_build_plan_stays_private_and_does_not_install_into_an_environment(tmp_path):
 >       commands = tool("build_backend").build_commands(
@@ -180,7 +180,7 @@ E        +    where is_file = WindowsPath('G:/����/03_code/diffusion_pol
 tests\test_repository_tools.py:13: AssertionError
 ____ test_checkpoint_download_rejects_bad_hash_before_publishing_the_file _____
 
-tmp_path = WindowsPath('C:/Users/laiyo/AppData/Local/Temp/pytest-of-laiyo/pytest-35/test_checkpoint_download_rejec0')
+tmp_path = WindowsPath('<local_temp>/pytest-of-<user>/pytest-35/test_checkpoint_download_rejec0')
 monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001F6AC2A2580>
 
     def test_checkpoint_download_rejects_bad_hash_before_publishing_the_file(tmp_path, monkeypatch):

@@ -3,7 +3,7 @@
 Context: an undergraduate (no research background) is learning to map a research field by reading surveys year by year and growing a tree. Field: learning-based locomotion control of legged and wheeled-legged robots, focus on ADAPTATION, ROBUSTNESS, FAILURE RECOVERY (sim-to-real gap, unseen dynamics, payload/friction/terrain change, pushes, actuator faults/damage, fall recovery, uncertainty/OOD). Your job: write ONE reading card per survey assigned to you, in plain Chinese (keep English paper titles and English quotes as-is).
 
 Full text of each survey has been extracted to a .txt (pdftotext -layout) in
-C:/Users/RJ903/AppData/Local/Temp/claude/3539a96fb9884e79/0bbc2a4c-0f01-4670-a802-983c2a0caf69/scratchpad/survey_txt/
+<local_temp>/survey_txt/
 Page breaks are form-feed characters (\f); count them to get the PDF page number. Use Grep/Read on the txt (read in chunks). Do NOT use web search to replace reading the text. You may WebFetch arXiv abs pages only to confirm a representative paper's arXiv ID/venue.
 
 ## HARD RULES

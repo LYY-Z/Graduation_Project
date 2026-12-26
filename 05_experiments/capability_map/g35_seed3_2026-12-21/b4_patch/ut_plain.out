@@ -1,0 +1,26 @@
+PASS [plain] T0 flag_edit drop=False swap='' == reference (600 robots)
+PASS [plain] T0 off returns the input unchanged (same object)
+PASS [plain] T0 flag_edit drop=True swap='' == reference (600 robots)
+PASS [plain] T0 flag_edit drop=False swap='leg' == reference (600 robots)
+PASS [plain] T0 flag_edit drop=False swap='mirror' == reference (600 robots)
+PASS [plain] T0 drop removes exactly one flag where there was one
+PASS [plain] T0 leg swap keeps the number of flags; mirror swap keeps it unless the target was flagged
+PASS [plain] blocks cut out; NEW differs from OLD only in the _madep line
+PASS [plain] T1 switches off, mode dep, W_P0_MAVG_DEP=0: NEW == OLD bit-identically
+PASS [plain] T1 switches off, mode dep, W_P0_MAVG_DEP=1: NEW == OLD bit-identically
+PASS [plain] T1 switches off, mode full, W_P0_MAVG_DEP=0: NEW == OLD bit-identically
+PASS [plain] T1 switches off, mode full, W_P0_MAVG_DEP=1: NEW == OLD bit-identically
+PASS [plain] T1 flag edit statement with both switches off leaves ctx_hat untouched
+PASS [plain] T4 drop=True swap='': edited context == reference flags, non-motor entries untouched
+PASS [plain] T4 ... changed entries are exactly +-5 and only where the flag pattern changed
+PASS [plain] T4 plain: action mean == independent actor evaluation on encode_context(edited)
+PASS [plain] T4 action mean differs from the unedited run (the wrong flag has an effect)
+PASS [plain] T4 drop=False swap='leg': edited context == reference flags, non-motor entries untouched
+PASS [plain] T4 ... changed entries are exactly +-5 and only where the flag pattern changed
+PASS [plain] T4 plain: action mean == independent actor evaluation on encode_context(edited)
+PASS [plain] T4 action mean differs from the unedited run (the wrong flag has an effect)
+PASS [plain] T4 drop=False swap='mirror': edited context == reference flags, non-motor entries untouched
+PASS [plain] T4 ... changed entries are exactly +-5 and only where the flag pattern changed
+PASS [plain] T4 plain: action mean == independent actor evaluation on encode_context(edited)
+PASS [plain] T4 action mean differs from the unedited run (the wrong flag has an effect)
+ALL PASS

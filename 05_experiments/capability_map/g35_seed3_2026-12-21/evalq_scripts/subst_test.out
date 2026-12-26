@@ -1,0 +1,32 @@
+fake trainings alive before: phc_s3=1 phc_s4=1 msym_s3=1 lsc_s4=1 a1_s2=1
+[a] VALID verdict -> rows unchanged: yes, alive phc_s3=1
+[b] phc_s3 invalid: new rows: > tst_r18phc_s5|phc|5|23500|R18PHCS5|
+    phc_s3 alive=0 (expect 0), failed marker: tst_r18phc_s3.failed 
+    evalq skip counters: EQ_B3_R18PHCS310000_fa0  (expect only the OPEN R18PHCS3 job fa0)
+R18PHCS35000 R18PHCS310000 R18PHCS314500 R18PHCS319000 R18PHCS323499 
+[c] 2nd invalid run of the phc arm: rows now 3 phc rows (expect 3: s3 s4 s5), phc_s4 alive=1 (expect 1)
+[d] msym_s3 invalid: 1 msym_s5 row, msym_s3 alive=0 (expect 0)
+[e] ablation invalid: rows with lscfix_s2 or lscfix_s5: 0 (expect 0)
+[f] a1_s2 invalid: tst_r18a1_s4|a1|4|10000|R18A1S4||5000 9999|55, a1_s2 alive=0 (expect 0)
+[g] 2nd a1 invalid: a1 rows 4 (expect 4)
+[h] health failure event of lsc_s4: tst_r18lsc_s5|lsc|5|23500|R18LSCS5|, lsc_s4 alive=0 (expect 0)
+[i] idempotent: queue lines 15 -> 15
+[j] valid / untouched runs still alive: phc_s4=1 (expect 1)
+--- queue diff vs original:
+> tst_r18phc_s5|phc|5|23500|R18PHCS5|
+> tst_r18msym_s5|msym|5|23500|R18MSYMS5|
+> tst_r18a1_s4|a1|4|10000|R18A1S4||5000 9999|55
+> tst_r18lsc_s5|lsc|5|23500|R18LSCS5|
+--- SUBST_LOG:
+[subst] INVALID tst_r18phc_s3x (validity REL+ABS): not a T1/T2/T3 run (ablation T4/T5, replacement run, other): log only, nothing stopped or appended
+[subst] INVALID tst_r18phc_s3 (validity REL+ABS): replacement appended to queue.txt: tst_r18phc_s5|phc|5|23500|R18PHCS5| | self-check: check skipped (test)
+[subst] stop tst_r18phc_s3: kill -INT 2140374 sent (own training, cmdline checked); state/tst_r18phc_s3.failed touched; backlog eval jobs marked skipped: 1; checkpoints, console log and existing evaluation
+[subst] INVALID tst_r18phc_s4 (validity REL): arm phc already had its one replacement: log only (the arm continues with one seed fewer, plan 3.2b)
+[subst] INVALID tst_r18msym_s3 (validity ABS): replacement appended to queue.txt: tst_r18msym_s5|msym|5|23500|R18MSYMS5| | self-check: check skipped (test)
+[subst] stop tst_r18msym_s3: kill -INT 2140376 sent (own training, cmdline checked); state/tst_r18msym_s3.failed touched; backlog eval jobs marked skipped: 1; checkpoints, console log and existing evaluati
+[subst] INVALID tst_r18lscfix_s1 (validity REL): not a T1/T2/T3 run (ablation T4/T5, replacement run, other): log only, nothing stopped or appended
+[subst] INVALID tst_r18a1_s2 (validity ABS): replacement appended to queue.txt: tst_r18a1_s4|a1|4|10000|R18A1S4||5000 9999|55 | self-check: check skipped (test)
+[subst] stop tst_r18a1_s2: kill -INT 2140378 sent (own training, cmdline checked); state/tst_r18a1_s2.failed touched; backlog eval jobs marked skipped: 0; checkpoints, console log and existing evaluation o
+[subst] INVALID tst_r18a1_s1 (validity ABS): arm a1 already had its one replacement: log only (the arm continues with one seed fewer, plan 3.2b)
+[subst] INVALID tst_r18lsc_s4 (3.1 health check (health)): replacement appended to queue.txt: tst_r18lsc_s5|lsc|5|23500|R18LSCS5| | self-check: check skipped (test)
+[subst] stop tst_r18lsc_s4: kill -INT 2140377 sent (own training, cmdline checked); state/tst_r18lsc_s4.failed touched; backlog eval jobs marked skipped: 0; checkpoints, console log and existing evaluation
