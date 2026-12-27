@@ -1,16 +1,27 @@
-// 第 10 页（重点页）：4.1 行驶成功率对比（论文 5.2 节表 5-1、5.7 节）
+// 第 10 页：4.2 失效场景示例（论文 5.3 节示例回合、5.7 节失效 4 个电机的一类；回合结局见 media/README.md）
 module.exports = function (pres, L) {
-  const { C, F, G, D, P } = L;
-  const s = L.slide({ nav: 3, title: '4.1 行驶成功率对比', purpose: '在相同训练迭代次数与评测集下，比较三种网络的行驶成功率' });
-  const h = G.y1 - G.y0, wA = 8.9, p = L.panel(s, { x: G.x, y: G.y0, w: wA, h, title: '三种网络的行驶成功率（开发集，训练 1 万次迭代）' });
-  L.pic(s, P.FIG10 + '/b_bars.png', p.x, p.y, p.w, '三种网络在无失效与失效 1–4 个电机时的行驶成功率');
-  const x = G.x + wA + G.gap, q = L.panel(s, { x, y: G.y0, w: G.x + G.w - x, h, title: '主要结果' }), A = D.per_class.by_k.all, vs = D.relative.vs_sym, g = 0.12, st = (q.h + g) / 3;
-  if (A.gt_sym !== 296 || A.n !== 357) throw new Error('逐类比较数不符');
-  [[L.pp(vs.k2.diff) + '、' + L.pp(vs.k3.diff), ' 个百分点', ['失效 2、3 个电机时，', '共享网络高于对称网络'], C.orange], ['2.07', ' 倍', ['失效 4 个电机时，', '共享网络相对整机网络'], C.dark], ['296', ' / 357 类', ['开发集逐类比较中，', '共享网络高于对称网络'], C.dark]].forEach(([n, u, t, c], i) => {
-    const y = q.y + i * st, H = st - g;
-    L.rect(s, q.x, y, q.w, H, { fill: C.pale, name: '要点底' }); L.rect(s, q.x, y, 0.07, H, { fill: c, name: '要点边' });
-    L.text(s, [{ text: n, options: { fontSize: 28, bold: true } }, { text: u, options: { fontSize: 18, bold: true } }], q.x + 0.18, y + 0.05, q.w - 0.2, 0.5, { color: c, wrap: false });
-    L.text(s, t.map((r, j) => ({ text: r, options: { breakLine: !j } })), q.x + 0.18, y + 0.55, q.w - 0.2, H - 0.6);
-  });
-  L.conclude(s, ['失效 ', L.num('2–4'), ' 个电机时，共享网络的行驶成功率均高于两种对照网络']);
+  const { C, F, G, D, NET } = L;
+  const s = L.slide({ nav: 3, title: '4.2 失效场景示例', purpose: '在相同失效组合与速度指令下，对比三种网络失效后的运动过程' });
+  const VW = 7.8, k = VW / 1920, VH = 480 * k, hh = 0.42, g = 0.16, y1 = G.y0 + hh, y2 = y1 + VH + g;
+  [0, 650, 1300].forEach((a, i) => L.rect(s, G.x + a * k, G.y0, 620 * k, hh, { fill: NET[i].color, color: C.white, name: '网络名称', text: [{ text: NET[i].name, options: { fontSize: 18, bold: true } }, { text: '  ' + ['速度不达标', '速度不达标', '行驶成功'][i], options: { fontSize: 16 } }] }));
+  L.video(s, '../v8/b_k3', G.x, y1, VW, VH, { name: '视频失效3个', descr: '示例回合：失效 3 个电机，自左至右为整机、对称、共享网络', dur: 12600 });
+  L.video(s, '../v8/b_k4', G.x, y2, VW, VH, { name: '视频失效4个', descr: '示例回合：失效 4 个电机，自左至右为整机、对称、共享网络', dur: 12600 });
+  const x = G.x + VW + G.gap, w = G.x + G.w - x, hA = (G.y1 - G.y0 - 0.2) / 2;
+  const data = (y, title, bad, metric, vals, max, line) => {
+    const p = L.panel(s, { x, y, w, h: hA, title });
+    L.text(s, bad, p.x, p.y - 0.06, p.w, 0.3, { color: C.red, bold: true, align: 'center', wrap: false });
+    L.text(s, metric, p.x, p.y + 0.24, p.w, 0.3, { align: 'center' });
+    const x0 = p.x + 1.76, full = p.w - 1.76, yb = p.y + 0.62, st = (p.y + p.h + 0.06 - yb) / 3, bh = st * 0.78;
+    vals.forEach((v, i) => {
+      const yy = yb + i * st, me = i === 2;
+      L.text(s, NET[i].name, p.x, yy, 1.05, bh, { bold: me, color: me ? C.orange : C.ink });
+      L.text(s, v, p.x + 1.06, yy, 0.62, bh, { align: 'right', bold: true, color: me ? C.orange : C.ink });
+      L.rect(s, x0, yy, parseFloat(v) / max * full, bh, { fill: NET[i].color, name: '数据条' });
+    });
+    if (line) { const X = x0 + line / max * full; L.line(s, X, yb - 0.03, X, yb + 3 * st - 0.04, { color: C.dark, w: 1.75, dash: true }); L.text(s, [{ text: '指令速度的', options: { breakLine: true } }, { text: '一半：0.51', options: {} }], X + 0.08, yb, 1.35, st * 1.85, { fontSize: F.small, color: C.dark }); }
+  };
+  const r = D.k4_example.rate;
+  data(G.y0, '失效 3 个电机', '左前髋、左前小腿、左后小腿', '该回合失效后平均速度 / (m/s)', ['0.34', '0.17', '0.87'], 1.1, 0.51);
+  data(G.y0 + hA + 0.2, '失效 4 个电机', '左前大腿、左前轮、左后轮、右后轮', '该失效组合的行驶成功率 / %', NET.map((n) => L.pct(r[n.key])), 55);
+  L.conclude(s, '示例回合中，对照网络平均速度低于指令速度一半，共享网络行驶成功');
 };

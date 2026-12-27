@@ -1,22 +1,26 @@
-// 第 14 页：4.5 在线失效检测验证（论文 3.3 节"失效标志的序贯检测"、5.6 节"失效标志的影响"，图 5-5）
+// 第 14 页：5 总结（论文 1.2 节，第 3–6 章）
 module.exports = function (pres, L) {
-  const { C, F, G, D, P } = L;
-  const s = L.slide({ nav: 3, title: '4.5 在线失效检测验证', tag: '创新点 3', purpose: '以检测器在线给出失效标志，检验闭环下的结论' });
-  if (Number(D.detector.delay_median_s[0]) !== 0.06) throw new Error('检出延迟不符');
-  const h = G.y1 - G.y0, wA = 4.633, wB = 2.9, wC = 4.3, a = { x: G.x, y: G.y0, w: wA, h }, b = { x: a.x + wA + G.gap, y: G.y0, w: wB, h }, c = { x: a.x + wA + wB + 2 * G.gap, y: G.y0, w: wC, h };
-  const p = L.panel(s, { ...a, title: '检测与控制闭环' });
-  const go = (x1, y1, x2, y2, o = {}) => L.line(s, x1, y1, x2, y2, { color: C.dark, w: 2.25, head: true, ...o });
-  const wl = 2.3, wr = 1.35, bh = 0.68, g = 0.3, xr = p.x + p.w - wr, Y = [0, 1, 2].map((i) => p.y + 0.02 + i * (bh + g));
-  const box = (t, x, y, w, o = {}) => { L.rect(s, x, y, w, bh, { fill: C.white, line: C.dark, lw: 1.5, name: '框', ...o }); L.text(s, t.map((q, i) => ({ text: q, options: { breakLine: i < t.length - 1 } })), x, y, w, bh, { align: 'center', bold: true, color: o.tc || C.ink }); };
-  box(['电机预测力矩', '与测量力矩'], p.x, Y[0], wl, { fill: C.light, line: C.main }); box(['累积和（CUSUM）', '检测器'], p.x, Y[1], wl, { fill: C.main, line: C.main, tc: C.white }); box(['失效标志'], p.x, Y[2], wl, { line: C.red, tc: C.red });
-  box(['机器人'], xr, Y[0], wr); box(['策略网络'], xr, Y[2], wr, { fill: C.orange, line: C.orange, tc: C.white });
-  const cl = p.x + wl / 2, cr = xr + wr / 2;
-  go(cl, Y[0] + bh, cl, Y[1]); go(cl, Y[1] + bh, cl, Y[2]); go(p.x + wl, Y[2] + bh / 2, xr, Y[2] + bh / 2); go(cr, Y[2], cr, Y[0] + bh); go(xr, Y[0] + bh / 2, p.x + wl, Y[0] + bh / 2);
-  L.text(s, '动作', cr + 0.08, Y[1] + bh / 2 - 0.16, 0.55, 0.32);
-  const y = Y[2] + bh + 0.24, H = p.y + p.h - y, bw = (p.w - 0.16) / 2;
-  [['检出率', '> 99.9%', C.main], ['检出延迟中位数', '0.06 s', C.main]].forEach(([t, v, k], i) => { const x = p.x + i * (bw + 0.16); L.rect(s, x, y, bw, H, { fill: C.pale, name: '数据底' }); L.rect(s, x, y, 0.07, H, { fill: k, name: '数据边' }); L.text(s, [{ text: t, options: { breakLine: true } }, { text: v, options: { fontSize: 24, bold: true, color: k } }], x + 0.07, y, bw - 0.07, H, { align: 'center' }); });
-
-  const q = L.panel(s, { ...b, title: '闭环行驶成功率之差' }); L.pic(s, P.FIG10 + '/b_detector.png', q.x, q.y + 0.04, q.w, '检测器闭环下共享网络与对称网络的行驶成功率之差');
-  const r = L.panel(s, { ...c, title: '标志延迟的影响（失效 3 个）' }); L.pic(s, P.FIG10 + '/b_delay.png', r.x, r.y + 0.04, r.w, '失效 3 个电机时，失效标志延迟下三种网络的行驶成功率');
-  L.conclude(s, ['检测器在线给出失效标志时，共享网络仍比对称网络高 ', L.num('8、11'), ' 个百分点']);
+  const { C, G } = L;
+  const s = L.slide({ nav: 4, title: '5 总结', purpose: '归纳本文的创新点、研究方法、实验效果与不足' });
+  const n = (t) => ({ text: t, options: { bold: true, color: C.orange } });
+  const lines = (v) => v.flatMap((r, m) => { const q = (Array.isArray(r) ? r : [r]).map((e) => (typeof e === 'string' ? { text: e, options: {} } : e)); q[q.length - 1] = { ...q[q.length - 1], options: { ...q[q.length - 1].options, breakLine: m < v.length - 1 } }; return q; });
+  const gp = 0.36, W = [3.85, 3.65, G.w - 7.5 - 2 * gp], X = [G.x, G.x + W[0] + gp, G.x + W[0] + W[1] + 2 * gp], hh = 0.44, vg = 0.14, LH = 0.5, h = (G.y1 - G.y0 - hh - 4 * vg - LH) / 3;
+  ['创新点', '研究方法', '效果'].forEach((t, i) => L.tag(s, t, X[i], G.y0, W[i], hh, { fontSize: 20, fill: i === 2 ? C.orange : C.main }));
+  [
+    [['多电机失效建模与', '分层评测方法'], ['突发零力矩失效模型', '以行驶成功率为指标'], [['评测 ', n('817'), ' 个失效组合镜像类']]],
+    [['观测对齐的腿间', '参数共享策略网络'], ['失效标志与观测同步重排', '四条腿共用同一腿网络'], [['行驶成功率高 ', n('8、10'), ' 个百分点'], ['对称网络需 ', n('3.4–3.9'), ' 倍迭代']]],
+    [['训练评测系统与', '跨仿真器、在线检测验证'], ['Isaac Lab 训练', 'MuJoCo 与检测器验证'], [['两仿真器相差 ≤ ', n('1.3'), ' 个百分点'], ['检测闭环仍高 ', n('8、11'), ' 个百分点']]],
+  ].forEach(([name, how, eff], i) => {
+    const y = G.y0 + hh + vg + i * (h + vg), o = { fontSize: 20, lineSpacingMultiple: 1.15 };
+    [0, 1, 2].forEach((j) => L.rect(s, X[j], y, W[j], h, { fill: j ? C.pale : C.light, name: '条目底' }));
+    L.text(s, String(i + 1), X[0] + 0.12, y, 0.4, h, { fontSize: 30, bold: true, color: C.main });
+    L.text(s, lines(name), X[0] + 0.58, y, W[0] - 0.6, h, { ...o, bold: true, color: C.dark });
+    L.text(s, lines(how), X[1] + 0.2, y, W[1] - 0.22, h, o); L.text(s, lines(eff), X[2] + 0.2, y, W[2] - 0.22, h, o);
+    [1, 2].forEach((j) => L.block(s, X[j] - gp / 2, y + h / 2, { len: 0.28, th: 0.34 }));
+  });
+  const ly = G.y1 - LH;
+  L.tag(s, '研究不足', X[0], ly, 1.5, LH, { fill: C.gray, fontSize: 20 });
+  L.rect(s, X[0] + 1.5, ly, G.w - 1.5, LH, { line: C.gray, name: '不足框' });
+  L.text(s, '实验均在仿真环境中完成，未进行实机验证', X[0] + 1.7, ly, G.w - 1.8, LH, { fontSize: 20 });
+  L.conclude(s, '训练 1 万次，共享网络在多电机失效下成功率高于对照网络，训练效率更高');
 };

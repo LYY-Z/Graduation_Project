@@ -87,17 +87,20 @@ MUJOCO_LOG.TXT
 07_thesis/thesis_draft/thesis_draft_v*.docx
 07_thesis/thesis_draft/thesis_draft_v*.pdf
 
-# 答辩 PPT 的旧版本与中间产物；定版为第 10 版（答辩PPT_v10.pptx、讲稿_v10.md），不忽略；第 9 版文件仍保留在库中
+# 答辩 PPT 的旧版本与中间产物；第 10 版与第 11 版（缩减版）并存，作者未定；第 9 版文件仍保留在库中
 07_thesis/defense/render_v*/
 07_thesis/defense/render_v*.jpg
 07_thesis/defense/**/*_backup.*
 07_thesis/defense/答辩PPT_v[0-5]*
 07_thesis/defense/答辩PPT_v6_*
 07_thesis/defense/讲稿_v[0-5]*
-# 第 10 版是定版，文件名以 v1 开头，需从上面的旧版规则中排除
+# 第 10 版与第 11 版（缩减版）并存，作者未定；文件名以 v1 开头，需从上面的旧版规则中排除
 !07_thesis/defense/答辩PPT_v10.pptx
 !07_thesis/defense/答辩PPT_v10.pdf
 !07_thesis/defense/讲稿_v10.md
+!07_thesis/defense/答辩PPT_v11.pptx
+!07_thesis/defense/答辩PPT_v11.pdf
+!07_thesis/defense/讲稿_v11.md
 07_thesis/defense/BUILD_NOTES_v[0-5]*
 07_thesis/defense/答辩PPT_v7*
 07_thesis/defense/答辩PPT_v8_part*

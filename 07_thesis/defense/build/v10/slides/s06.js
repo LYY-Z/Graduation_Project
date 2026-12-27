@@ -1,7 +1,7 @@
 // 第 6 页：3.2 系统总体框架（论文图 4-3、表 3-1、3.2 节"观测、动作与部署条件向量"）
 module.exports = function (pres, L) {
   const { C, F, G } = L;
-  const s = L.slide({ nav: 2, title: '3.2 系统总体框架', purpose: '给出失效注入、策略网络与训练评测之间的数据流' });
+  const s = L.slide({ nav: 2, title: '3.2 系统总体框架', tag: '创新点 3', purpose: '给出失效注入、策略网络与训练评测之间的数据流' });
   const h = G.y1 - G.y0, a = { x: G.x, y: G.y0, w: 7.75, h }, b = { x: G.x + 7.75 + G.gap, y: G.y0, w: G.w - 7.75 - G.gap, h };
   L.panel(s, { ...a, title: '系统框图' });
   const it = (t, o) => ({ text: t, options: { italic: true, fontFace: 'Cambria Math', ...o } }), tx = (t, e, o) => ({ text: t, options: { breakLine: !!e, ...o } });

@@ -1,29 +1,16 @@
-// 第 9 页：3.5 奖励函数与训练设置（论文表 4-2、4-3）
+// 第 9 页（重点页）：4.1 行驶成功率对比（论文 5.2 节表 5-1、5.7 节）
 module.exports = function (pres, L) {
-  const { M } = L, G = L.G;
-  const s = L.slide({ nav: 2, title: '3.5 奖励函数与训练设置', purpose: '给出三种网络共用的奖励函数与 PPO 训练超参数' }), SZ = 16;
-  // 公式小标记：_{下标} ^{上标}；变量斜体，exp、cmd、单位、数字与汉字正体
-  const it = (t, o) => t.split(/(exp|cmd|[A-Za-zα-ωσ]\u0308?)/).filter(Boolean).map((r) => ({ text: r, options: { ...o, italic: /^(?!exp|cmd|N$)[A-Za-zα-ω]/.test(r) } }));
-  const f = (t) => ({ text: t.split(/([_^]\{[^}]*\})/).filter(Boolean).flatMap((q) => { const m = q.match(/^([_^])\{(.*)\}$/); return it(m ? m[2] : q, { fontFace: 'Cambria Math', fontSize: SZ, ...(m ? { [m[1] === '_' ? 'subscript' : 'superscript']: true } : {}) }); }) });
-  const left = (t) => ({ text: t, options: { align: 'left' } }), va = (t, v) => ({ text: [{ text: t + ' ', options: { fontSize: SZ } }, { text: v, options: { italic: true, fontFace: 'Cambria Math', fontSize: SZ } }], options: { align: 'left' } });
-  const yp = G.y0, hp = G.y1 - yp, w1 = 7.7, w2 = G.w - w1 - G.gap;
-  const pa = L.panel(s, { x: G.x, y: yp, w: w1, h: hp, title: '奖励函数' }), pb = L.panel(s, { x: G.x + w1 + G.gap, y: yp, w: w2, h: hp, title: 'PPO 训练超参数' });
-  pa.y -= 0.04; pa.h += 0.1; pb.y = pa.y;
-  const RH = pa.h / 12, wa = pa.w, xb = pb.x, wb = pb.w, c0 = 2.65, c1 = 3.2;
-  L.table(s, [['奖励项（11 项）', '公式', '权重'], ...[
-    ['水平线速度跟随', 'exp(−‖v_{xy}^{cmd} − v_{xy}‖^{2} / 0.5^{2})', '+1.0'], ['偏航角速度跟随', 'exp(−(ω_{z}^{cmd} − ω_{z})^{2} / 0.5^{2})', '+0.5'],
-    ['竖直速度惩罚', 'v_{z}^{2}', '−2.0'], ['横滚与俯仰角速度惩罚', 'ω_{x}^{2} + ω_{y}^{2}', '−0.05'], ['机身倾斜惩罚', 'n_{x}^{2} + n_{y}^{2}', '−0.1'], ['关节力矩惩罚', 'Σ τ_{j}^{2}，16 个电机', '−1×10^{−5}'],
-    ['关节加速度惩罚', 'Σ q̈_{j}^{2}，12 个腿关节', '−2.5×10^{−7}'], ['动作变化率惩罚', '‖a_{t} − a_{t−1}‖^{2}', '−0.01'], ['关节位置越限惩罚', '腿关节越限距离之和', '−10'], ['机身高度偏离惩罚', '(z_{b} − 0.40)^{2}', '−30'], ['不期望接触惩罚', '受力超过 1 N 的部位数', '−1'],
-  ].map(([x, y, z]) => [left(x), /受力|越限距离/.test(y) ? y : '', f(z)])], { x: pa.x, y: pa.y, w: wa, colW: [c0, c1, wa - c0 - c1], rowH: Array(12).fill(RH), fontSize: SZ });
-  // 公式列用原生公式叠放在空单元格上，上下标位置才正确
-  const v = M.v, m = M.t, xy = [v('x'), v('y')], cmd = [m('cmd')], q2 = m('2'), dd = { k: 'acc', c: '\u0308', e: [v('q')] };
-  const fx = (row, parts, note) => { const y = pa.y + row * RH, x0 = pa.x + c0, w = c1; if (!note) return L.formula(s, parts, x0, y, w, RH, { fontSize: SZ }); L.formula(s, parts, x0, y, 1.2, RH, { fontSize: SZ, align: 'right' }); L.text(s, note, x0 + 1.4, y, 2.1, RH, { fontSize: SZ }); };
-  fx(1, [m('exp(−‖'), M.ss('v', xy, cmd), m(' − '), M.sub('v', xy), M.sup(m('‖'), q2), m('/'), M.sup(m('0.5'), q2), m(')')]);
-  fx(2, [m('exp(−('), M.ss('ω', 'z', cmd), m(' − '), M.sub('ω', 'z'), M.sup(m(')'), q2), m('/'), M.sup(m('0.5'), q2), m(')')]);
-  fx(3, [M.ss('v', 'z', q2)]); fx(4, [M.ss('ω', 'x', q2), m(' + '), M.ss('ω', 'y', q2)]); fx(5, [M.ss('n', 'x', q2), m(' + '), M.ss('n', 'y', q2)]);
-  fx(6, [m('Σ'), M.ss('τ', 'j', q2)], '16 个电机'); fx(7, [m('Σ'), M.ss(dd, 'j', q2)], '12 个腿关节');
-  fx(8, [m('‖'), M.sub('a', 't'), m(' − '), M.sub('a', [v('t'), m('−1')]), M.sup(m('‖'), q2)]); fx(10, [m('('), M.sub('z', 'b'), m(' − 0.40'), M.sup(m(')'), q2)]);
-  L.table(s, [['超参数', '取值'], ['并行环境数', '4096'], ['每环境采样步数', '24'], ['每次迭代更新', '5 周期 × 4 小批量'], ['初始学习率', f('1×10^{−3}')], ['KL 散度目标', '0.01'], [va('折扣因子', 'γ'), '0.99'], [va('GAE 参数', 'λ'), '0.95'], [va('裁剪系数', 'ε'), '0.2'], ['熵系数', '0.01'], ['优化器', 'Adam'], ['主 / 长训练迭代', '10000 / 23500']].map((r, i) => (i ? [typeof r[0] === 'string' ? left(r[0]) : r[0], r[1]] : r)),
-    { x: xb, y: pa.y, w: wb, colW: [1.85, wb - 1.85], rowH: Array(12).fill(RH), fontSize: SZ });
-  L.conclude(s, ['三种网络采用相同的奖励函数与超参数，主要实验训练 ', L.num('1 万'), ' 次迭代']);
+  const { C, F, G, D, P } = L;
+  const s = L.slide({ nav: 3, title: '4.1 行驶成功率对比', purpose: '在相同训练迭代次数与评测集下，比较三种网络的行驶成功率' });
+  const h = G.y1 - G.y0, wA = 8.9, p = L.panel(s, { x: G.x, y: G.y0, w: wA, h, title: '三种网络的行驶成功率（开发集，训练 1 万次迭代）' });
+  L.pic(s, P.FIG10 + '/b_bars.png', p.x, p.y, p.w, '三种网络在无失效与失效 1–4 个电机时的行驶成功率');
+  const x = G.x + wA + G.gap, q = L.panel(s, { x, y: G.y0, w: G.x + G.w - x, h, title: '主要结果' }), A = D.per_class.by_k.all, vs = D.relative.vs_sym, g = 0.12, st = (q.h + g) / 3;
+  if (A.gt_sym !== 296 || A.n !== 357) throw new Error('逐类比较数不符');
+  [[L.pp(vs.k2.diff) + '、' + L.pp(vs.k3.diff), ' 个百分点', ['失效 2、3 个电机时，', '共享网络高于对称网络'], C.orange], ['2.07', ' 倍', ['失效 4 个电机时，', '共享网络相对整机网络'], C.dark], ['296', ' / 357 类', ['开发集逐类比较中，', '共享网络高于对称网络'], C.dark]].forEach(([n, u, t, c], i) => {
+    const y = q.y + i * st, H = st - g;
+    L.rect(s, q.x, y, q.w, H, { fill: C.pale, name: '要点底' }); L.rect(s, q.x, y, 0.07, H, { fill: c, name: '要点边' });
+    L.text(s, [{ text: n, options: { fontSize: 28, bold: true } }, { text: u, options: { fontSize: 18, bold: true } }], q.x + 0.18, y + 0.05, q.w - 0.2, 0.5, { color: c, wrap: false });
+    L.text(s, t.map((r, j) => ({ text: r, options: { breakLine: !j } })), q.x + 0.18, y + 0.55, q.w - 0.2, H - 0.6);
+  });
+  L.conclude(s, ['失效 ', L.num('2–4'), ' 个电机时，共享网络的行驶成功率均高于两种对照网络']);
 };

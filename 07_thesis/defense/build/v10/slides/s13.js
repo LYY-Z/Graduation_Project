@@ -1,17 +1,22 @@
-// 第 13 页：4.4 消融实验与跨仿真器验证（论文 5.2、5.5、5.6 节，表 5-2 至 5-4、表 5-7）。只写论文给出的差值
+// 第 13 页：4.5 在线失效检测验证（论文 3.3 节"失效标志的序贯检测"、5.6 节"失效标志的影响"，图 5-5）
 module.exports = function (pres, L) {
-  const { C, G, D, P } = L;
-  const s = L.slide({ nav: 3, title: '4.4 消融实验与跨仿真器验证', tag: '创新点 2', purpose: '分析性能提升来源，检验结论在不同评测集与仿真器上是否成立' });
-  const h = G.y1 - G.y0, a = { x: G.x, y: G.y0, w: 5.9, h }, b = { x: G.x + 5.9 + G.gap, y: G.y0, w: G.w - 5.9 - G.gap, h };
-  const p = L.panel(s, { ...a, title: '消融实验：行驶成功率之差（百分点）' });
-  L.pic(s, P.FIG10 + '/b_ablation.png', p.x, p.y + 0.02, p.w, '左：共享网络减去统一输入对称网络；右：取消前后换位后行驶成功率的变化');
-  L.rect(s, p.x, p.y + p.h - 0.44, p.w, 0.44, { fill: C.pale, color: C.dark, bold: true, name: '结论底', text: '输入统一后的差距来自参数共享与观测对齐' });
+  const { C, F, G, D, P } = L;
+  const s = L.slide({ nav: 3, title: '4.5 在线失效检测验证', purpose: '以检测器在线给出失效标志，检验闭环下的结论' });
+  if (Number(D.detector.delay_median_s[0]) !== 0.06) throw new Error('检出延迟不符');
+  const h = G.y1 - G.y0, wA = 4.633, wB = 2.9, wC = 4.3, a = { x: G.x, y: G.y0, w: wA, h }, b = { x: a.x + wA + G.gap, y: G.y0, w: wB, h }, c = { x: a.x + wA + wB + 2 * G.gap, y: G.y0, w: wC, h };
+  const p = L.panel(s, { ...a, title: '检测与控制闭环' });
+  const go = (x1, y1, x2, y2, o = {}) => L.line(s, x1, y1, x2, y2, { color: C.dark, w: 2.25, head: true, ...o });
+  const wl = 2.3, wr = 1.35, bh = 0.68, g = 0.3, xr = p.x + p.w - wr, Y = [0, 1, 2].map((i) => p.y + 0.02 + i * (bh + g));
+  const box = (t, x, y, w, o = {}) => { L.rect(s, x, y, w, bh, { fill: C.white, line: C.dark, lw: 1.5, name: '框', ...o }); L.text(s, t.map((q, i) => ({ text: q, options: { breakLine: i < t.length - 1 } })), x, y, w, bh, { align: 'center', bold: true, color: o.tc || C.ink }); };
+  box(['电机预测力矩', '与测量力矩'], p.x, Y[0], wl, { fill: C.light, line: C.main }); box(['累积和（CUSUM）', '检测器'], p.x, Y[1], wl, { fill: C.main, line: C.main, tc: C.white }); box(['失效标志'], p.x, Y[2], wl, { line: C.red, tc: C.red });
+  box(['机器人'], xr, Y[0], wr); box(['策略网络'], xr, Y[2], wr, { fill: C.orange, line: C.orange, tc: C.white });
+  const cl = p.x + wl / 2, cr = xr + wr / 2;
+  go(cl, Y[0] + bh, cl, Y[1]); go(cl, Y[1] + bh, cl, Y[2]); go(p.x + wl, Y[2] + bh / 2, xr, Y[2] + bh / 2); go(cr, Y[2], cr, Y[0] + bh); go(xr, Y[0] + bh / 2, p.x + wl, Y[0] + bh / 2);
+  L.text(s, '动作', cr + 0.08, Y[1] + bh / 2 - 0.16, 0.55, 0.32);
+  const y = Y[2] + bh + 0.24, H = p.y + p.h - y, bw = (p.w - 0.16) / 2;
+  [['检出率', '> 99.9%', C.main], ['检出延迟中位数', '0.06 s', C.main]].forEach(([t, v, k], i) => { const x = p.x + i * (bw + 0.16); L.rect(s, x, y, bw, H, { fill: C.pale, name: '数据底' }); L.rect(s, x, y, 0.07, H, { fill: k, name: '数据边' }); L.text(s, [{ text: t, options: { breakLine: true } }, { text: v, options: { fontSize: 24, bold: true, color: k } }], x + 0.07, y, bw - 0.07, H, { align: 'center' }); });
 
-  const q = L.panel(s, { ...b, title: '更换评测集与仿真器' }), vw = 4.0, vh = vw * 612 / 1024, tx = q.x + vw + 0.15;
-  L.video(s, 'mujoco', q.x, q.y, vw, vh, { name: '视频MuJoCo', descr: 'MuJoCo 示例回合：共享网络，失效 3 个电机的行驶画面', dur: 11000 });
-  L.rect(s, tx, q.y, q.x + q.w - tx, vh, { fill: C.pale, name: '说明底' });
-  L.text(s, [{ text: 'MuJoCo', options: { bold: true, fontSize: 20, color: C.main, breakLine: true } }, { text: '共享网络', options: { bold: true, color: C.orange, breakLine: true } }, { text: '失效 3 个电机', options: {} }], tx, q.y, q.x + q.w - tx, vh, { align: 'center', lineSpacingMultiple: 1.25 });
-  const T = D.test_set.compare, U = D.mujoco.diff, big = (t) => ({ text: t, options: { bold: true, color: C.orange, fontSize: 20 } }), c0 = 3.1, y = q.y + vh + 0.14, rh = (q.y + q.h - y) / 3;
-  L.table(s, [['与对称网络之差（百分点）', '失效 2 个', '失效 3 个'], ['测试集', big(L.pp(T.k2.diff)), big(L.pp(T.k3.diff))], ['MuJoCo', big(L.pp(U.k2)), big(L.pp(U.k3))]], { x: q.x, y, w: q.w, colW: [c0, (q.w - c0) / 2, (q.w - c0) / 2], rowH: Array(3).fill(rh), fontSize: 18 });
-  L.conclude(s, ['更换评测集与仿真器，共享网络仍比对称网络高 ', L.num('7–13'), ' 个百分点']);
+  const q = L.panel(s, { ...b, title: '闭环行驶成功率之差' }); L.pic(s, P.FIG10 + '/b_detector.png', q.x, q.y + 0.04, q.w, '检测器闭环下共享网络与对称网络的行驶成功率之差');
+  const r = L.panel(s, { ...c, title: '标志延迟的影响（失效 3 个）' }); L.pic(s, P.FIG10 + '/b_delay.png', r.x, r.y + 0.04, r.w, '失效 3 个电机时，失效标志延迟下三种网络的行驶成功率');
+  L.conclude(s, ['检测器在线给出失效标志时，共享网络仍比对称网络高 ', L.num('8、11'), ' 个百分点']);
 };
