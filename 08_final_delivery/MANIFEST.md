@@ -1,7 +1,7 @@
 # MANIFEST：最终交付物校验清单
 
 - 生成日期：2026-12-26。
-- 文件数：338；总大小：238,900,837 字节（227.83 MiB）。
+- 文件数：338；总大小：238,914,710 字节（227.85 MiB）。
 - 范围：本目录下全部交付文件（含子目录）；不含参考目录 `02_defense/优秀PPT参考/`、`02_defense/其他agent_PPT/`，不含本文件。
 - 与 `05_code/go2w_fault_rl/MANIFEST.md` 的关系：那一份只管代码包内部，记录每个文件的来源、脱敏前后的 MD5 和改动；本清单管整个交付目录，并把那一份当作普通文件列入。两者各自独立复核。
 - 校验值按生成时本机工作区的文件字节计算。经版本库重新检出时，若换行符被自动转换（如 Git 的 `core.autocrlf`），文本文件的字节数和 MD5 会不同，复核应以直接拷贝的交付目录为准。
@@ -20,13 +20,13 @@ python -c "import re,hashlib,pathlib as P;r=re.findall(r'(?m)^\| \x60(.+?)\x60 \
 | 目录 | 文件数 | 字节数 |
 |---|---:|---:|
 | 01_thesis | 3 | 28,905,994 |
-| 02_defense | 3 | 27,325,491 |
-| 03_defense_prep | 9 | 260,941 |
+| 02_defense | 3 | 27,339,768 |
+| 03_defense_prep | 9 | 260,552 |
 | 04_videos | 13 | 177,067,667 |
 | 05_code | 308 | 5,326,695 |
 | 06_results | 1 | 7,667 |
-| （根目录） | 1 | 6,382 |
-| 合计 | 338 | 238,900,837 |
+| （根目录） | 1 | 6,367 |
+| 合计 | 338 | 238,914,710 |
 
 ## 01_thesis
 
@@ -40,23 +40,23 @@ python -c "import re,hashlib,pathlib as P;r=re.findall(r'(?m)^\| \x60(.+?)\x60 \
 
 | 相对路径 | 字节数 | MD5 |
 |---|---:|---|
-| `02_defense/答辩PPT.pdf` | 1472228 | c5df697d56b593348a2234bbb7234580 |
-| `02_defense/答辩PPT.pptx` | 25842388 | d9a8313d652b25969f36ccc0cfb5c870 |
-| `02_defense/讲稿.md` | 10875 | edbfa28d8ec8b41a283eea00f4685d8d |
+| `02_defense/答辩PPT.pdf` | 1471117 | 316e103fbf7a39539aba7f6d71538f47 |
+| `02_defense/答辩PPT.pptx` | 25856985 | 9f95d2d351f1eccf7643cb109e21f868 |
+| `02_defense/讲稿.md` | 11666 | 5f27d5aeab243bf5d38864d9255ed5fe |
 
 ## 03_defense_prep
 
 | 相对路径 | 字节数 | MD5 |
 |---|---:|---|
-| `03_defense_prep/00_必练15题.md` | 12365 | 18866c94acc52ecc038bfa82043ad6ea |
-| `03_defense_prep/01_问答题库.md` | 144025 | c9fd8316c0c5447699729431f7f12098 |
-| `03_defense_prep/02_关键数字一页纸.md` | 14951 | 34ae4e2b2543efd8f5663da760d74bc0 |
-| `03_defense_prep/03_术语小抄.md` | 13267 | bc59e664e029cafd102607418057accb |
-| `03_defense_prep/04_答辩流程与临场指南.md` | 18504 | 94513ffe8c90f38849c89df2bd97f70c |
-| `03_defense_prep/05_三分钟与一分钟版本.md` | 4806 | d1e9799bc26a33089d76c768ab223881 |
-| `03_defense_prep/06_自述工作量与本人贡献.md` | 7815 | d8056b00f2e52a60dd04913d692c049a |
-| `03_defense_prep/07_四项事实的记录依据.md` | 26634 | 203211b91ed6c66debfc68d3d5ced658 |
-| `03_defense_prep/README.md` | 18574 | fa667e208da81610d1e13a0cb6dc66ec |
+| `03_defense_prep/00_必练15题.md` | 12375 | 120807fe3c70273e1c7a63d2dbc64db5 |
+| `03_defense_prep/01_问答题库.md` | 143660 | cb034be0e4e62a87a700ac8012c9159d |
+| `03_defense_prep/02_关键数字一页纸.md` | 14873 | 474f6fe1f180e38a2c63f651b8819ec2 |
+| `03_defense_prep/03_术语小抄.md` | 13202 | a8ac34da8ee6a852870dc3b7acfece0d |
+| `03_defense_prep/04_答辩流程与临场指南.md` | 18874 | 11fc0a04c06ecd43e57dd28116cc8b89 |
+| `03_defense_prep/05_三分钟与一分钟版本.md` | 4842 | 41c6485c7bdfb6d0ce29aca0cc5b1d95 |
+| `03_defense_prep/06_自述工作量与本人贡献.md` | 7773 | 18405e4de690bfec7d027a9b9c733c2f |
+| `03_defense_prep/07_四项事实的记录依据.md` | 26635 | 2bc154798b3530f0eb60b82e1cae0978 |
+| `03_defense_prep/README.md` | 18318 | 6a7bc241eee11adb5647ddef1272030c |
 
 ## 04_videos
 
@@ -399,4 +399,4 @@ python -c "import re,hashlib,pathlib as P;r=re.findall(r'(?m)^\| \x60(.+?)\x60 \
 
 | 相对路径 | 字节数 | MD5 |
 |---|---:|---|
-| `README.md` | 6382 | e15eb4e405309140b4346bd137e5513e |
+| `README.md` | 6367 | fdf6c430d5e11716f150f0dc59ce249c |

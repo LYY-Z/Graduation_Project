@@ -28,7 +28,7 @@
 | 论文作者清单 | [TODO_FOR_AUTHOR.md](07_thesis/thesis_draft/v5_staging/TODO_FOR_AUTHOR.md) |
 | 论文独立审查（第四轮、终审） | [内容](07_thesis/thesis_draft/v5_staging/REVIEW_v5_round4.md)、[版式](07_thesis/thesis_draft/v5_staging/REVIEW_v5_round4_layout.md)、[终审](07_thesis/thesis_draft/v5_staging/REVIEW_v5_round5_final.md) |
 | 开题报告 | [proposal.CN.md](07_thesis/proposal/proposal.CN.md) |
-| 答辩 PPT 与讲稿（第 9 版，定版） | [目录与版本说明](07_thesis/defense/README.md)、[设计方案](07_thesis/defense/DESIGN_v9.md)、[讲稿](07_thesis/defense/讲稿_v9.md) |
+| 答辩 PPT 与讲稿（第 10 版，定版） | [目录与版本说明](07_thesis/defense/README.md)、[设计说明](07_thesis/defense/DESIGN_v10.md)、[讲稿](07_thesis/defense/讲稿_v10.md) |
 | 答辩备答材料 | [阅读顺序](08_final_delivery/03_defense_prep/README.md)（源目录 `07_thesis/defense/prep/` 只在本地） |
 | 视频与图片 | [media 说明](07_thesis/media/README.md) |
 | 示例回合选片说明 | [SELECTION_RULE_examples_v2](07_thesis/media/SELECTION_RULE_examples_v2.md) |
