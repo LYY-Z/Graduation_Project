@@ -24,7 +24,7 @@
 | 最终交付物 | 全部定稿产物的副本集中存放 | [08_final_delivery](08_final_delivery/README.md) |
 | 训练、评测与读数 | 完成（12-23）；H1、H2 做过独立重算，其余表未做 | [收尾方案](04_research/method_design/thesis_closing_experiments_2026-12-21.CN.md)、[冻结记录](04_research/method_design/closing_plan_reviews/FREEZE_RECORD_2026-12-21.md)、[读数目录说明](05_experiments/final_results/README.md) |
 | 论文 | 定稿 v5u：52 页，正文 44 页，参考文献 53 条（中文 7 条）；经多轮独立审查并逐页复看；只剩作者填写封面、声明与致谢 | [待填稿与步骤](08_final_delivery/01_thesis/填写与导出步骤.md)、[变更记录](07_thesis/thesis_draft/v5_staging/CHANGELOG_v5.md)、[作者清单](07_thesis/thesis_draft/v5_staging/TODO_FOR_AUTHOR.md) |
-| 答辩 PPT 与讲稿 | 第 10 版为定版（12-26）：16 页正式页，没有备用页；第 11 页嵌两段对比视频，第 13 页嵌一段 MuJoCo 视频，均设为进页自动播放、循环，**未经放映验证**；封面日期为 2027 年 5 月；讲稿约 910 字，按每秒 3.8 个字约 4 分 45 秒（未经掐表），已写入演讲者备注；第 6 至 9 版为历史版本；第 10 版尚未提交推送 | [目录说明](07_thesis/defense/README.md)、[设计说明](07_thesis/defense/DESIGN_v10.md)、[讲稿](07_thesis/defense/讲稿_v10.md) |
+| 答辩 PPT 与讲稿 | 第 10 版为定版（12-26）：16 页正式页，没有备用页；第 11 页嵌两段对比视频，第 13 页嵌一段 MuJoCo 视频，均设为进页自动播放、循环，**未经放映验证**；封面日期为 2027 年 5 月；讲稿约 910 字，按每秒 3.8 个字约 4 分 45 秒（未经掐表），已写入演讲者备注；第 6 至 9 版为历史版本；第 10 版已提交推送 | [目录说明](07_thesis/defense/README.md)、[设计说明](07_thesis/defense/DESIGN_v10.md)、[讲稿](07_thesis/defense/讲稿_v10.md) |
 | 答辩备答材料 | 必练 15 题、问答题库、关键数字、流程指南等内容完成，页码与问答已对齐 PPT 第 10 版（题库 120 题） | `07_thesis/defense/prep/`（本地），副本在 `08_final_delivery/03_defense_prep/` |
 | 视频与图片 | 展示成片 v1.6（2 分 55 秒）；失效 2、3、4 个电机的三网络对比短片，Isaac Lab 与 MuJoCo 各有一套 | [说明](07_thesis/media/README.md) |
 | 代码包 | MIT 许可证与第三方声明齐全，自检 308 个文件 0 问题；说明文档的用语已按收尾盘点 D1、D2 核对订正；未用包内代码重新训练或评测 | [说明](03_code/go2w_fault_rl/README.md)、[第三方声明](03_code/go2w_fault_rl/THIRD_PARTY_NOTICES.md) |
