@@ -1,7 +1,7 @@
 # MANIFEST：最终交付物校验清单
 
-- 生成日期：2026-12-26。
-- 文件数：341；总大小：266,240,080 字节（253.91 MiB）。
+- 生成日期：2026-12-28。
+- 文件数：340；总大小：239,340,219 字节（228.25 MiB）。
 - 范围：本目录下全部交付文件（含子目录）；不含参考目录 `02_defense/优秀PPT参考/`、`02_defense/其他agent_PPT/`，不含本文件。
 - 与 `05_code/go2w_fault_rl/MANIFEST.md` 的关系：那一份只管代码包内部，记录每个文件的来源、脱敏前后的 MD5 和改动；本清单管整个交付目录，并把那一份当作普通文件列入。两者各自独立复核。
 - 校验值按生成时本机工作区的文件字节计算。经版本库重新检出时，若换行符被自动转换（如 Git 的 `core.autocrlf`），文本文件的字节数和 MD5 会不同，复核应以直接拷贝的交付目录为准。
@@ -9,7 +9,7 @@
 
 ## 复核
 
-在本目录（`08_final_delivery/`）下运行下面一条命令（PowerShell 与 Bash 均可）。它核对清单所列文件是否存在、字节数和 MD5 是否一致，不检查多出的文件。预期输出为 `338 files, 0 mismatch []`。
+在本目录（`08_final_delivery/`）下运行下面一条命令（PowerShell 与 Bash 均可）。它核对清单所列文件是否存在、字节数和 MD5 是否一致，不检查多出的文件。预期输出为 `340 files, 0 mismatch []`。
 
 ```
 python -c "import re,hashlib,pathlib as P;r=re.findall(r'(?m)^\| \x60(.+?)\x60 \| (\d+) \| ([0-9a-f]{32}) \|',P.Path('MANIFEST.md').read_text(encoding='utf-8'));bad=[p for p,n,h in r if not P.Path(p).is_file() or P.Path(p).stat().st_size!=int(n) or hashlib.md5(P.Path(p).read_bytes()).hexdigest()!=h];print(len(r),'files,',len(bad),'mismatch',bad)"
@@ -20,13 +20,13 @@ python -c "import re,hashlib,pathlib as P;r=re.findall(r'(?m)^\| \x60(.+?)\x60 \
 | 目录 | 文件数 | 字节数 |
 |---|---:|---:|
 | 01_thesis | 3 | 28,905,994 |
-| 02_defense | 6 | 54,660,668 |
-| 03_defense_prep | 9 | 263,835 |
+| 02_defense | 5 | 27,762,012 |
+| 03_defense_prep | 9 | 263,697 |
 | 04_videos | 13 | 177,067,667 |
 | 05_code | 308 | 5,326,695 |
 | 06_results | 1 | 7,667 |
-| （根目录） | 1 | 7,554 |
-| 合计 | 341 | 266,240,080 |
+| （根目录） | 1 | 6,487 |
+| 合计 | 340 | 239,340,219 |
 
 ## 01_thesis
 
@@ -40,12 +40,11 @@ python -c "import re,hashlib,pathlib as P;r=re.findall(r'(?m)^\| \x60(.+?)\x60 \
 
 | 相对路径 | 字节数 | MD5 |
 |---|---:|---|
-| `02_defense/答辩PPT.pdf` | 1476251 | 87453edd65964e75ba9adab8a35d5f79 |
-| `02_defense/答辩PPT.pptx` | 25857578 | 2493b61d2b3201eed55d01a3fdfed9fb |
-| `02_defense/讲稿.md` | 11955 | be6201b68ab2dd9233869496ac8bb010 |
-| `02_defense/答辩PPT_缩减版.pdf` | 1451173 | dd617435a484ccde5119348f67d52ea5 |
-| `02_defense/答辩PPT_缩减版.pptx` | 25851472 | 31181415375f44a7cf81b96ae96f3daf |
-| `02_defense/讲稿_缩减版.md` | 12239 | 7455c1225585a7f3f7c90b1dfc37f485 |
+| `02_defense/答辩PPT.pdf` | 1347128 | 929c09b46a82189e99d5f0a537cf6334 |
+| `02_defense/答辩PPT.pptx` | 26377554 | 32e0039745fdced5a9bda405dd3c972b |
+| `02_defense/讲稿_5分钟版.md` | 4837 | 987ccd88865bb0e6cc5efbe604b03505 |
+| `02_defense/讲稿_完整版.md` | 23411 | eff88756270187353805f32ed25262b6 |
+| `02_defense/讲稿_精简版.md` | 9082 | e484b05345e127dd4e2cf10481622838 |
 
 ## 03_defense_prep
 
@@ -55,11 +54,11 @@ python -c "import re,hashlib,pathlib as P;r=re.findall(r'(?m)^\| \x60(.+?)\x60 \
 | `03_defense_prep/01_问答题库.md` | 143838 | da6828a4e8eb35c5984cc07d6868bf95 |
 | `03_defense_prep/02_关键数字一页纸.md` | 14966 | 081055930805db87d2efbfa0bae13b3b |
 | `03_defense_prep/03_术语小抄.md` | 13201 | ab9c4e3baf0ac4c6324db5322552c778 |
-| `03_defense_prep/04_答辩流程与临场指南.md` | 20756 | 16d68579efa397f85b9468d15b768db5 |
+| `03_defense_prep/04_答辩流程与临场指南.md` | 20359 | e05393de6f8fd4e88ad7839ecd96ec11 |
 | `03_defense_prep/05_三分钟与一分钟版本.md` | 4772 | e62e00cff471617d5b69d1efeb4dcfb7 |
 | `03_defense_prep/06_自述工作量与本人贡献.md` | 7794 | 30372658463ef528f2ceeae9e760f60f |
 | `03_defense_prep/07_四项事实的记录依据.md` | 26635 | 192dd63d0aa6968e3f8a2f63d55ebd26 |
-| `03_defense_prep/README.md` | 19402 | 179402a19a7e2d011bf758face18add7 |
+| `03_defense_prep/README.md` | 19661 | 7a07776ec11ee87d11ca7b0387e7e6e9 |
 
 ## 04_videos
 
@@ -402,4 +401,4 @@ python -c "import re,hashlib,pathlib as P;r=re.findall(r'(?m)^\| \x60(.+?)\x60 \
 
 | 相对路径 | 字节数 | MD5 |
 |---|---:|---|
-| `README.md` | 7554 | 601d4a2c69a2238cecd1184633ea6f10 |
+| `README.md` | 6487 | 8126cc92dead1a873d40199bc107ea5d |
