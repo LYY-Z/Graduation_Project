@@ -1,7 +1,7 @@
 # MANIFEST：最终交付物校验清单
 
 - 生成日期：2027-01-01。
-- 文件数：338；总大小：220,505,214 字节（210.29 MiB）。
+- 文件数：338；总大小：220,510,970 字节（210.30 MiB）。
 - 范围：本目录下全部交付文件（含子目录）；不含参考目录 `01_thesis/致谢参考/`、`02_defense/优秀PPT参考/`、`02_defense/其他agent_PPT/`，不含本文件。
 - 与 `05_code/go2w_fault_rl/MANIFEST.md` 的关系：那一份只管代码包内部，记录每个文件的来源、脱敏前后的 MD5 和改动；本清单管整个交付目录，并把那一份当作普通文件列入。两者各自独立复核。
 - 校验值按生成时本机工作区的文件字节计算。经版本库重新检出时，若换行符被自动转换（如 Git 的 `core.autocrlf`），文本文件的字节数和 MD5 会不同，复核应以直接拷贝的交付目录为准。
@@ -41,8 +41,8 @@ python -c "import re,hashlib,pathlib as P;r=re.findall(r'(?m)^\| \x60(.+?)\x60 \
 | 相对路径 | 字节数 | MD5 |
 |---|---:|---|
 | `02_defense/答辩PPT.pdf` | 1347128 | 929c09b46a82189e99d5f0a537cf6334 |
-| `02_defense/答辩PPT.pptx` | 25130420 | 409b2cb1517dc83b80b379252e6baee9 |
-| `02_defense/讲稿.md` | 25784 | bb5c56ffa3da149a21d8505b3985642e |
+| `02_defense/答辩PPT.pptx` | 25132188 | 0d5f21a22b1c8ab82830b8c069673779 |
+| `02_defense/讲稿.md` | 29768 | c42a86d37e0f34cfeb5a722169f1cd60 |
 
 ## 03_defense_prep
 
@@ -399,4 +399,4 @@ python -c "import re,hashlib,pathlib as P;r=re.findall(r'(?m)^\| \x60(.+?)\x60 \
 
 | 相对路径 | 字节数 | MD5 |
 |---|---:|---|
-| `README.md` | 6816 | 17fef7a7c747d4935fc47c8c43a681fe |
+| `README.md` | 6820 | 7be873a0bb504c33fdfffc0a20c1a71c |
