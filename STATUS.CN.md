@@ -24,7 +24,7 @@
 | 最终交付物 | 全部定稿产物的副本集中存放 | [08_final_delivery](08_final_delivery/README.md) |
 | 训练、评测与读数 | 完成（12-23）；H1、H2 做过独立重算，其余表未做 | [收尾方案](04_research/method_design/thesis_closing_experiments_2026-12-21.CN.md)、[冻结记录](04_research/method_design/closing_plan_reviews/FREEZE_RECORD_2026-12-21.md)、[读数目录说明](05_experiments/final_results/README.md) |
 | 论文 | 定稿 v5u：52 页，正文 44 页，参考文献 53 条（中文 7 条）；经多轮独立审查并逐页复看；只剩作者填写封面、声明与致谢 | [待填稿与步骤](08_final_delivery/01_thesis/填写与导出步骤.md)、[变更记录](07_thesis/thesis_draft/v5_staging/CHANGELOG_v5.md)、[作者清单](07_thesis/thesis_draft/v5_staging/TODO_FOR_AUTHOR.md) |
-| 论文小改与致谢（2027-01-01） | 作者 12-31 自行填写个人信息并小改 Word 后，要求按学习中的疑问再小改：改 11 处文字、写入致谢、同步目录页码，54 页；现行稿以交付目录的 Word 为准，分章草稿未同步 | [改动清单](07_thesis/thesis_edits_2027-01-01.CN.md)、[致谢底稿](07_thesis/acknowledgement.CN.md) |
+| 论文小改与致谢（2027-01-01） | 作者 12-31 自行填写个人信息并小改 Word 后，要求按学习中的疑问再小改：改 11 处文字、写入致谢、同步目录页码，同日第二轮按作者意见重写致谢、调整两处排版（声明页多出的一页、第 34 页大片空白），53 页；现行稿以交付目录的 Word 为准，分章草稿未同步 | [改动清单](07_thesis/thesis_edits_2027-01-01.CN.md)、[致谢底稿](07_thesis/acknowledgement.CN.md) |
 | 讲稿第 21 版（2027-01-01，**现行**） | 作者认为旧讲稿不够专业并亲自改了第 1 页备注。决定：PPT 页面不动（结构已符合答辩），只重写讲稿；三份旧讲稿合并为一份供背诵的讲稿，约 2700 字、约 9 分钟，重点放在第 5、8、9、11、15、16 页；经两位独立审稿人（事实核对、外行听感）审查后修改；备注已写入 PPT，幻灯片逐字节未变。陈述时长学院仍未通知，文末有删减顺序 | [讲稿_v21](07_thesis/defense/讲稿_v21.md) |
 | 论文学习文档（2027-01-01） | 把作者学习论文时的疑问和讲解整理成 7 篇，逐项对照论文、代码和结果核对；另一位 agent 解答中有误的条目已更正 | [thesis_study](02_learning/thesis_study/README.md) |
 | 答辩 PPT 与讲稿 | PPT 已定稿为第 20 版，见下一条；讲稿现行版为第 21 版；第 10、11 版保留在 `07_thesis/defense/`，不再作为交付版本 | [版本说明](07_thesis/defense/README.md) |
