@@ -1,6 +1,6 @@
 # 当前状态与交接
 
-**更新：2026-12-27。** 文档索引见 [DOCS_INDEX.CN.md](DOCS_INDEX.CN.md)，长期目标见[研究目标与标准](04_research/00_goals_and_standards.CN.md)。本页只留现状与仍有效的决定；决策原文全文见归档：[至 12-25](99_archive/status_history/STATUS_until_2026-12-25.CN.md)、[至 12-22](99_archive/status_history/STATUS_until_2026-12-22.CN.md)。
+**更新：2027-01-01。** 文档索引见 [DOCS_INDEX.CN.md](DOCS_INDEX.CN.md)，长期目标见[研究目标与标准](04_research/00_goals_and_standards.CN.md)。本页只留现状与仍有效的决定；决策原文全文见归档：[至 12-25](99_archive/status_history/STATUS_until_2026-12-25.CN.md)、[至 12-22](99_archive/status_history/STATUS_until_2026-12-22.CN.md)。
 
 术语（括号内为旧称）：共享网络（四腿共用）、对称网络（左右对称整机）、整机网络、统一输入对称网络（公平对照）。
 
@@ -24,7 +24,10 @@
 | 最终交付物 | 全部定稿产物的副本集中存放 | [08_final_delivery](08_final_delivery/README.md) |
 | 训练、评测与读数 | 完成（12-23）；H1、H2 做过独立重算，其余表未做 | [收尾方案](04_research/method_design/thesis_closing_experiments_2026-12-21.CN.md)、[冻结记录](04_research/method_design/closing_plan_reviews/FREEZE_RECORD_2026-12-21.md)、[读数目录说明](05_experiments/final_results/README.md) |
 | 论文 | 定稿 v5u：52 页，正文 44 页，参考文献 53 条（中文 7 条）；经多轮独立审查并逐页复看；只剩作者填写封面、声明与致谢 | [待填稿与步骤](08_final_delivery/01_thesis/填写与导出步骤.md)、[变更记录](07_thesis/thesis_draft/v5_staging/CHANGELOG_v5.md)、[作者清单](07_thesis/thesis_draft/v5_staging/TODO_FOR_AUTHOR.md) |
-| 答辩 PPT 与讲稿 | 已定稿为第 20 版，见下一条；第 10、11 版保留在 `07_thesis/defense/`，不再作为交付版本 | [版本说明](07_thesis/defense/README.md) |
+| 论文小改与致谢（2027-01-01） | 作者 12-31 自行填写个人信息并小改 Word 后，要求按学习中的疑问再小改：改 11 处文字、写入致谢、同步目录页码，54 页；现行稿以交付目录的 Word 为准，分章草稿未同步 | [改动清单](07_thesis/thesis_edits_2027-01-01.CN.md)、[致谢底稿](07_thesis/acknowledgement.CN.md) |
+| 讲稿第 21 版（2027-01-01，**现行**） | 作者认为旧讲稿不够专业并亲自改了第 1 页备注。决定：PPT 页面不动（结构已符合答辩），只重写讲稿；三份旧讲稿合并为一份供背诵的讲稿，约 2700 字、约 9 分钟，重点放在第 5、8、9、11、15、16 页；经两位独立审稿人（事实核对、外行听感）审查后修改；备注已写入 PPT，幻灯片逐字节未变。陈述时长学院仍未通知，文末有删减顺序 | [讲稿_v21](07_thesis/defense/讲稿_v21.md) |
+| 论文学习文档（2027-01-01） | 把作者学习论文时的疑问和讲解整理成 7 篇，逐项对照论文、代码和结果核对；另一位 agent 解答中有误的条目已更正 | [thesis_study](02_learning/thesis_study/README.md) |
+| 答辩 PPT 与讲稿 | PPT 已定稿为第 20 版，见下一条；讲稿现行版为第 21 版；第 10、11 版保留在 `07_thesis/defense/`，不再作为交付版本 | [版本说明](07_thesis/defense/README.md) |
 | 答辩 PPT 第 12 版（待作者确认） | 12-27 作者选定未删减的第 10 版继续改，并指出创新点、研究意义、研究不足、标题下一行、总结页顺序和讲稿的问题。第 12 版据此重做：16 页正式页加 2 页备查页；创新点只保留两条方法创新并只标在第 8、9 页；背景页拆为"背景与意义""现状与目标"两页；结果部分拆出"性能提升来源分析"和"鲁棒性验证"；总结页顺序为主要工作与结论、创新点、研究不足；讲稿重写为可直接照念的整篇稿（约 1230 字）。文件：`07_thesis/defense/答辩PPT_v12.pptx`、`.pdf`、`讲稿_v12.md`、`DESIGN_v12.md`、`build/v12/`。已于 12-27 按作者要求提交推送；交付目录 `08_final_delivery/` 与备答材料页号仍是第 10 版，待作者确认第 12 版后再换。 |
 | 答辩 PPT 第 20 版（**定稿**） | 12-28 作者确认定稿。研究工作总结页为六格排版，各页底部总结句重写。讲稿重写为三份：完整版约 5500 字、精简版约 3100 字、5 分钟版约 1200 字；12-28 按作者意见再次重写，第 2 至 16 页的页底总结句都讲到，经四位独立审稿人听审并修改。已替换交付目录中的旧版；备答材料的页码仍按第 10 版，附页号对应表。视频未做放映测试。文件：[交付副本](08_final_delivery/02_defense/)、[设计说明](07_thesis/defense/DESIGN_v20.md) |
 | 答辩 PPT 第 19 版（已由第 20 版替代） | 结构沿用第 18 版。删去三处冗余文字；研究工作总结页重做，突出总体规模（2516 种组合、17 次有效训练、约 280 亿步交互、约 320 万回合评测）与六项工作，数字核算见设计说明；讲稿重写，以同一失效例子贯穿方法部分。经一轮独立冷读并修改；视频未做放映测试。文件：[答辩PPT_v19.pptx](07_thesis/defense/答辩PPT_v19.pptx)、[PDF](07_thesis/defense/答辩PPT_v19.pdf)、[讲稿](07_thesis/defense/讲稿_v19.md)、[5 分钟短稿](07_thesis/defense/讲稿_v19_5分钟版.md)、[设计说明](07_thesis/defense/DESIGN_v19.md)。12-27 提交推送 |

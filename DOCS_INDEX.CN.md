@@ -65,6 +65,7 @@
 | 自学课程 | [00_overview](02_learning/course/00_overview.CN.md) |
 | GRAM 学习手册 | [README](02_learning/gram/README.md) |
 | 科研手册 | [research_handbook](02_learning/research_handbook.CN.md) |
+| 论文学习文档（7 篇，通俗讲解与答辩说法） | [thesis_study](02_learning/thesis_study/README.md) |
 | 研究纪实（本课题全过程） | [research_chronicle_detailed](02_learning/research_chronicle_detailed.CN.md) |
 | Go2-W 与服务器使用 | [platform](02_learning/platform/README.md) |
 

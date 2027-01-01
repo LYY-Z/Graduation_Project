@@ -1,15 +1,15 @@
 # MANIFEST：最终交付物校验清单
 
-- 生成日期：2026-12-28。
-- 文件数：340；总大小：239,350,300 字节（228.26 MiB）。
-- 范围：本目录下全部交付文件（含子目录）；不含参考目录 `02_defense/优秀PPT参考/`、`02_defense/其他agent_PPT/`，不含本文件。
+- 生成日期：2027-01-01。
+- 文件数：338；总大小：220,503,928 字节（210.29 MiB）。
+- 范围：本目录下全部交付文件（含子目录）；不含参考目录 `01_thesis/致谢参考/`、`02_defense/优秀PPT参考/`、`02_defense/其他agent_PPT/`，不含本文件。
 - 与 `05_code/go2w_fault_rl/MANIFEST.md` 的关系：那一份只管代码包内部，记录每个文件的来源、脱敏前后的 MD5 和改动；本清单管整个交付目录，并把那一份当作普通文件列入。两者各自独立复核。
 - 校验值按生成时本机工作区的文件字节计算。经版本库重新检出时，若换行符被自动转换（如 Git 的 `core.autocrlf`），文本文件的字节数和 MD5 会不同，复核应以直接拷贝的交付目录为准。
 - 任何交付文件改动后，本清单须重新生成。
 
 ## 复核
 
-在本目录（`08_final_delivery/`）下运行下面一条命令（PowerShell 与 Bash 均可）。它核对清单所列文件是否存在、字节数和 MD5 是否一致，不检查多出的文件。预期输出为 `340 files, 0 mismatch []`。
+在本目录（`08_final_delivery/`）下运行下面一条命令（PowerShell 与 Bash 均可）。它核对清单所列文件是否存在、字节数和 MD5 是否一致，不检查多出的文件。预期输出为 `338 files, 0 mismatch []`。
 
 ```
 python -c "import re,hashlib,pathlib as P;r=re.findall(r'(?m)^\| \x60(.+?)\x60 \| (\d+) \| ([0-9a-f]{32}) \|',P.Path('MANIFEST.md').read_text(encoding='utf-8'));bad=[p for p,n,h in r if not P.Path(p).is_file() or P.Path(p).stat().st_size!=int(n) or hashlib.md5(P.Path(p).read_bytes()).hexdigest()!=h];print(len(r),'files,',len(bad),'mismatch',bad)"
@@ -19,32 +19,30 @@ python -c "import re,hashlib,pathlib as P;r=re.findall(r'(?m)^\| \x60(.+?)\x60 \
 
 | 目录 | 文件数 | 字节数 |
 |---|---:|---:|
-| 01_thesis | 3 | 28,905,994 |
-| 02_defense | 5 | 27,772,093 |
+| 01_thesis | 3 | 11,329,349 |
+| 02_defense | 3 | 26,502,052 |
 | 03_defense_prep | 9 | 263,697 |
 | 04_videos | 13 | 177,067,667 |
 | 05_code | 308 | 5,326,695 |
 | 06_results | 1 | 7,667 |
-| （根目录） | 1 | 6,487 |
-| 合计 | 340 | 239,350,300 |
+| （根目录） | 1 | 6,801 |
+| 合计 | 338 | 220,503,928 |
 
 ## 01_thesis
 
 | 相对路径 | 字节数 | MD5 |
 |---|---:|---|
-| `01_thesis/填写与导出步骤.md` | 2773 | 00f2c60aba9bc83b5925538a92fabab1 |
-| `01_thesis/论文_完整版.pdf` | 19615909 | d31acfdfdb2b2c31c401c535b2044eb1 |
-| `01_thesis/论文_待填个人信息.docx` | 9287312 | 2b752f2e80ca9ea553805fef09c1f2b6 |
+| `01_thesis/填写与导出步骤.md` | 2774 | a4c7076d70e0f519a3ca5e43cb151727 |
+| `01_thesis/论文_完整版.pdf` | 2557644 | 94ffcde90ac39398648ce191bb7cf682 |
+| `01_thesis/论文_待填个人信息.docx` | 8768931 | 7b8bc014597250bad00d6d9242ee7050 |
 
 ## 02_defense
 
 | 相对路径 | 字节数 | MD5 |
 |---|---:|---|
 | `02_defense/答辩PPT.pdf` | 1347128 | 929c09b46a82189e99d5f0a537cf6334 |
-| `02_defense/答辩PPT.pptx` | 26379379 | 089f0034bb2ad3bf2ab1a5e9cfa96f8b |
-| `02_defense/讲稿_5分钟版.md` | 4915 | 87a9aec9e7dca11bf064a43b4bac2138 |
-| `02_defense/讲稿_完整版.md` | 29545 | 458415e0f29096b2386105407a4387cd |
-| `02_defense/讲稿_精简版.md` | 11126 | c23b586d877dcf58e765e244ffe522f1 |
+| `02_defense/答辩PPT.pptx` | 25130420 | 409b2cb1517dc83b80b379252e6baee9 |
+| `02_defense/讲稿.md` | 24504 | 98e495e6ffc038c99c6955939b0ef363 |
 
 ## 03_defense_prep
 
@@ -401,4 +399,4 @@ python -c "import re,hashlib,pathlib as P;r=re.findall(r'(?m)^\| \x60(.+?)\x60 \
 
 | 相对路径 | 字节数 | MD5 |
 |---|---:|---|
-| `README.md` | 6487 | 4c001cf18e1d12d58d09278c2a05bbdd |
+| `README.md` | 6801 | 2dd04d801cbc1e2d45a348832eb61689 |
