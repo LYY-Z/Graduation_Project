@@ -98,7 +98,8 @@
 
 | 位置（相对仓库根目录） | 内容 |
 |---|---|
-| `05_experiments/capability_map/*/large_not_in_git/` | 训练好的模型权重与原始评测数据，约 3 GB，**最需要备份** |
+| `05_experiments/capability_map/*/large_not_in_git/`（3 个） | 86 个模型权重与部分原始评测数据，约 3.2 GB，**最需要备份** |
+| `05_experiments/capability_map/*/server_snapshot/`（2 个） | 论文数字对应的逐回合原始评测数据与训练日志，约 2 GB，**同样要备份** |
 | `07_thesis/defense/prep/` | 备答材料源目录，公开副本内容相同 |
 | `07_thesis/_night_review/` | 历次独立审稿报告与盘点记录 |
 | `07_thesis/thesis_draft/build/out/` | 论文合稿产物，只留最后一版 v5u |
@@ -106,6 +107,7 @@
 | `07_thesis/proposal/开题报告-赖咏怡_7p.doc` | 开题报告 7 页版，没有入库 |
 | `01_papers/gap_multifault/` 中的多数 PDF | 因版权不公开的文献 |
 | 仓库旁边的 `Graduation_Project_videos/`、`sim2sim_env/` | 12 月上旬的汇报视频；MuJoCo 验证用的本机环境与权重 |
+| 仓库旁边的 `07_thesis/` | 开题报告的早期 Word 稿与参考文献 PDF |
 
 ## 六、旧版本在哪
 

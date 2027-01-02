@@ -1,7 +1,7 @@
 # MANIFEST：最终交付物校验清单
 
 - 生成日期：2027-01-02。
-- 文件数：338；总大小：220,498,473 字节（210.28 MiB）。
+- 文件数：338；总大小：220,499,031 字节（210.28 MiB）。
 - 范围：本目录下全部交付文件（含子目录）；不含参考目录 `01_thesis/致谢参考/`、`02_defense/优秀PPT参考/`、`02_defense/其他agent_PPT/`，不含本文件。
 - 与 `05_code/go2w_fault_rl/MANIFEST.md` 的关系：那一份只管代码包内部，记录每个文件的来源、脱敏前后的 MD5 和改动；本清单管整个交付目录，并把那一份当作普通文件列入。两者各自独立复核。
 - 校验值按生成时本机工作区的文件字节计算。经版本库重新检出时，若换行符被自动转换（如 Git 的 `core.autocrlf`），文本文件的字节数和 MD5 会不同，复核应以直接拷贝的交付目录为准。
@@ -21,12 +21,12 @@ python -c "import re,hashlib,pathlib as P;r=re.findall(r'(?m)^\| \x60(.+?)\x60 \
 |---|---:|---:|
 | 01_thesis | 3 | 11,325,359 |
 | 02_defense | 3 | 26,500,684 |
-| 03_defense_prep | 9 | 263,698 |
+| 03_defense_prep | 9 | 264,256 |
 | 04_videos | 13 | 177,067,667 |
 | 05_code | 308 | 5,326,695 |
 | 06_results | 1 | 7,667 |
 | （根目录） | 1 | 6,703 |
-| 合计 | 338 | 220,498,473 |
+| 合计 | 338 | 220,499,031 |
 
 ## 01_thesis
 
@@ -48,15 +48,15 @@ python -c "import re,hashlib,pathlib as P;r=re.findall(r'(?m)^\| \x60(.+?)\x60 \
 
 | 相对路径 | 字节数 | MD5 |
 |---|---:|---|
-| `03_defense_prep/00_必练15题.md` | 12835 | 2ec15c4198bbcdee2b4d480690a51b6f |
-| `03_defense_prep/01_问答题库.md` | 144882 | c90efb030572b2741f7f97dbcdf0a661 |
+| `03_defense_prep/00_必练15题.md` | 12903 | 342d985ffca0d9faf6912ead9290845a |
+| `03_defense_prep/01_问答题库.md` | 145308 | fe8f3b4c22ff5ac93ac9ff84eef7dd93 |
 | `03_defense_prep/02_关键数字一页纸.md` | 15145 | ce4a040ef5317d5701797435a8ac19cb |
 | `03_defense_prep/03_术语小抄.md` | 13334 | 3ded114ea7728f1a6feffe808d668489 |
 | `03_defense_prep/04_答辩流程与临场指南.md` | 19602 | dd6f4fce9277e577dfdbaf727f1e1403 |
 | `03_defense_prep/05_三分钟与一分钟版本.md` | 4852 | bb66c1c12a08b178916be6f42767ffc4 |
 | `03_defense_prep/06_自述工作量与本人贡献.md` | 7911 | 185c6087598fb3448032328264c5786d |
 | `03_defense_prep/07_四项事实的记录依据.md` | 26631 | e2e7df4a035efea2168bcb0f4a5282f0 |
-| `03_defense_prep/README.md` | 18506 | 29967009d19dee9dde815bde6e8b298f |
+| `03_defense_prep/README.md` | 18570 | fa3a43b47625cb1be12aa4c3ccaa103c |
 
 ## 04_videos
 
