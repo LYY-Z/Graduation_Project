@@ -24,7 +24,7 @@
 | 最终交付物 | 全部定稿产物的副本集中存放 | [08_final_delivery](08_final_delivery/README.md) |
 | 训练、评测与读数 | 完成（12-23）；H1、H2 做过独立重算，其余表未做 | [收尾方案](04_research/method_design/thesis_closing_experiments_2026-12-21.CN.md)、[冻结记录](04_research/method_design/closing_plan_reviews/FREEZE_RECORD_2026-12-21.md)、[读数目录说明](05_experiments/final_results/README.md) |
 | 论文 | **定稿**，53 页，正文 45 页，参考文献 53 条。在 v5u 基础上，作者 12-31 填写个人信息并小改，2027-01-01 再改 11 处文字、写入致谢、按 Word 与 WPS 调整排版。现行稿以交付目录的 Word 为准，Markdown 分章草稿未同步。只剩签名与工具使用声明 | [交付文件](08_final_delivery/01_thesis/)、[改动清单](07_thesis/thesis_edits_2027-01-01.CN.md)、[早前变更记录](07_thesis/thesis_draft/v5_staging/CHANGELOG_v5.md) |
-| 答辩 PPT 与讲稿 | **定稿为第 28 版**（作者 2027-01-02 确认），17 页正式页加 2 页备查页；讲稿一份，去标点约 2530 字，已写入备注。视频未做放映测试，讲稿未掐表 | [交付文件](08_final_delivery/02_defense/)、[版本说明](07_thesis/defense/README.md)、[历史版本](07_thesis/defense/history/) |
+| 答辩 PPT 与讲稿 | **定稿为第 28 版**（作者 2027-01-02 确认），17 页正式页加 2 页备查页；讲稿一份，去标点约 2530 字，已写入备注。视频未做放映测试，讲稿未掐表 | [交付文件](08_final_delivery/02_defense/)、[版本说明](07_thesis/defense/README.md)、[近期旧版](07_thesis/defense/history/README.md) |
 | 答辩备答材料 | 必练 15 题、题库 120 题、关键数字、流程指南等；2027-01-02 页码与时间安排改为对应第 28 版 | [阅读顺序](08_final_delivery/03_defense_prep/README.md)（源目录 `07_thesis/defense/prep/` 只在本地） |
 | 论文学习文档 | 7 篇，把论文各部分讲一遍并附答辩说法，逐项对照论文、代码和结果核对 | [thesis_study](02_learning/thesis_study/README.md) |
 | 视频与图片 | 展示成片 v1.6（2 分 55 秒）；失效 2、3、4 个电机的三网络对比短片，Isaac Lab 与 MuJoCo 各有一套 | [说明](07_thesis/media/README.md) |
@@ -32,7 +32,7 @@
 | 科研手册与研究纪实 | 2027-01-02 补写到定稿阶段：纪实新增 Part K 与错误账 B.S10（未另请人审核），手册更新到第 13 版 | [手册](02_learning/research_handbook.CN.md)、[纪实](02_learning/research_chronicle_detailed.CN.md) |
 | 收尾盘点 | 12-26 完成，共 84 条：AI 可做 51、需作者决定 20、须作者本人 13。文档类条目已处理；需作者决定和办理的已列入 [MY_TODO](MY_TODO.CN.md) | `07_thesis/_night_review/P6_closing_audit.md`（本地，不入库） |
 | 服务器迁移 | 工作区已拷贝到新位置，核对与重跑结果一致；旧位置未删除；旧盘是否已更换待作者确认 | [迁移报告](05_experiments/server_migration_2026-12-24/VERIFY_REPORT.CN.md) |
-| 仓库整理 | 阶段 0、1 已做；2027-01-02 答辩目录的历史版本收进 `history/`，总导览重写；阶段 2（移出重复文献与第三方代码）等作者决定 | [总导览](DOCS_INDEX.CN.md)、[整理方案](REPO_CLEANUP_PLAN.CN.md) |
+| 仓库整理 | 阶段 0、1 已做；2027-01-02 按作者要求清理早期版本（PPT、讲稿、论文草稿、旧成片与渲染图，共约 3.1 GB），总导览重写；阶段 2（移出重复文献与第三方代码）等作者决定 | [总导览](DOCS_INDEX.CN.md)、[整理方案](REPO_CLEANUP_PLAN.CN.md) |
 
 ## 3. 仍然有效的关键决定
 
@@ -40,6 +40,7 @@
 
 | 日期 | 决定 |
 |---|---|
+| 2027-01-02 | （作者）早期版本可以删除，只留近期。清理前的完整状态存于 Git 标签 `archive-all-versions-2027-01-02`；实验数据、读数、审稿与设计记录未删 |
 | 2027-01-02 | （作者）答辩 PPT 与讲稿第 28 版定稿，不再修改。第 12 至 27 版的逐版经过见[存档](99_archive/status_history/STATUS_until_2027-01-02.CN.md) |
 | 2027-01-01 | （作者）答辩共 10 分钟，讲 7 分钟左右，留约 2 分钟提问 |
 | 2027-01-01 | （作者）致谢与正文措辞先给候选，选定后才改文件；其余日常改动检查后直接提交推送 |

@@ -10,7 +10,7 @@
 | [build/](build/README.md) | 填数、合稿与导出 PDF 的脚本及说明；`build/out/` 为中间产物，不入库 | 现行 |
 | [FORMAT_SPEC.md](FORMAT_SPEC.md) | 学校格式要求的可执行清单 | 现行 |
 | `v5_filled/` | 填入数字后的源稿，由脚本生成，只在本地 | 中间产物 |
-| `v4_staging/`，本目录下的 `ch*.md`、`refs.md`、`thesis_draft_v*` | 第 4 版及更早的稿件 | 旧稿，留档 |
+| 第 2 至 4 版分章稿、各版 docx 与 PDF | 2027-01-02 已清理；曾入库的可从 Git 标签 `archive-all-versions-2027-01-02` 找回。`build/out/` 只留最后一版 v5u | 已清理 |
 | `REVIEW_*.md`、`*_REPORT.md`、`FIX_LOG.md`、`ERRATA_PENDING.md`、[OPEN_ISSUES_FOR_USER.md](OPEN_ISSUES_FOR_USER.md) 等 | 各轮审稿、修改与问题记录 | 历史记录 |
 
-生成流程：`v5_staging/` 经 `build/fill_results.py` 填入最终读数，得到 `v5_filled/`；再由 `build/build_thesis.py` 合成 docx 与 PDF。
+生成流程：`v5_staging/` 经 `build/fill_results.py`（用 `--src` 指定 `v5_staging`）填入最终读数，得到 `v5_filled/`；再由 `build/build_thesis.py` 合成 docx 与 PDF。

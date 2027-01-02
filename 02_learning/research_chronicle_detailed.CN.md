@@ -1694,7 +1694,7 @@
 - 结论放页底还是标题下、是否做三层结构，先按本校习惯和范例定（R23.5、R23.21）。
 - 讲稿主线先行，页面定版后回改指示位置（R23.20）；评审意见冲突时以对照论文核对过的为准（R23.26）。
 
-**证据：** [v6 设计](../07_thesis/defense/history/DESIGN_v6.md)、[v7 设计](../07_thesis/defense/history/DESIGN_v7.md)、[v8 设计与修订记录](../07_thesis/defense/history/DESIGN_v8.md)、[v8 讲稿](../07_thesis/defense/history/讲稿_v8.md)、[v9 讲稿](../07_thesis/defense/history/讲稿_v9.md)；渲染图 `07_thesis/defense/history/render_v7/`、`render_v8/`、`render_v9/`。评审报告在 `07_thesis/_night_review/`（本地，不入库）：v6 `P11`、v7 `P12`、v8 `P13`–`P16`、v9 `P18`（页面，含三版对比）和 `P19`（讲稿）。
+**证据：** [v6 设计](../07_thesis/defense/history/DESIGN_v6.md)、[v7 设计](../07_thesis/defense/history/DESIGN_v7.md)、[v8 设计与修订记录](../07_thesis/defense/history/DESIGN_v8.md)、v8 讲稿（旧版，已清理）、v9 讲稿（旧版，已清理）；渲染图 `07_thesis/defense/history/render_v7/`、`render_v8/`、`render_v9/`。评审报告在 `07_thesis/_night_review/`（本地，不入库）：v6 `P11`、v7 `P12`、v8 `P13`–`P16`、v9 `P18`（页面，含三版对比）和 `P19`（讲稿）。
 
 ### J6.5 v9 到 v10：页面再减小字，备用页进正式页（12-26）
 
@@ -1706,7 +1706,7 @@
 
 **教训（对应手册版本 11）。** 上一版为"有内容"补回的口径说明，写成灰色小字仍被看作字多（R23.27）；备用页里有价值的内容应进正式页（R23.6）；已经做完的工作不能在"展望"里写成待做（R23.28）。
 
-**证据：** [v10 设计说明](../07_thesis/defense/history/DESIGN_v10.md)、[v10 讲稿](../07_thesis/defense/history/讲稿_v10.md)；渲染图 `07_thesis/defense/history/render_v10/`（本地）。
+**证据：** [v10 设计说明](../07_thesis/defense/history/DESIGN_v10.md)、v10 讲稿（旧版，已清理）；渲染图 `07_thesis/defense/history/render_v10/`（本地）。
 
 **第二轮修改（12-26，学生看过 v10 后）。** 学生认可风格与排版，视频能正常播放，另提出五处意见：
 
@@ -1720,11 +1720,11 @@
 
 **页序调整（12-27）。** 原第 9 页"奖励函数与训练设置"移到致谢页之后作备查页（不讲，问到时翻到）：正式页 15 页，之后各页页号前移一页。讲稿约 920 字，按每秒 4 个字估计约 4 分 32 秒，未经实际掐表。第二轮修改和页序调整记录时在本地完成，尚未提交推送。本节上文的页数和字数为第二轮之前的状态。
 
-**缩减版（12-27）。** 上面的五处意见处理完后，学生仍觉得内容多，同时要求放进正式页的就要认真讲、系统总体框架页要保留。做了两件事：把奖励函数页移为备查页，得到 15+1 的第 10 版（即上一段）；另做 13 页正式页加 3 页备查页的第 11 版供对比，研究内容与技术路线、在线失效检测验证移作备查页，检测结果并入消融实验页。学生要求保留上一版、不在原版上直接改，两版都入库；选哪一版尚未决定。第 11 版讲稿约 900 字，按每秒 4 个字估计约 4 分 20 秒，未经实际掐表。记录时两版在本地完成，尚未提交推送。页序对应见 [v10 设计说明末节](../07_thesis/defense/history/DESIGN_v10.md)，讲稿见 [v11 讲稿](../07_thesis/defense/history/讲稿_v11.md)。（对应手册版本 12。）
+**缩减版（12-27）。** 上面的五处意见处理完后，学生仍觉得内容多，同时要求放进正式页的就要认真讲、系统总体框架页要保留。做了两件事：把奖励函数页移为备查页，得到 15+1 的第 10 版（即上一段）；另做 13 页正式页加 3 页备查页的第 11 版供对比，研究内容与技术路线、在线失效检测验证移作备查页，检测结果并入消融实验页。学生要求保留上一版、不在原版上直接改，两版都入库；选哪一版尚未决定。第 11 版讲稿约 900 字，按每秒 4 个字估计约 4 分 20 秒，未经实际掐表。记录时两版在本地完成，尚未提交推送。页序对应见 [v10 设计说明末节](../07_thesis/defense/history/DESIGN_v10.md)，讲稿见 v11 讲稿（旧版，已清理）。（对应手册版本 12。）
 
 ### v0 至 v6 的审查与设计记录
 
-**证据：** [v0 审查](../07_thesis/defense/history/REVIEW_v0.md)、[v1 审查](../07_thesis/defense/history/REVIEW_v1.md)、[v2.1 审查](../07_thesis/defense/history/REVIEW_v2.1.md)、[v2.3 审查](../07_thesis/defense/history/REVIEW_v2.3.md)、[v3.0 审查](../07_thesis/defense/history/REVIEW_v3.0.md)、[v3.5 验收](../07_thesis/defense/history/REVIEW_v3.5_final.md)、[v5 设计](../07_thesis/defense/history/DESIGN_v5.md)、[v5.1 构建说明](../07_thesis/defense/history/BUILD_NOTES_v5.1.md)、[v5.1 讲稿](../07_thesis/defense/history/讲稿_v5.1.md)、[v6 设计](../07_thesis/defense/history/DESIGN_v6.md)、[学生给的框架](../08_final_delivery/02_defense/优秀PPT参考/优秀框架.txt)、[作者提供的另一份外来稿的审阅记录](../08_final_delivery/02_defense/其他agent_PPT/Review.CN.md)。
+**证据：** [v0 审查](../07_thesis/defense/history/REVIEW_v0.md)、[v1 审查](../07_thesis/defense/history/REVIEW_v1.md)、[v2.1 审查](../07_thesis/defense/history/REVIEW_v2.1.md)、[v2.3 审查](../07_thesis/defense/history/REVIEW_v2.3.md)、[v3.0 审查](../07_thesis/defense/history/REVIEW_v3.0.md)、[v3.5 验收](../07_thesis/defense/history/REVIEW_v3.5_final.md)、[v5 设计](../07_thesis/defense/history/DESIGN_v5.md)、[v5.1 构建说明](../07_thesis/defense/history/BUILD_NOTES_v5.1.md)、v5.1 讲稿（旧版，已清理）、[v6 设计](../07_thesis/defense/history/DESIGN_v6.md)、[学生给的框架](../08_final_delivery/02_defense/优秀PPT参考/优秀框架.txt)、[作者提供的另一份外来稿的审阅记录](../08_final_delivery/02_defense/其他agent_PPT/Review.CN.md)。
 
 ## J7 备答材料与交付目录（12-24 至 12-25）
 
@@ -1814,7 +1814,7 @@
 | 讲稿 | 约 900 字的短稿 | 第 28 版，去标点约 2530 字，一份 |
 | 论文 | v5u，52 页 | 学生填写个人信息并小改后 53 页，致谢已写入 |
 | 学习材料 | 课程与手册 | 增加论文学习文档 7 篇 |
-| 资料 | 各版散放 | 历史版本归入 `history/`，总导览写成一份 |
+| 资料 | 各版散放 | 早期版本清理，近期旧版归入 `history/`，总导览写成一份 |
 
 ## K1 PPT 第 12 至 20 版：把方法部分的逻辑理顺（12-27 至 12-28）
 
@@ -1882,7 +1882,7 @@
 
 ## K6 收尾整理（01-02）
 
-- 答辩目录的历史版本收进 `history/`，顶层只留现行版；只移动，不删除。
+- 答辩目录只留现行版，近期旧版放在 `history/`。学生要求不要冗余，随后清理了早期的 PPT、讲稿、论文草稿、旧成片与渲染图；清理前的完整状态存于 Git 标签 `archive-all-versions-2027-01-02`，设计说明、审稿记录和实验数据都保留。
 - 备答材料的页码由第 10 版改到第 28 版，陈述时长改为 10 分钟的安排。
 - 状态页与待办清单压缩，旧全文存档；[总导览](../DOCS_INDEX.CN.md)重写，一份文件指明每样东西在哪里。
 

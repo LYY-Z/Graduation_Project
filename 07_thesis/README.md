@@ -5,7 +5,7 @@
 | 目录 | 内容 | 现行版本 |
 |---|---|---|
 | [thesis_draft/](thesis_draft/README.md) | 毕业论文：Markdown 源稿、合稿脚本、插图 | 53 页定稿，以交付目录的 Word 为准；`v5_staging/` 为合稿前的源稿（v5u），未同步 2027-01-01 的小改 |
-| [defense/](defense/README.md) | 答辩 PPT、讲稿、配图与构建代码 | 定稿为第 28 版（2027-01-02）；历史版本在 `history/` |
+| [defense/](defense/README.md) | 答辩 PPT、讲稿、配图与构建代码 | 定稿为第 28 版（2027-01-02）；近期旧版在 `history/` |
 | [media/](media/README.md) | 论文与答辩用的仿真视频和图片 | 成片 v1.6 |
 | [proposal/](proposal/proposal.CN.md) | 开题报告：文字版 `proposal.CN.md`（文末“给作者的备注”不放进正式稿）与 Word 版 | 提交版待作者指明 |
 | [references/](references/README.md) | 开题报告引用的文献原文与编号对照 | — |

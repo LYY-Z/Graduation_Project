@@ -18,7 +18,7 @@
 | `05_experiments/final_results/` | 论文与答辩取数的读数结果和结果摘要；读数目录由脚本生成，不手改 |
 | `06_reports/` | 给老师的汇报文档、PPT 与讲稿 |
 | `07_thesis/` | 学校文档：开题报告、中期材料、毕业论文（论文的 Markdown 源稿不写个人信息） |
-| `07_thesis/defense/` | 答辩幻灯片与讲稿的现行版、配图与构建脚本；历史版本在其中 `history/` |
+| `07_thesis/defense/` | 答辩幻灯片与讲稿的现行版、配图与构建脚本；近期旧版在其中 `history/` |
 | `07_thesis/media/` | 论文与答辩用的视频和图片，说明见其中 `README.md` |
 | `08_final_delivery/` | 最终交付物的定稿副本（论文、答辩 PPT 与讲稿、备答材料、视频、代码包、结果摘要），说明见其中 `README.md`；源稿与构建脚本仍在原目录 |
 | `99_archive/` | 历史归档：被取代的文档按原路径搬入，清单见 `99_archive/README.md` |
