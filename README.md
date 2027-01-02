@@ -53,7 +53,7 @@
 | [07_thesis/](07_thesis/README.md) | 论文源稿与合稿脚本、答辩 PPT 的构建代码、视频素材、开题报告 |
 | [05_experiments/](05_experiments/README.md) | 实验记录、最终读数、MuJoCo 验证 |
 | [04_research/](04_research/README.md) | 文献调研、查新、实验方案与审稿记录 |
-| [03_code/](03_code/README.md) | 代码提交包 `go2w_fault_rl/`、开发期脚本、第三方代码快照 |
+| [03_code/](03_code/README.md) | 代码提交包 `go2w_fault_rl/`、开发期脚本、早期 UR7e 项目 |
 | [02_learning/](02_learning/README.md) | 自学课程、GRAM 学习手册、平台说明、科研手册 |
 | [01_papers/](01_papers/README.md) | 参考论文 |
 | [06_reports/](06_reports/README.md) | 阶段汇报文档与幻灯片 |

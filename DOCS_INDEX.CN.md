@@ -100,21 +100,21 @@
 |---|---|
 | `05_experiments/capability_map/*/large_not_in_git/`（3 个） | 86 个模型权重与部分原始评测数据，约 3.2 GB，**最需要备份** |
 | `05_experiments/capability_map/*/server_snapshot/`（2 个） | 论文数字对应的逐回合原始评测数据与训练日志，约 2 GB，**同样要备份** |
+| `05_experiments/capability_map/g35_seed3_2026-12-21/extract_old/` | 旧模型的部分评测数据，28 MB，别处没有副本，随上面的文件夹一起备份 |
 | `07_thesis/defense/prep/` | 备答材料源目录，公开副本内容相同 |
 | `07_thesis/_night_review/` | 历次独立审稿报告与盘点记录 |
-| `07_thesis/thesis_draft/build/out/` | 论文合稿产物，只留最后一版 v5u |
 | `07_thesis/media/isaac/library_seed1_v1style/` | 早期录制的仿真素材，约 80 MB |
 | `07_thesis/proposal/开题报告-赖咏怡_7p.doc` | 开题报告 7 页版，没有入库 |
 | `01_papers/gap_multifault/` 中的 15 篇 PDF | 出版社版本或来源未核实，不公开；名单见 `.gitignore`。其余 96 篇为 arXiv 预印本或开放获取论文，已入库 |
 | 仓库旁边的 `Graduation_Project_videos/`、`sim2sim_env/` | 12 月上旬的汇报视频；MuJoCo 验证用的本机环境与权重 |
-| 仓库旁边的 `07_thesis/` | 开题报告的早期 Word 稿与参考文献 PDF |
+| 仓库旁边的 `07_thesis/` | 开题报告的早期 Word 稿，与仓库中的几份内容不同 |
 
 ## 六、旧版本在哪
 
 | 找什么 | 位置 |
 |---|---|
 | PPT 与讲稿近期旧版（第 20、21、27 版）及各版设计说明 | [07_thesis/defense/history/](07_thesis/defense/history/README.md) |
-| 已清理的早期 PPT、讲稿、论文草稿 | Git 标签 `archive-all-versions-2027-01-02`，取回方法见上一行的说明。从未入库的中间稿不在其中 |
+| 已清理的早期 PPT、讲稿、论文草稿、第三方源码快照 | Git 标签 `archive-all-versions-2027-01-02`，取回方法见上一行的说明。从未入库的中间稿不在其中 |
 | 论文源稿与审稿意见 | [07_thesis/thesis_draft/](07_thesis/thesis_draft/README.md)；最后三轮审查：[内容](07_thesis/thesis_draft/v5_staging/REVIEW_v5_round4.md)、[版式](07_thesis/thesis_draft/v5_staging/REVIEW_v5_round4_layout.md)、[终审](07_thesis/thesis_draft/v5_staging/REVIEW_v5_round5_final.md) |
 | 旧的状态页与待办 | [99_archive/status_history/](99_archive/status_history/) |
 | 过程中的方案、查新与能力地图 | [方案与审稿](04_research/method_design/)、[查新](04_research/novelty/)、[能力地图](05_experiments/capability_map.CN.md) |

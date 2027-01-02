@@ -9,10 +9,8 @@
 |---|---|---|
 | [go2w_fault_rl](go2w_fault_rl/README.md) | **代码提交包**：论文全部结果所用的代码、配置、文件清单与第三方声明 | ★ 定版 |
 | [gram_innov](gram_innov/README.md) | 开发过程中对 GRAM 的修改补丁与服务器脚本备份（复现、早期创新实验、Go2-W 移植、分组不确定性原型） | 留档，不能单独还原最终代码 |
-| [references](references/README.md) | FLAIR、TAM、BabyLocoFormer、MetaMorph 等参考仓库 | 调研参考（TAM 为老师推荐论文的代码） |
+| `references/`、`diffusion_policy/`、`locoformer/` | 第三方参考仓库的源码快照 | 2027-01-02 已移出，来源与提交号见下表；快照可从 Git 标签 `archive-all-versions-2027-01-02` 找回 |
 | [diffusion_policy_ur7e](diffusion_policy_ur7e/README.CN.md) | UR7e 与腕部相机适配项目 | 历史项目，已不在主线（平台已改为只做 Go2-W） |
-| [diffusion_policy](diffusion_policy/README.md) | 原 Diffusion Policy 源码 | 历史调研，已不在主线 |
-| [locoformer](locoformer/README.md) | lucidrains 第三方实现，长历史策略与 PPO | 历史调研，已不在主线 |
 
 GRAM 的复现与兼容修改见 [GRAM 复现记录](../05_experiments/gram_reproduction.CN.md)，代码讲解见 [GRAM 代码分册](../02_learning/gram/04_code_walkthrough.CN.md)。
 
@@ -27,7 +25,7 @@ GRAM 的复现与兼容修改见 [GRAM 复现记录](../05_experiments/gram_repr
 | LocoFormer | [lucidrains 第三方实现](https://github.com/lucidrains/locoformer)，不是论文作者发布 | `79ce9d72d1137015e0212284f06656c83bb414e7` |
 | FLAIR | [官方仓库](https://github.com/adaptive-intelligent-robotics/FLAIR)，v1.0.0 | `9e1fa31a8f39b912c5edb61bd65ba15289241276` |
 
-其余参考项目的来源与版本见 [references/sources.json](references/sources.json)。上游许可证随源码保留，后续修改由本仓库提交追踪。
+其余参考项目（BabyLocoFormer、BodyTransformer、GenLoco、TAM、MetaMorph、URMA、embodiment-scaling-laws）的来源与版本见标签中的 `03_code/references/sources.json`。上游许可证随源码保留，后续修改由本仓库提交追踪。
 
 UR7e 模型权重按 [`checkpoint_manifest.json`](diffusion_policy_ur7e/models/checkpoint_manifest.json) 校验，并通过 [`fetch_checkpoint.py`](diffusion_policy_ur7e/scripts/fetch_checkpoint.py) 获取；权重和本地环境不随 Git 提交。
 

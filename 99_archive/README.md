@@ -35,6 +35,6 @@
 | 2026-11-25 | [02_learning/flair/](02_learning/flair/)、[05_experiments/flair/](05_experiments/flair/)、[06_reports/flair/](06_reports/flair/) | FLAIR 六足复现导读、复现记录与数据、PPT | 同上 |
 | 2026-11-24 | [02_learning/diffusion_policy/](02_learning/diffusion_policy/)、[06_reports/diffusion_policy/](06_reports/diffusion_policy/) | Diffusion Policy 教材（基础、论文、代码、UR7e 部署）、PPT 与讲稿 | 11-24 平台改为只做 Go2-W，UR7e 不再要求 |
 | 2026-11-24 | [05_experiments/ur7e_diffusion_policy/](05_experiments/ur7e_diffusion_policy/)、[06_reports/ur7e/](06_reports/ur7e/) | UR7e Diffusion Policy 部署记录与汇报 | 同上 |
-| 2026-11-23 | [code.zip](code.zip)、[history.zip](history.zip)、[records/](records/) | 更早的旧源码、旧方案压缩包与历次目录整理记录 | 11-23 前的整理结果，`history.zip` 内有 `entries.json` 校验值 |
+| 2026-11-23 | [code.zip](code.zip)、[history.zip](history.zip)、[records/](records/) | 更早的旧源码、旧方案压缩包与历次目录整理记录（其中两个大清单 `plan.json`、`inventory.before.json` 已于 2027-01-02 清理） | 11-23 前的整理结果，`history.zip` 内有 `entries.json` 校验值 |
 
-说明：`02_learning/flair/` 和 `02_learning/locoformer/` 中约 65 个指向第三方源码的链接带行号（如 `flair_example.py:1463`），在 GitHub 上打不开，去掉冒号和行号即可找到文件。`history.zip` 含原始连接记录，公开发布前需单独审查敏感信息。第三方代码快照（`03_code/diffusion_policy*`、`03_code/locoformer`、`03_code/references`）和论文 PDF（`01_papers/`）按约定留在原处，未搬到这里。
+说明：`02_learning/flair/` 和 `02_learning/locoformer/` 中约 65 个指向第三方源码的链接带行号（如 `flair_example.py:1463`），在 GitHub 上打不开，去掉冒号和行号即可找到文件。`history.zip` 含原始连接记录，公开发布前需单独审查敏感信息。第三方代码快照（`03_code/diffusion_policy`、`03_code/locoformer`、`03_code/references`）已于 2027-01-02 移出仓库，指向它们的链接不再可用，原文件可从 Git 标签 `archive-all-versions-2027-01-02` 找回。论文 PDF 在 `01_papers/`。

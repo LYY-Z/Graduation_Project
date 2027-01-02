@@ -114,4 +114,4 @@
 | `results/formal/` | 33 个运行单元的 `.json` 与 `.npz`（逐回合） |
 | `results/formal_MUJOCO_LOG.TXT` | 仿真告警日志 |
 | `summarize.py` | 由上述文件生成本页表格 |
-| `results/formal_local_discarded/` | 本机中止的那一轮，未打开、不采用 |
+| `results/formal_local_discarded/` | 本机中止的那一轮，未打开、不采用；2027-01-02 已清理 |
