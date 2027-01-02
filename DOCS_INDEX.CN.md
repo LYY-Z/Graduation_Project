@@ -105,7 +105,7 @@
 | `07_thesis/thesis_draft/build/out/` | 论文合稿产物，只留最后一版 v5u |
 | `07_thesis/media/isaac/library_seed1_v1style/` | 早期录制的仿真素材，约 80 MB |
 | `07_thesis/proposal/开题报告-赖咏怡_7p.doc` | 开题报告 7 页版，没有入库 |
-| `01_papers/gap_multifault/` 中的多数 PDF | 因版权不公开的文献 |
+| `01_papers/gap_multifault/` 中的 15 篇 PDF | 出版社版本或来源未核实，不公开；名单见 `.gitignore`。其余 96 篇为 arXiv 预印本或开放获取论文，已入库 |
 | 仓库旁边的 `Graduation_Project_videos/`、`sim2sim_env/` | 12 月上旬的汇报视频；MuJoCo 验证用的本机环境与权重 |
 | 仓库旁边的 `07_thesis/` | 开题报告的早期 Word 稿与参考文献 PDF |
 

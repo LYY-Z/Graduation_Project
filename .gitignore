@@ -78,8 +78,22 @@ MUJOCO_LOG.TXT
 # 12-24 夜间审核的内部工作记录
 07_thesis/_night_review/
 
-# 未入库的文献 PDF（公开仓库不分发出版社版本）；已跟踪的文件不受影响
-01_papers/gap_multifault/**/*.pdf
+# 未入库的文献 PDF：出版社版本或来源未核实的 15 篇，公开仓库不分发
+01_papers/gap_multifault/1994_lewis_failuretolerant_manip.pdf
+01_papers/gap_multifault/2001_english_activebraking.pdf
+01_papers/gap_multifault/2005_tjonnas_ifac_adaptivealloc.pdf
+01_papers/gap_multifault/2008_alwi_acc_slidingalloc.pdf
+01_papers/gap_multifault/2008_boskovic_mmst_damage.pdf
+01_papers/gap_multifault/2008_tao_joshi_directadaptive_failures.pdf
+01_papers/gap_multifault/2008_tjonnas_mic_adaptivealloc.pdf
+01_papers/gap_multifault/2016_rotondo_fdidelay_lpv.pdf
+01_papers/gap_multifault/2019_heirung_activefaultdiag.pdf
+01_papers/gap_multifault/2020_almarkhi_ftmanipulator.pdf
+01_papers/gap_multifault/2020_lu_indi_siso_stability.pdf
+01_papers/gap_multifault/2020_won_mela.pdf
+01_papers/gap_multifault/2022_liu_armabiped.pdf
+01_papers/gap_multifault/2025_casir_fourwheeled_rover_ft_thesis.pdf
+01_papers/gap_multifault/2025_metamachines.pdf
 
 # 论文合稿的中间产物：构建报告、日志、源稿快照、页图；定稿在 08_final_delivery/01_thesis/
 07_thesis/thesis_draft/build/out/
