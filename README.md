@@ -2,7 +2,7 @@
 
 本科毕业设计“机器人自适应运动控制方法研究与实现”的工作仓库。课题在仿真中训练一个控制策略，使 Unitree Go2-W 轮足机器人（12 个腿电机、4 个轮电机）在行驶中任意 1 至 4 个电机突然失去力矩后，仍能保持直立并按速度指令行驶。
 
-训练与评测已全部完成，论文、答辩材料、视频和代码包均已定稿或成形，剩余事项见 [STATUS.CN.md](STATUS.CN.md)。（更新：2026-12-26）
+训练、评测、论文、答辩 PPT 与讲稿、视频和代码包均已定稿。**找任何资料先看[总导览](DOCS_INDEX.CN.md)**，当前状态见 [STATUS.CN.md](STATUS.CN.md)。（更新：2027-01-02）
 
 ## 从哪里开始看
 
@@ -11,8 +11,9 @@
 | 想了解 | 打开 |
 |---|---|
 | 主要结果，约 5 分钟读完 | [结果摘要](08_final_delivery/06_results/结果摘要.md) |
-| 完整内容 | [毕业论文 PDF](08_final_delivery/01_thesis/论文_完整版.pdf)，52 页 |
+| 完整内容 | [毕业论文 PDF](08_final_delivery/01_thesis/论文_完整版.pdf)，53 页 |
 | 机器人的实际表现 | [展示成片](08_final_delivery/04_videos/展示成片.mp4)，2 分 55 秒；[三种网络的对比短片](08_final_delivery/04_videos/comparison/) |
+| 答辩 PPT 与讲稿 | [PPT（PDF 版）](08_final_delivery/02_defense/答辩PPT.pdf)、[讲稿](08_final_delivery/02_defense/讲稿.md) |
 | 代码与复现方法 | [代码包说明](03_code/go2w_fault_rl/README.md)、[复现层级](03_code/go2w_fault_rl/docs/REPRODUCE.md) |
 
 ## 方法
@@ -58,7 +59,7 @@
 | [06_reports/](06_reports/README.md) | 阶段汇报文档与幻灯片 |
 | [99_archive/](99_archive/README.md) | 已被取代的旧材料 |
 
-按主题查找文档用 [DOCS_INDEX.CN.md](DOCS_INDEX.CN.md)，协作规则见 [AGENTS.md](AGENTS.md)。
+按主题查找资料用[总导览](DOCS_INDEX.CN.md)，协作规则见 [AGENTS.md](AGENTS.md)。
 
 ## 复现
 

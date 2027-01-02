@@ -1,11 +1,11 @@
 # 毕业论文源稿与合稿
 
-**定稿为 v5u（2026-12-25），52 页，正文 44 页。** 成品在 [08_final_delivery/01_thesis/](../../08_final_delivery/01_thesis/填写与导出步骤.md)；作者填写个人信息以该目录的待填 docx 为准。本目录存放源稿、插图和合稿脚本。
+**现行论文是 [08_final_delivery/01_thesis/](../../08_final_delivery/01_thesis/) 中的 Word，53 页，正文 45 页。** 它由本目录的 v5u（2026-12-25，52 页）合稿而来，之后作者填写个人信息，2027-01-01 又直接在 Word 中小改文字、写入致谢并调整排版，见[改动清单](../thesis_edits_2027-01-01.CN.md)。本目录的源稿没有同步这些改动，**不要重新合稿覆盖交付文件**。本目录存放源稿、插图和合稿脚本。
 
 | 位置 | 内容 | 状态 |
 |---|---|---|
-| [v5_staging/](v5_staging/) | **定稿源稿** `ch0_abstract.md` 至 `ch6.md`、`refs.md`；[变更记录](v5_staging/CHANGELOG_v5.md)、[图表清单](v5_staging/FIGURE_TABLE_LIST.md)、[作者清单](v5_staging/TODO_FOR_AUTHOR.md)、[文献核对](v5_staging/REFS_VERIFY_2026-12-24.md) | 现行 |
-| `ack.md` | 致谢草稿，合稿时使用 | 现行 |
+| [v5_staging/](v5_staging/) | **定稿源稿** `ch0_abstract.md` 至 `ch6.md`、`refs.md`；[变更记录](v5_staging/CHANGELOG_v5.md)、[图表清单](v5_staging/FIGURE_TABLE_LIST.md)、[作者清单](v5_staging/TODO_FOR_AUTHOR.md)、[文献核对](v5_staging/REFS_VERIFY_2026-12-24.md) | v5u 源稿，未含 2027-01-01 的小改 |
+| `ack.md` | 早期致谢草稿 | 旧稿；定稿致谢见[底稿](../acknowledgement.CN.md) |
 | [figs/](figs/README.md) | 插图与作图脚本 | 现行 |
 | [build/](build/README.md) | 填数、合稿与导出 PDF 的脚本及说明；`build/out/` 为中间产物，不入库 | 现行 |
 | [FORMAT_SPEC.md](FORMAT_SPEC.md) | 学校格式要求的可执行清单 | 现行 |

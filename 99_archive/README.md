@@ -1,6 +1,6 @@
 # 99 历史归档
 
-更新：2026-12-26。这里放**已经不用**的文档，日常不需要打开。当前文档见 [DOCS_INDEX.CN.md](../DOCS_INDEX.CN.md)。
+更新：2027-01-02。这里放**已经不用**的文档，日常不需要打开。当前文档见 [DOCS_INDEX.CN.md](../DOCS_INDEX.CN.md)。
 
 归档规则：被取代的文档按**原路径**搬到本目录下（例：`06_reports/pace/` → `99_archive/06_reports/pace/`），内容一字未改，git 历史保留（`git log --follow` 可查）。文档里指向别处的链接已改成新位置。
 
@@ -8,6 +8,7 @@
 
 | 被取代日期 | 位置 | 原来是什么 | 为什么不再需要 |
 |---|---|---|---|
+| 2027-01-02 | [STATUS_until_2027-01-02](status_history/STATUS_until_2027-01-02.CN.md)、[MY_TODO_until_2027-01-02](status_history/MY_TODO_until_2027-01-02.CN.md) | 压缩前的状态页（含 PPT 第 12 至 28 版、讲稿第 21 至 28 版的逐版记录）与待办清单 | 全部成果定稿，状态页只留现状 |
 | 2026-12-26 | [STATUS_until_2026-12-25](status_history/STATUS_until_2026-12-25.CN.md) | 12-22 至 12-25 的 STATUS 全文，含收尾阶段决策日志原文 | STATUS 已压缩为一页，只留仍有效的决定 |
 | 2026-12-22 | [STATUS_until_2026-12-22](status_history/STATUS_until_2026-12-22.CN.md)、[MY_TODO_until_2026-12-22](status_history/MY_TODO_until_2026-12-22.CN.md) | 重写前的 STATUS 全文（含 12-04 起的决策日志与逐时记录）和给作者的旧待办清单 | STATUS 与 MY_TODO 已改写为简版。`status_history/` 各文件的正文未改，相对链接已于 12-26 补上 `../../` 前缀 |
 | 2026-12-06 | [STATUS_log_2026-11.CN.md](STATUS_log_2026-11.CN.md) | STATUS 中 11 月的旧决定、旧判断、旧下一步和 12-04 之前的决策日志 | STATUS 只保留当前状态与 12-04 起的日志，旧内容原文搬到这里 |

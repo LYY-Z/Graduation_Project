@@ -3,7 +3,7 @@
 2026-12-22 建立。全部画面来自仿真（Go2-W，16 个电机），没有实机画面；除 `mujoco/` 外均为 Isaac Lab 仿真。
 
 - `SELECTION_RULE.md`：答辩视频的选片规则，2026-12-22 20:30 定稿，早于按该规则选回合和渲染。
-- `isaac/defense_v2/`：答辩 PPT 第 2 版用的主视频、备用视频、静帧和逐步数据（按 `07_thesis/defense/DESIGN_v2.md` 第 4 节）。
+- `isaac/defense_v2/`：答辩 PPT 第 2 版用的主视频、备用视频、静帧和逐步数据（按 `07_thesis/defense/history/DESIGN_v2.md` 第 4 节）。
 - `SELECTION_RULE_showcase.md`：独立展示视频的选片规则，2026-12-22 21:25 定稿。
 - `SELECTION_RULE_examples_v2.md`：2026-12-24 新增三段示例回合（V6–V8）的选片说明；这三段按评测结果挑选，与前两份规则的做法不同。
 - `isaac/showcase/`：独立展示视频成片、分段、论文图素材和高清静帧（第 7 节）。
